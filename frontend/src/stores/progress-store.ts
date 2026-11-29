@@ -9,6 +9,36 @@ export interface ActivityEvent {
   timestamp: string;
 }
 
+export interface TopicMasteryDetails {
+  conceptsStudied: string[];
+  animationsWatched: string[];
+  tryItOperations: string[];
+  predictionsSolved: string[];
+  debuggingSolved: string[];
+  quizScore: number | null;
+  quizTotal: number;
+  tutorQuestionsAsked: string[];
+}
+
+export const EMPTY_TOPIC_DETAILS: TopicMasteryDetails = {
+  conceptsStudied: [],
+  animationsWatched: [],
+  tryItOperations: [],
+  predictionsSolved: [],
+  debuggingSolved: [],
+  quizScore: null,
+  quizTotal: 0,
+  tutorQuestionsAsked: [],
+};
+
+export type TopicActivityCategory =
+  | "conceptsStudied"
+  | "animationsWatched"
+  | "tryItOperations"
+  | "predictionsSolved"
+  | "debuggingSolved"
+  | "tutorQuestionsAsked";
+
 export interface ProgressState {
   lastVisitedTopic: {
     id: string;
@@ -16,12 +46,20 @@ export interface ProgressState {
     path: string;
   } | null;
   completedStages: Record<string, string[]>; // topicId -> stageIds
+  topicDetails: Record<string, TopicMasteryDetails>; // topicId -> granular authentic tracking
   recentActivity: ActivityEvent[];
   savedTopics: string[]; // topicIds
 
   // Actions
   recordVisit: (topicId: string, title: string, path: string) => void;
   recordStageComplete: (topicId: string, topicTitle: string, stageId: string, stageTitle: string) => void;
+  recordTopicActivity: (
+    topicId: string,
+    category: TopicActivityCategory,
+    itemId: string,
+  ) => void;
+  recordTopicQuizScore: (topicId: string, score: number, total: number) => void;
+  resetTopicProgress: (topicId: string) => void;
   toggleSaveTopic: (topicId: string) => void;
 }
 
@@ -30,6 +68,7 @@ export const useProgressStore = create<ProgressState>()(
     (set, get) => ({
       lastVisitedTopic: null,
       completedStages: {},
+      topicDetails: {},
       recentActivity: [],
       savedTopics: ["singly-linked-list", "static-dynamic-memory"],
 
@@ -60,6 +99,48 @@ export const useProgressStore = create<ProgressState>()(
             recentActivity: [newEvent, ...get().recentActivity.slice(0, 9)],
           });
         }
+      },
+
+      recordTopicActivity: (topicId, category, itemId) => {
+        const current = get().topicDetails?.[topicId] ?? { ...EMPTY_TOPIC_DETAILS };
+        const existingList = current[category];
+        if (existingList.includes(itemId)) return;
+
+        set({
+          topicDetails: {
+            ...get().topicDetails,
+            [topicId]: {
+              ...current,
+              [category]: [...existingList, itemId],
+            },
+          },
+        });
+      },
+
+      recordTopicQuizScore: (topicId, score, total) => {
+        const current = get().topicDetails?.[topicId] ?? { ...EMPTY_TOPIC_DETAILS };
+        set({
+          topicDetails: {
+            ...get().topicDetails,
+            [topicId]: {
+              ...current,
+              quizScore: score,
+              quizTotal: total,
+            },
+          },
+        });
+      },
+
+      resetTopicProgress: (topicId) => {
+        const nextCompleted = { ...get().completedStages };
+        delete nextCompleted[topicId];
+        const nextDetails = { ...get().topicDetails };
+        delete nextDetails[topicId];
+        set({
+          completedStages: nextCompleted,
+          topicDetails: nextDetails,
+          recentActivity: get().recentActivity.filter((ev) => ev.topicId !== topicId),
+        });
       },
 
       toggleSaveTopic: (topicId) => {

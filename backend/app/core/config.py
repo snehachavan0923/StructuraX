@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
     postgres_db: str = "structurax_dev"
-    database_url: str | None = None
+    database_url: str = ""
 
     cors_origins: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
@@ -48,7 +48,7 @@ class Settings(BaseSettings):
             raise ValueError("POSTGRES_PASSWORD must be set in the environment")
         if not self.jwt_secret:
             raise ValueError("JWT_SECRET must be set in the environment")
-        if self.database_url is None:
+        if not self.database_url:
             self.database_url = (
                 f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password}"
                 f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"

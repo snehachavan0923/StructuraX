@@ -29,15 +29,20 @@ import { Badge } from "../components/ui/badge";
 import { CURRICULUM_TOPICS } from "../data/navigation";
 import { useProgressStore } from "../stores/progress-store";
 import { cn } from "../lib/utils";
+import { MemoryAllocationStudio } from "../components/topics/memory-allocation/MemoryAllocationStudio";
+
+interface ResolvedTopicInfo {
+  id: string;
+  title: string;
+  category: string;
+  path: string;
+  isReady?: boolean;
+}
 
 export default function StudioTopicPage() {
   const { topicId } = useParams<{ topicId: string }>();
-  const [currentStage, setCurrentStage] = React.useState<LearningStageId>("concept");
 
-  const { recordVisit, recordStageComplete, completedStages } = useProgressStore();
-
-  // Find metadata
-  const topicInfo = React.useMemo(() => {
+  const topicInfo = React.useMemo<ResolvedTopicInfo>(() => {
     for (const cat of CURRICULUM_TOPICS) {
       const match = cat.subtopics?.find(
         (s) => s.id === topicId || s.path.endsWith(`/${topicId}`),
@@ -66,6 +71,28 @@ export default function StudioTopicPage() {
       isReady: false,
     };
   }, [topicId]);
+
+  if (
+    topicInfo.id === "static-dynamic-memory" ||
+    topicInfo.id === "memory-allocation"
+  ) {
+    return (
+      <MemoryAllocationStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  return <DefaultTopicStudio topicInfo={topicInfo} />;
+}
+
+function DefaultTopicStudio({ topicInfo }: { topicInfo: ResolvedTopicInfo }) {
+  const [currentStage, setCurrentStage] = React.useState<LearningStageId>("concept");
+
+  const { recordVisit, recordStageComplete, completedStages } = useProgressStore();
 
   // Record visit on mount
   React.useEffect(() => {

@@ -76,7 +76,7 @@ export function TopicWorkspaceLayout({
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--text-primary)]">
       {/* 1. Master Workspace Header */}
-      <div className="flex flex-col border-b border-[var(--border-default)] bg-[var(--surface-panel)] select-none">
+      <div className="flex flex-shrink-0 flex-col border-b border-[var(--border-default)] bg-[var(--surface-panel)] select-none">
         {/* Top title and utility actions */}
         <div className="flex h-12 items-center justify-between px-4 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5">
@@ -168,9 +168,9 @@ export function TopicWorkspaceLayout({
       </div>
 
       {/* 2. Central Visual Experience (Canvas + Supporting Panel) */}
-      <div className="flex flex-1 overflow-hidden min-h-0">
+      <div className="flex flex-1 flex-col lg:flex-row overflow-y-auto lg:overflow-hidden min-h-0">
         {/* Central Visual Canvas (HERO OF THE EXPERIENCE) */}
-        <div className="relative flex flex-1 flex-col overflow-hidden bg-[var(--background)]">
+        <div className="relative flex flex-1 flex-col lg:min-h-0 lg:overflow-hidden bg-[var(--background)]">
           {/* Subtle Canvas Dot Grid Pattern */}
           <div
             className="absolute inset-0 opacity-[0.035] pointer-events-none"
@@ -181,13 +181,15 @@ export function TopicWorkspaceLayout({
           />
 
           {/* Central Active Stage Canvas */}
-          <div className="relative flex flex-1 items-center justify-center p-4 sm:p-6 overflow-auto">
-            {canvasContent}
+          <div className="relative flex flex-1 flex-col items-center p-4 sm:p-6 lg:overflow-y-auto">
+            <div className="my-auto flex w-full flex-col items-center">
+              {canvasContent}
+            </div>
           </div>
 
           {/* Bottom Timeline Controls (if current stage uses it) */}
           {timelineControls && (
-            <div className="border-t border-[var(--border-default)] bg-[var(--surface-panel)]/95 backdrop-blur-md px-4 py-2.5 flex items-center justify-between select-none">
+            <div className="flex-shrink-0 border-t border-[var(--border-default)] bg-[var(--surface-panel)]/95 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 select-none">
               {timelineControls}
             </div>
           )}
@@ -197,7 +199,7 @@ export function TopicWorkspaceLayout({
         {panelOpen && (
           <aside
             aria-label="Supporting stage information"
-            className="w-80 flex-shrink-0 border-l border-[var(--border-default)] bg-[var(--surface-panel)] flex flex-col overflow-hidden transition-all duration-200"
+            className="w-full lg:w-80 flex-shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--border-default)] bg-[var(--surface-panel)] flex flex-col lg:overflow-hidden transition-all duration-200"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-default)] px-4 py-3 bg-[var(--surface-subtle)]">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
