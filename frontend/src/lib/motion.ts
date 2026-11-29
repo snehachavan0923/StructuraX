@@ -1,80 +1,124 @@
-import type { Variants } from "framer-motion";
+import type { Transition, Variants } from "framer-motion";
 
-export const motionDuration = {
-  hover: 0.15,
-  button: 0.18,
-  standard: 0.3,
-  structural: 0.5,
-} as const;
+export const springSubtle: Transition = {
+  type: "spring",
+  stiffness: 280,
+  damping: 28,
+  mass: 0.8,
+};
 
-const ease = [0.22, 1, 0.36, 1] as const;
+export const springSnappy: Transition = {
+  type: "spring",
+  stiffness: 400,
+  damping: 30,
+};
 
-export const fadeIn: Variants = {
+export const springSmooth: Transition = {
+  type: "spring",
+  stiffness: 200,
+  damping: 24,
+};
+
+export const springBouncy: Transition = {
+  type: "spring",
+  stiffness: 300,
+  damping: 18,
+};
+
+export const easeOutQuad = [0.25, 0.46, 0.45, 0.94] as const;
+
+export const fadeInVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { duration: motionDuration.standard, ease },
+    transition: { duration: 0.24, ease: easeOutQuad },
   },
-};
-
-export const fadeOut: Variants = {
-  visible: { opacity: 1 },
-  hidden: {
+  exit: {
     opacity: 0,
-    transition: { duration: motionDuration.button, ease },
+    transition: { duration: 0.16, ease: easeOutQuad },
   },
 };
 
-export const slideUp: Variants = {
+export const slideUpVariants: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: motionDuration.standard, ease },
+    transition: { duration: 0.25, ease: easeOutQuad },
+  },
+  exit: {
+    opacity: 0,
+    y: 8,
+    transition: { duration: 0.18, ease: easeOutQuad },
   },
 };
 
-export const slideDown: Variants = {
-  hidden: { opacity: 0, y: -12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: motionDuration.standard, ease },
-  },
-};
-
-export const scaleIn: Variants = {
-  hidden: { opacity: 0, scale: 0.97 },
+export const modalVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.96, y: 8 },
   visible: {
     opacity: 1,
     scale: 1,
-    transition: { duration: motionDuration.standard, ease },
+    y: 0,
+    transition: springSubtle,
+  },
+  exit: {
+    opacity: 0,
+    scale: 0.96,
+    y: 6,
+    transition: { duration: 0.15, ease: easeOutQuad },
   },
 };
 
-export const staggerChildren: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.07 } },
+export const drawerVariants: Variants = {
+  closed: { x: "-100%", opacity: 0.5 },
+  open: {
+    x: 0,
+    opacity: 1,
+    transition: springSmooth,
+  },
 };
 
-export const hoverInteraction = {
-  whileHover: { y: -2, transition: { duration: motionDuration.hover, ease } },
-} as const;
+export const nodeAnimationVariants: Variants = {
+  initial: { opacity: 0, scale: 0.7, y: -20 },
+  animate: {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    transition: springSnappy,
+  },
+  exit: {
+    opacity: 0,
+    scale: 0.6,
+    y: 20,
+    transition: { duration: 0.2 },
+  },
+  hover: {
+    scale: 1.05,
+    y: -3,
+    transition: { duration: 0.15 },
+  },
+  tap: {
+    scale: 0.96,
+  },
+};
 
-export const pressInteraction = {
-  whileTap: { scale: 0.98, transition: { duration: motionDuration.button } },
-} as const;
+export const staggerContainer: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.06,
+      delayChildren: 0.04,
+    },
+  },
+};
 
-export const pageTransition = {
-  initial: "hidden",
-  animate: "visible",
-  exit: "hidden",
-  variants: fadeIn,
-} as const;
+export function getReducedMotionVariants(variants: Variants, prefersReduced: boolean): Variants {
+  if (!prefersReduced) return variants;
 
-export const modalTransition = {
-  initial: "hidden",
-  animate: "visible",
-  exit: "hidden",
-  variants: scaleIn,
-} as const;
+  return {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.01 } },
+    exit: { opacity: 0, transition: { duration: 0.01 } },
+  };
+}

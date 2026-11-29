@@ -1,2 +1,8 @@
-export type ThemePreference = "light" | "dark" | "system";
-export type ResolvedTheme = Exclude<ThemePreference, "system">;
+export type ThemeMode = "light" | "dark" | "system";
+export type ResolvedTheme = "light" | "dark";
+
+export interface ThemeState {
+  theme: ThemeMode;
+  resolvedTheme: ResolvedTheme;
+  setTheme: (theme: ThemeMode) => void;
+}

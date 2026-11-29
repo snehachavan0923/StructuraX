@@ -1,50 +1,28 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import App from "./App";
 
-vi.mock("./lib/api", () => ({
-  fetchHealth: vi.fn(() => new Promise(() => {})),
-}));
-
-describe("StructuraX Landing Page & Application Shell", () => {
-  beforeEach(() => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>,
-    );
+describe("StructuraX Redesigned Platform UI", () => {
+  it("renders the redesigned Home page with visual storytelling", async () => {
+    render(<App />);
+    expect(await screen.findByText(/Understand DSA Visually/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Animation-First DSA Learning Platform/i)).toBeInTheDocument();
   });
 
-  it("renders the primary headline on the landing page", () => {
-    expect(
-      screen.getByRole("heading", { name: /Understand DSA\.\s+Don't Just Memorize It\./i }),
-    ).toBeInTheDocument();
+  it("renders the hierarchical navigation items without unit numbering", async () => {
+    render(<App />);
+    expect(await screen.findByRole("link", { name: /Home/i })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Dashboard/i })).toBeInTheDocument();
+    const curriculumLinks = await screen.findAllByRole("link", { name: /Curriculum/i });
+    expect(curriculumLinks.length).toBeGreaterThan(0);
+    const memAllocationElements = await screen.findAllByText("Memory Allocation");
+    expect(memAllocationElements.length).toBeGreaterThan(0);
+    const linkedListsElements = await screen.findAllByText("Linked Lists");
+    expect(linkedListsElements.length).toBeGreaterThan(0);
   });
 
-  it("renders primary and secondary call to action buttons", () => {
-    const startButtons = screen.getAllByRole("button", { name: /Start Learning/i });
-    expect(startButtons.length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Explore Visualizations/i })).toBeInTheDocument();
-  });
-
-  it("renders navigation items including theme switcher", () => {
-    const themeComboboxes = screen.getAllByRole("combobox", { name: "Color theme" });
-    expect(themeComboboxes.length).toBeGreaterThan(0);
-    expect(themeComboboxes[0]).toHaveValue("system");
-    expect(screen.getByText("Explore DSA")).toBeInTheDocument();
-    expect(screen.getByText("Features")).toBeInTheDocument();
-    expect(screen.getByText("How It Works")).toBeInTheDocument();
-  });
-
-  it("renders the animated visualizer preview with live controls", () => {
-    expect(screen.getByText("Live Preview Simulation")).toBeInTheDocument();
-    expect(screen.getByText("Pause")).toBeInTheDocument();
-    expect(screen.getByText("Reset")).toBeInTheDocument();
-    expect(screen.getByText("+ Insert")).toBeInTheDocument();
+  it("renders the color theme switcher", async () => {
+    render(<App />);
+    expect(await screen.findByRole("group", { name: "Color theme" })).toBeInTheDocument();
   });
 });

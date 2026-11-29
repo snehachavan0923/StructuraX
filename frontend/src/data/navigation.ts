@@ -1,136 +1,183 @@
 import {
-  BookOpen,
-  Brain,
+  Binary,
   Boxes,
-  CircleDot,
-  GitBranch,
+  Cpu,
+  GitCommit,
+  GitFork,
   Hash,
-  Layers,
+  Home,
   LayoutDashboard,
+  Layers,
   Network,
-  Share2,
+  RotateCcw,
   Sparkles,
-  Workflow,
 } from "lucide-react";
+import type { NavCategory } from "../types/navigation";
 
-export type TopicStatus = "live" | "beta" | "planned";
-
-export interface TopicLink {
-  id: string;
-  label: string;
-  path: string;
-  status: TopicStatus;
-}
-
-export interface TopicGroup {
-  id: string;
-  label: string;
-  icon: typeof BookOpen;
-  status: TopicStatus;
-  children: TopicLink[];
-}
-
-export const APP_NAVIGATION: Array<{ label: string; items: Array<{ label: string; path: string; icon: typeof BookOpen }> }> = [
+export const MAIN_NAV_ITEMS: NavCategory[] = [
   {
-    label: "Workspace",
-    items: [
-      { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-      { label: "Curriculum", path: "/curriculum", icon: BookOpen },
-      { label: "Design System", path: "/design-system", icon: Sparkles },
-    ],
+    id: "home",
+    title: "Home",
+    path: "/",
+    icon: Home,
+  },
+  {
+    id: "dashboard",
+    title: "Dashboard",
+    path: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "curriculum",
+    title: "Curriculum",
+    path: "/curriculum",
+    icon: Sparkles,
   },
 ];
 
-export const CURRICULUM_TOPICS: TopicGroup[] = [
+export const CURRICULUM_TOPICS: NavCategory[] = [
   {
-    id: "memory",
-    label: "Memory Allocation",
-    icon: Boxes,
-    status: "live",
-    children: [
-      { id: "static-dynamic-memory", label: "Static & Dynamic Memory", path: "/learn/memory-allocation", status: "live" },
+    id: "memory-allocation",
+    title: "Memory Allocation",
+    icon: Cpu,
+    isExpandedDefault: true,
+    subtopics: [
+      {
+        id: "static-dynamic-memory",
+        title: "Static & Dynamic Memory",
+        path: "/learn/static-dynamic-memory",
+        isReady: true,
+      },
     ],
   },
   {
     id: "linked-lists",
-    label: "Linked Lists",
-    icon: GitBranch,
-    status: "live",
-    children: [
-      { id: "singly-linked-list", label: "Singly Linked List", path: "/learn/singly-linked-list", status: "live" },
-      { id: "doubly-linked-list", label: "Doubly Linked List", path: "/learn/doubly-linked-list", status: "live" },
-      { id: "circular-linked-list", label: "Circular Linked List", path: "/learn/circular-linked-list", status: "live" },
-      { id: "polynomial", label: "Polynomial Applications", path: "/learn/polynomial", status: "live" },
+    title: "Linked Lists",
+    icon: GitCommit,
+    isExpandedDefault: true,
+    subtopics: [
+      {
+        id: "singly-linked-list",
+        title: "Singly Linked List",
+        path: "/learn/singly-linked-list",
+        isReady: true,
+      },
+      {
+        id: "doubly-linked-list",
+        title: "Doubly Linked List",
+        path: "/learn/doubly-linked-list",
+        isReady: true,
+      },
+      {
+        id: "circular-linked-list",
+        title: "Circular Linked List",
+        path: "/learn/circular-linked-list",
+        isReady: true,
+      },
+      {
+        id: "polynomial-applications",
+        title: "Polynomial Applications",
+        path: "/learn/polynomial-applications",
+        isReady: true,
+      },
     ],
   },
   {
     id: "stacks",
-    label: "Stacks",
+    title: "Stacks",
+    path: "/learn/stacks",
     icon: Layers,
-    status: "planned",
-    children: [
-      { id: "array-stack", label: "Array Stack", path: "/learn/array-stack", status: "planned" },
-      { id: "linked-stack", label: "Linked Stack", path: "/learn/linked-stack", status: "planned" },
+    subtopics: [
+      {
+        id: "stack-operations",
+        title: "Array & Linked Stacks",
+        path: "/learn/stacks",
+        badge: "Coming Soon",
+      },
     ],
   },
   {
     id: "queues",
-    label: "Queues",
-    icon: Workflow,
-    status: "planned",
-    children: [
-      { id: "circular-queue", label: "Circular Queue", path: "/learn/circular-queue", status: "planned" },
-      { id: "deque", label: "Deque", path: "/learn/deque", status: "planned" },
+    title: "Queues",
+    path: "/learn/queues",
+    icon: RotateCcw,
+    subtopics: [
+      {
+        id: "queue-operations",
+        title: "Circular Queues & Deques",
+        path: "/learn/queues",
+        badge: "Coming Soon",
+      },
     ],
   },
   {
     id: "trees",
-    label: "Trees",
-    icon: Network,
-    status: "planned",
-    children: [
-      { id: "binary-tree", label: "Binary Tree", path: "/learn/binary-tree", status: "planned" },
-      { id: "bst", label: "Binary Search Tree", path: "/learn/bst", status: "planned" },
+    title: "Trees",
+    path: "/learn/trees",
+    icon: GitFork,
+    subtopics: [
+      {
+        id: "binary-search-tree",
+        title: "Binary Search Trees",
+        path: "/learn/trees",
+        badge: "Coming Soon",
+      },
     ],
   },
   {
     id: "heaps",
-    label: "Heaps",
-    icon: Brain,
-    status: "planned",
-    children: [
-      { id: "min-heap", label: "Min Heap", path: "/learn/min-heap", status: "planned" },
-      { id: "priority-queue", label: "Priority Queue", path: "/learn/priority-queue", status: "planned" },
+    title: "Heaps",
+    path: "/learn/heaps",
+    icon: Boxes,
+    subtopics: [
+      {
+        id: "min-max-heap",
+        title: "Binary & Priority Heaps",
+        path: "/learn/heaps",
+        badge: "Coming Soon",
+      },
     ],
   },
   {
     id: "advanced-trees",
-    label: "Advanced Trees",
-    icon: Share2,
-    status: "planned",
-    children: [
-      { id: "avl", label: "AVL Tree", path: "/learn/avl", status: "planned" },
-      { id: "segment-tree", label: "Segment Tree", path: "/learn/segment-tree", status: "planned" },
+    title: "Advanced Trees",
+    path: "/learn/advanced-trees",
+    icon: Binary,
+    subtopics: [
+      {
+        id: "avl-trees",
+        title: "AVL & Balanced Trees",
+        path: "/learn/advanced-trees",
+        badge: "Coming Soon",
+      },
     ],
   },
   {
     id: "graphs",
-    label: "Graphs",
-    icon: CircleDot,
-    status: "planned",
-    children: [
-      { id: "bfs-dfs", label: "BFS & DFS", path: "/learn/bfs-dfs", status: "planned" },
-      { id: "dijkstra", label: "Dijkstra", path: "/learn/dijkstra", status: "planned" },
+    title: "Graphs",
+    path: "/learn/graphs",
+    icon: Network,
+    subtopics: [
+      {
+        id: "graph-traversals",
+        title: "BFS, DFS & Shortest Path",
+        path: "/learn/graphs",
+        badge: "Coming Soon",
+      },
     ],
   },
   {
     id: "hashing",
-    label: "Hashing",
+    title: "Hashing",
+    path: "/learn/hashing",
     icon: Hash,
-    status: "planned",
-    children: [
-      { id: "chaining", label: "Chaining", path: "/learn/chaining", status: "planned" },
-      { id: "open-addressing", label: "Open Addressing", path: "/learn/open-addressing", status: "planned" },
+    subtopics: [
+      {
+        id: "hash-tables",
+        title: "Open Addressing & Chaining",
+        path: "/learn/hashing",
+        badge: "Coming Soon",
+      },
     ],
   },
 ];
