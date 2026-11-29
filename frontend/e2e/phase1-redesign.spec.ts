@@ -79,7 +79,7 @@ test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
 
     // Verify Stage 1: Learn Concept
     await expect(page.getByRole("heading", { name: "Singly Linked List", exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/Node Anatomy in Memory/i)).toBeVisible();
+    await expect(page.getByText("Singly Linked List Concepts")).toBeVisible();
 
     // Verify all 8 stages are accessible
     await expect(page.getByRole("button", { name: /01 Learn Concept/i })).toBeVisible();
@@ -95,42 +95,39 @@ test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
     await expect(page.getByText("C Code")).not.toBeVisible();
     await expect(page.getByText("structurax_engine.h")).not.toBeVisible();
 
-    // Navigate to Stage 2: Watch Animation
+    // Navigate to Stage 2: Watch Animation (native C11 trace)
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
-    await expect(page.getByText(/Initial List/i)).toBeVisible();
-    await expect(page.getByTitle("Reset Animation")).toBeVisible();
-    await expect(page.getByTitle("Step Forward")).toBeVisible();
-    await page.getByTitle("Step Forward").click();
-    await expect(page.getByText("Step 2 of 4: Memory Allocation")).toBeVisible();
+    await page.getByRole("tab", { name: "05 Insert at Beginning" }).click();
+    await expect(page.getByText(/Native C11 Engine • Step 1\/5/i)).toBeVisible();
+    await page.getByRole("button", { name: "Step Forward" }).click();
+    await expect(page.getByText(/Native C11 Engine • Step 2\/5/i)).toBeVisible();
 
-    // Navigate to Stage 3: Try It Yourself
+    // Navigate to Stage 3: Try It Yourself (live C11 engine)
     await page.getByRole("button", { name: /03 Try It Yourself/i }).click();
-    await expect(page.getByRole("heading", { name: /Interactive Node Manipulation/i })).toBeVisible();
-    await page.getByRole("button", { name: /\+ Insert Front/i }).click();
-    await expect(page.getByText(/Inserted node 50 at front/i)).toBeVisible();
+    await expect(page.getByText(/Native C11 Engine/i)).toBeVisible();
+    await page.locator("#sll-val-input").fill("50");
+    await page.getByRole("button", { name: "Insert Front" }).click();
+    await expect(page.getByText("Current list: [50, 10, 20, 30] (4 nodes)")).toBeVisible();
 
     // Navigate to Stage 4: Predict Step
     await page.getByRole("button", { name: /04 Predict Step/i }).click();
-    await expect(page.getByRole("heading", { name: /Predict the Pointer Destination/i })).toBeVisible();
-    await page.getByText("new_node->next = head").click();
-    await expect(page.getByText(/Correct! Wiring new_node->next to head ensures/i)).toBeVisible();
+    await page.getByRole("button", { name: /head points to 5, and 5->next points to 10/i }).click();
+    await expect(page.getByText(/Correct! The new node 5 becomes the first node/i)).toBeVisible();
 
     // Navigate to Stage 5: Debugging
     await page.getByRole("button", { name: /05 Debugging/i }).click();
-    await expect(page.getByRole("heading", { name: /Fix the Orphaned Node/i })).toBeVisible();
-    const repairBtn = page.getByRole("button", { name: /Repair Pointer/i });
-    await repairBtn.click();
-    await expect(page.getByText(/Status: Reconnected & Valid/i)).toBeVisible();
+    await page.getByRole("button", { name: /Update head = newNode after linking newNode->next = head/i }).click();
+    await expect(page.getByText(/Correct! Moving head to newNode makes 5/i)).toBeVisible();
 
     // Navigate to Stage 7: AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByRole("heading", { name: /AI Learning Assistant/i })).toBeVisible();
-    await page.getByText(/Why do we update new_node->next BEFORE head = new_node\?/i).click();
-    await expect(page.getByText(/If you updated head = new_node first/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Singly Linked List Study Tutor/i })).toBeVisible();
+    await page.getByRole("button", { name: /Why do we set new_node->next = head BEFORE/i }).click();
+    await expect(page.getByText(/head is your only bookmark to the first node/i)).toBeVisible();
 
     // Navigate to Stage 8: Progress
     await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByRole("heading", { name: /Progress/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Singly Linked List Progress/i })).toBeVisible();
   });
 
   test("5. Light, Dark, and System theme switching with persistence", async ({ page }) => {

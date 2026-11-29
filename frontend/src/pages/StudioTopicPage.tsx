@@ -30,6 +30,7 @@ import { CURRICULUM_TOPICS } from "../data/navigation";
 import { useProgressStore } from "../stores/progress-store";
 import { cn } from "../lib/utils";
 import { MemoryAllocationStudio } from "../components/topics/memory-allocation/MemoryAllocationStudio";
+import { SinglyLinkedListStudio } from "../components/topics/singly-linked-list/SinglyLinkedListStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -78,6 +79,17 @@ export default function StudioTopicPage() {
   ) {
     return (
       <MemoryAllocationStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (topicInfo.id === "singly-linked-list") {
+    return (
+      <SinglyLinkedListStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}
