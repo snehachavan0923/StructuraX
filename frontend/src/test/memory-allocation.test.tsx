@@ -22,16 +22,18 @@ describe("Deterministic Memory Allocation Simulation", () => {
     expect(r1.state.pointers[0].pointsTo).toBe(HEAP_BASE);
     expect(r1.state.blocks[0].status).toBe("uninitialized");
     expect(r1.state.blocks[0].cells).toEqual([null, null, null]);
+    expect(r1.message).toMatch(/now points to the newly allocated memory/i);
 
     const r2 = simulateAllocate(r1.state, "calloc", 8);
     expect(r2.tone).toBe("success");
     expect(r2.state.pointers[1].pointsTo).toBe(HEAP_BASE + 12);
     expect(r2.state.blocks[1].status).toBe("allocated");
     expect(r2.state.blocks[1].cells).toEqual([0, 0]);
+    expect(r2.message).toMatch(/These 2 boxes contain zero/i);
   });
 
   it("enforces write bounds, NULL checks, and Use-After-Free guards", () => {
-    let state = simulateAllocate(createInitialArenaState(), "malloc", 8).state;
+    const state = simulateAllocate(createInitialArenaState(), "malloc", 8).state;
     const validWrite = simulateWriteSlot(state, "p1", 1, 77);
     expect(validWrite.tone).toBe("success");
     expect(validWrite.state.blocks[0].cells).toEqual([null, 77]);
@@ -46,11 +48,11 @@ describe("Deterministic Memory Allocation Simulation", () => {
 
     const uafWrite = simulateWriteSlot(danglingFree.state, "p1", 0, 10);
     expect(uafWrite.tone).toBe("error");
-    expect(uafWrite.title).toMatch(/Use-After-Free Blocked/i);
+    expect(uafWrite.title).toMatch(/Use-After-Free/i);
 
     const doubleFree = simulateFree(danglingFree.state, "p1", true);
     expect(doubleFree.tone).toBe("error");
-    expect(doubleFree.title).toMatch(/Double Free Prevented/i);
+    expect(doubleFree.title).toMatch(/Double Free/i);
   });
 
   it("handles realloc in-place growth, relocation when blocked, and OOM preservation", () => {
@@ -58,7 +60,7 @@ describe("Deterministic Memory Allocation Simulation", () => {
     state = simulateWriteSlot(state, "p1", 0, 11).state;
     state = simulateWriteSlot(state, "p1", 1, 22).state;
 
-    // In-place expand (nothing blocks 0x2008)
+    // In-place expand
     const inPlace = simulateRealloc(state, "p1", 12);
     expect(inPlace.tone).toBe("success");
     expect(inPlace.state.pointers[0].pointsTo).toBe(HEAP_BASE);
@@ -68,7 +70,7 @@ describe("Deterministic Memory Allocation Simulation", () => {
     const withP2 = simulateAllocate(inPlace.state, "calloc", 8);
     expect(withP2.state.pointers[1].pointsTo).toBe(HEAP_BASE + 12);
 
-    // Realloc p1 to 20B must relocate to 0x2014 and preserve [11, 22, null]
+    // Realloc p1 to 20B -> moves to 0x2014 and copies [11, 22, null]
     const relocated = simulateRealloc(withP2.state, "p1", 20);
     expect(relocated.tone).toBe("info");
     expect(relocated.state.pointers[0].pointsTo).toBe(HEAP_BASE + 20);
@@ -77,7 +79,7 @@ describe("Deterministic Memory Allocation Simulation", () => {
     );
     expect(newBlock?.cells).toEqual([11, 22, null, null, null]);
 
-    // OOM when requesting 64B while p2 occupies space
+    // OOM preserves original pointer
     const oom = simulateRealloc(relocated.state, "p1", 64);
     expect(oom.tone).toBe("warning");
     expect(oom.state.pointers[0].pointsTo).toBe(HEAP_BASE + 20);
@@ -96,13 +98,13 @@ describe("Deterministic Memory Allocation Simulation", () => {
   });
 });
 
-describe("MemoryAllocationStudio 8-Stage Workspace", () => {
+describe("MemoryAllocationStudio Refined 8-Stage Workspace", () => {
   beforeEach(() => {
     localStorage.clear();
     useProgressStore.getState().resetTopicProgress("static-dynamic-memory");
   });
 
-  it("renders Topic 1 memory allocation content without linked list artifacts", () => {
+  it("removes the right-side Stage Guide and keeps optional technical notes collapsed by default", () => {
     render(
       <MemoryRouter>
         <MemoryAllocationStudio
@@ -114,13 +116,21 @@ describe("MemoryAllocationStudio 8-Stage Workspace", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Memory Allocation Foundations")).toBeInTheDocument();
-    expect(screen.getByText(/Deterministic frontend allocator simulation/i)).toBeInTheDocument();
+    expect(screen.getByText("How Memory Works")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Supporting stage information")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Stage Guide/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Node Anatomy in Memory/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Doubly Linked List/i)).not.toBeInTheDocument();
+
+    const techToggle = screen.getByRole("button", { name: /Technical Details \(Optional\)/i });
+    expect(techToggle).toHaveAttribute("aria-expanded", "false");
+
+    // Merely opening the studio records stage visit, NOT stage completion
+    const state = useProgressStore.getState();
+    expect(state.topicDetails["static-dynamic-memory"]?.stagesVisited).toContain("concept");
+    expect(state.completedStages["static-dynamic-memory"] ?? []).not.toContain("concept");
   });
 
-  it("executes interactive stages and persists authentic progress", () => {
+  it("separates stages visited from genuine activity completions", () => {
     render(
       <MemoryRouter>
         <MemoryAllocationStudio
@@ -131,25 +141,35 @@ describe("MemoryAllocationStudio 8-Stage Workspace", () => {
         />
       </MemoryRouter>,
     );
+
+    // Visiting Tutor without expanding a question records visit, NOT completion
+    fireEvent.click(screen.getByRole("button", { name: /07 AI Tutor/i }));
+    expect(useProgressStore.getState().topicDetails["static-dynamic-memory"]?.stagesVisited).toContain("tutor");
+    expect(useProgressStore.getState().completedStages["static-dynamic-memory"] ?? []).not.toContain("tutor");
+
+    // Expanding a question completes Tutor
+    fireEvent.click(screen.getByRole("button", { name: /Why does malloc\(\) leave boxes uninitialized/i }));
+    expect(useProgressStore.getState().completedStages["static-dynamic-memory"]).toContain("tutor");
 
     // Stage 03: Try It Yourself -> allocate malloc
     fireEvent.click(screen.getByRole("button", { name: /03 Try It Yourself/i }));
     fireEvent.click(screen.getByRole("button", { name: /\+ malloc/i }));
-    expect(screen.getByRole("status")).toHaveTextContent(/malloc\(12\) Allocated at 0x2000/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/allocated 3 uninitialized boxes at 0x2000/i);
 
     // Stage 05: Debugging -> repair Memory Leak
     fireEvent.click(screen.getByRole("button", { name: /05 Debugging/i }));
-    fireEvent.click(
-      screen.getByRole("button", { name: /Call free\(buf\) before reassigning/i }),
-    );
-    expect(screen.getByText(/REPAIRED: 0x2000 freed/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Call free\(buf\) before reassigning/i }));
+    expect(screen.getByText(/FIXED: Block 0x2000 was released/i)).toBeInTheDocument();
 
-    // Stage 08: Progress -> verifies authentic recorded counts
+    // Stage 08: Progress -> separates Stages Visited from Activities Completed
     fireEvent.click(screen.getByRole("button", { name: /08 Progress/i }));
-    expect(screen.getByText(/Static & Dynamic Memory Mastery Record/i)).toBeInTheDocument();
+    expect(screen.getByText("Stages Visited")).toBeInTheDocument();
+    expect(screen.getByText("Activities Completed")).toBeInTheDocument();
     const completed = useProgressStore.getState().completedStages["static-dynamic-memory"] || [];
-    expect(completed).toContain("concept");
     expect(completed).toContain("try_it");
     expect(completed).toContain("debug");
+    expect(completed).toContain("tutor");
+    expect(completed).not.toContain("concept");
+    expect(completed).not.toContain("progress");
   });
 });

@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Cpu,
   Info,
@@ -23,6 +24,7 @@ import {
   simulateWriteSlot,
   type FeedbackTone,
   type MemoryArenaState,
+  type PointerChangeNote,
   type SimulationOutcome,
 } from "./memorySimulation";
 
@@ -48,10 +50,11 @@ export function TryItStage({
     tone: FeedbackTone;
     title: string;
     message: string;
+    pointerChange?: PointerChangeNote;
   }>({
     tone: "info",
-    title: "Heap Arena Ready (64B Simulated Pool)",
-    message: "Choose an allocation size and click malloc() or calloc() to allocate your first heap block.",
+    title: "Heap Ready (64B Simulation)",
+    message: "Pick a size and click malloc() or calloc() to allocate memory and watch the pointer connect.",
   });
   const [highlightedAddress, setHighlightedAddress] = React.useState<number | null>(null);
   const [history, setHistory] = React.useState<string[]>([]);
@@ -62,12 +65,12 @@ export function TryItStage({
       tone: outcome.tone,
       title: outcome.title,
       message: outcome.message,
+      pointerChange: outcome.pointerChange,
     });
     setHighlightedAddress(outcome.highlightedAddress);
-    setHistory((prev) => [outcome.title, ...prev.slice(0, 5)]);
+    setHistory((prev) => [outcome.title, ...prev.slice(0, 4)]);
     onOperationExecuted(outcome.operationTag);
 
-    // Auto-select latest pointer when allocating
     if (
       (outcome.operationTag === "malloc" || outcome.operationTag === "calloc") &&
       outcome.state.pointers.length > 0
@@ -125,7 +128,7 @@ export function TryItStage({
       return {
         id: b.id,
         address: addrHex,
-        sizeLabel: `${b.sizeBytes}B (${b.cells.length} int${b.cells.length > 1 ? "s" : ""}) • ${b.origin}`,
+        sizeLabel: `${b.sizeBytes}B (${b.cells.length} box${b.cells.length > 1 ? "es" : ""}) • ${b.origin}`,
         cells: b.cells.map((c) => (b.status === "freed" ? "—" : c === null ? "?" : String(c))),
         status: b.status,
         highlighted: highlightedAddress === HEAP_BASE + b.startOffset,
@@ -135,8 +138,7 @@ export function TryItStage({
 
   const handleAllocate = (kind: "malloc" | "calloc") => {
     setSizeTouched(true);
-    const outcome = simulateAllocate(arena, kind, parsedSize);
-    applyOutcome(outcome);
+    applyOutcome(simulateAllocate(arena, kind, parsedSize));
   };
 
   const handleSelectBlockByAddress = (addressHex: string) => {
@@ -156,19 +158,19 @@ export function TryItStage({
     setHistory([]);
     setFeedback({
       tone: "info",
-      title: "Arena Reset",
-      message: "Cleared all Stack pointers and Heap allocations back to 64B free capacity.",
+      title: "Memory Reset",
+      message: "All Stack pointers and Heap blocks have been cleared.",
     });
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-4xl space-y-4">
-      {/* Live Feedback Banner (Accessible Polite Region) */}
+    <div className="flex flex-col items-center w-full max-w-5xl space-y-4">
+      {/* Live Feedback Banner */}
       <div
         role="status"
         aria-live="polite"
         className={cn(
-          "w-full rounded-xl border px-4 py-3 text-left flex items-start gap-3",
+          "w-full rounded-xl border px-4 py-3 text-left flex flex-wrap items-start justify-between gap-3",
           feedback.tone === "success" &&
             "border-[var(--success)]/40 bg-[var(--success-subtle)]/35",
           feedback.tone === "warning" &&
@@ -179,25 +181,40 @@ export function TryItStage({
             "border-[var(--primary)]/35 bg-[var(--primary-subtle)]/25",
         )}
       >
-        {feedback.tone === "success" && (
-          <CheckCircle2 className="h-4 w-4 text-[var(--success)] mt-0.5 flex-shrink-0" aria-hidden="true" />
-        )}
-        {feedback.tone === "warning" && (
-          <AlertTriangle className="h-4 w-4 text-[var(--warning)] mt-0.5 flex-shrink-0" aria-hidden="true" />
-        )}
-        {feedback.tone === "error" && (
-          <ShieldAlert className="h-4 w-4 text-[var(--error)] mt-0.5 flex-shrink-0" aria-hidden="true" />
-        )}
-        {feedback.tone === "info" && (
-          <Info className="h-4 w-4 text-[var(--primary)] mt-0.5 flex-shrink-0" aria-hidden="true" />
-        )}
-        <div className="space-y-0.5 text-xs">
-          <div className="font-semibold text-[var(--text-primary)]">{feedback.title}</div>
-          <div className="text-[var(--text-secondary)]">{feedback.message}</div>
+        <div className="flex items-start gap-3">
+          {feedback.tone === "success" && (
+            <CheckCircle2 className="h-4 w-4 text-[var(--success)] mt-0.5 flex-shrink-0" aria-hidden="true" />
+          )}
+          {feedback.tone === "warning" && (
+            <AlertTriangle className="h-4 w-4 text-[var(--warning)] mt-0.5 flex-shrink-0" aria-hidden="true" />
+          )}
+          {feedback.tone === "error" && (
+            <ShieldAlert className="h-4 w-4 text-[var(--error)] mt-0.5 flex-shrink-0" aria-hidden="true" />
+          )}
+          {feedback.tone === "info" && (
+            <Info className="h-4 w-4 text-[var(--primary)] mt-0.5 flex-shrink-0" aria-hidden="true" />
+          )}
+          <div className="space-y-0.5 text-xs">
+            <div className="font-semibold text-[var(--text-primary)]">{feedback.title}</div>
+            <div className="text-[var(--text-secondary)]">{feedback.message}</div>
+          </div>
         </div>
+
+        {feedback.pointerChange && (
+          <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] px-2.5 py-1 text-[11px] font-mono">
+            <span className="font-semibold text-[var(--text-primary)]">
+              {feedback.pointerChange.name}:
+            </span>
+            <span className="text-[var(--text-muted)]">{feedback.pointerChange.before}</span>
+            <ArrowRight className="h-3 w-3 text-[var(--accent-cyan)]" aria-hidden="true" />
+            <span className="font-semibold text-[var(--accent-cyan)]">
+              {feedback.pointerChange.after}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Central Memory Arena */}
+      {/* Central Memory Diagram */}
       <MemoryVisualizer
         staticVars={arena.staticVars}
         stackFrames={visualStackFrames}
@@ -209,7 +226,7 @@ export function TryItStage({
         onSelectPointer={setSelectedPtrName}
         onSelectBlock={handleSelectBlockByAddress}
         heapUsageText={`Heap Used: ${usedBytes}B / ${HEAP_CAPACITY}B (${HEAP_CAPACITY - usedBytes}B Free)`}
-        simulationLabel="Deterministic Frontend Allocator"
+        simulationLabel="Deterministic Frontend Simulation"
       />
 
       {/* Interactive Controls Grid */}
@@ -219,14 +236,14 @@ export function TryItStage({
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
-              1. Allocate Heap Memory
+              1. Allocate Memory
             </h3>
             <Button variant="ghost" size="sm" onClick={handleReset}>
-              <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset Arena
+              <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset
             </Button>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {PRESET_BYTES.map((bytes) => (
                 <button
@@ -243,7 +260,7 @@ export function TryItStage({
                       : "border-[var(--border-default)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]",
                   )}
                 >
-                  {bytes}B ({bytes / 4} int{bytes > 4 ? "s" : ""})
+                  {bytes}B ({bytes / 4} box{bytes > 4 ? "es" : ""})
                 </button>
               ))}
             </div>
@@ -254,7 +271,7 @@ export function TryItStage({
                   htmlFor="alloc-bytes-input"
                   className="block text-[11px] font-medium text-[var(--text-secondary)]"
                 >
-                  Custom Size (4–{HEAP_CAPACITY} bytes):
+                  Size (4–{HEAP_CAPACITY} bytes):
                 </label>
                 <input
                   id="alloc-bytes-input"
@@ -267,39 +284,31 @@ export function TryItStage({
                   aria-describedby={sizeTouched && !isSizeValid ? "alloc-size-error" : undefined}
                   onChange={(e) => setSizeInput(e.target.value)}
                   onBlur={() => setSizeTouched(true)}
-                  className="h-8 w-28 rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2.5 text-xs font-mono text-[var(--text-primary)]"
+                  className="h-8 w-24 rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2.5 text-xs font-mono text-[var(--text-primary)]"
                 />
               </div>
 
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => handleAllocate("malloc")}
-              >
+              <Button variant="primary" size="sm" onClick={() => handleAllocate("malloc")}>
                 + malloc({isSizeValid ? Math.ceil(parsedSize / 4) * 4 : "?"}B)
               </Button>
-              <Button
-                variant="subtle"
-                size="sm"
-                onClick={() => handleAllocate("calloc")}
-              >
+              <Button variant="subtle" size="sm" onClick={() => handleAllocate("calloc")}>
                 + calloc({isSizeValid ? Math.ceil(parsedSize / 4) : "?"}, 4B)
               </Button>
             </div>
 
             {sizeTouched && !isSizeValid && (
               <p id="alloc-size-error" className="text-[11px] text-[var(--error)]">
-                Enter an integer between 4 and {HEAP_CAPACITY} bytes.
+                Enter a number between 4 and {HEAP_CAPACITY} bytes.
               </p>
             )}
           </div>
         </div>
 
-        {/* Panel B: Inspect, Write, Resize & Release Selected Pointer */}
+        {/* Panel B: Write, Resize & Release Selected Pointer */}
         <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 space-y-3 text-left">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              2. Inspect, Write, Resize & Release
+              2. Write, Resize &amp; Release
             </h3>
             {selectedPointer && (
               <Badge variant="cyan" className="font-mono text-[10px]">
@@ -310,11 +319,10 @@ export function TryItStage({
 
           {!selectedPointer ? (
             <p className="text-xs text-[var(--text-muted)] py-4">
-              Allocate a block first, then click any Stack pointer or Heap block to inspect, write values, resize with realloc(), or release with free().
+              Allocate a memory block first, then click any pointer or block to write values, resize it with realloc(), or release it with free().
             </p>
           ) : (
             <div className="space-y-3">
-              {/* Pointer Selector + Inspector Readout */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 text-[11px] font-mono">
                 <div className="flex items-center gap-2">
                   <label htmlFor="ptr-select" className="text-[var(--text-muted)]">
@@ -335,19 +343,15 @@ export function TryItStage({
                 </div>
                 <span className="text-[var(--text-secondary)]">
                   {selectedBlock
-                    ? `Target: ${formatHex(HEAP_BASE + selectedBlock.startOffset)} • ${selectedBlock.sizeBytes}B • ${selectedBlock.status}`
+                    ? `Points to ${formatHex(HEAP_BASE + selectedBlock.startOffset)} (${selectedBlock.cells.length} box${selectedBlock.cells.length > 1 ? "es" : ""})`
                     : `Status: ${selectedPointer.status.toUpperCase()}`}
                 </span>
               </div>
 
-              {/* Write Slot Control */}
               <div className="flex flex-wrap items-end gap-2">
                 <div>
-                  <label
-                    htmlFor="slot-idx-input"
-                    className="block text-[10px] text-[var(--text-muted)]"
-                  >
-                    Index
+                  <label htmlFor="slot-idx-input" className="block text-[10px] text-[var(--text-muted)]">
+                    Box Index
                   </label>
                   <input
                     id="slot-idx-input"
@@ -358,11 +362,8 @@ export function TryItStage({
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="slot-val-input"
-                    className="block text-[10px] text-[var(--text-muted)]"
-                  >
-                    Int Value
+                  <label htmlFor="slot-val-input" className="block text-[10px] text-[var(--text-muted)]">
+                    Value
                   </label>
                   <input
                     id="slot-val-input"
@@ -389,12 +390,8 @@ export function TryItStage({
                   Write {selectedPointer.name}[i]
                 </Button>
 
-                {/* Realloc Control */}
                 <div>
-                  <label
-                    htmlFor="realloc-bytes-input"
-                    className="block text-[10px] text-[var(--text-muted)]"
-                  >
+                  <label htmlFor="realloc-bytes-input" className="block text-[10px] text-[var(--text-muted)]">
                     New Bytes
                   </label>
                   <input
@@ -425,7 +422,6 @@ export function TryItStage({
                 </Button>
               </div>
 
-              {/* Release & Hazard Controls */}
               <div className="flex flex-wrap gap-2 pt-1 border-t border-[var(--border-subtle)]">
                 <Button
                   size="sm"
@@ -454,10 +450,9 @@ export function TryItStage({
         </div>
       </div>
 
-      {/* Compact Operation History */}
       {history.length > 0 && (
-        <div className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
-          <span>Recent Ops ({executedOps.length} unique practiced): {history.slice(0, 3).join(" • ")}</span>
+        <div className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-left text-[11px] font-mono text-[var(--text-muted)]">
+          Recent actions ({executedOps.length} unique): {history.slice(0, 3).join(" • ")}
         </div>
       )}
     </div>

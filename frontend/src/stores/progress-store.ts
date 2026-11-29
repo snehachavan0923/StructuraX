@@ -10,6 +10,7 @@ export interface ActivityEvent {
 }
 
 export interface TopicMasteryDetails {
+  stagesVisited: string[];
   conceptsStudied: string[];
   animationsWatched: string[];
   tryItOperations: string[];
@@ -21,6 +22,7 @@ export interface TopicMasteryDetails {
 }
 
 export const EMPTY_TOPIC_DETAILS: TopicMasteryDetails = {
+  stagesVisited: [],
   conceptsStudied: [],
   animationsWatched: [],
   tryItOperations: [],
@@ -32,6 +34,7 @@ export const EMPTY_TOPIC_DETAILS: TopicMasteryDetails = {
 };
 
 export type TopicActivityCategory =
+  | "stagesVisited"
   | "conceptsStudied"
   | "animationsWatched"
   | "tryItOperations"
@@ -102,8 +105,9 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       recordTopicActivity: (topicId, category, itemId) => {
-        const current = get().topicDetails?.[topicId] ?? { ...EMPTY_TOPIC_DETAILS };
-        const existingList = current[category];
+        const raw = get().topicDetails?.[topicId];
+        const current: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...raw };
+        const existingList = current[category] ?? [];
         if (existingList.includes(itemId)) return;
 
         set({
@@ -118,7 +122,8 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       recordTopicQuizScore: (topicId, score, total) => {
-        const current = get().topicDetails?.[topicId] ?? { ...EMPTY_TOPIC_DETAILS };
+        const raw = get().topicDetails?.[topicId];
+        const current: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...raw };
         set({
           topicDetails: {
             ...get().topicDetails,

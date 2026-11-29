@@ -71,6 +71,7 @@ export function TopicWorkspaceLayout({
   onPrevStage,
 }: TopicWorkspaceLayoutProps) {
   const [panelOpen, setPanelOpen] = React.useState(true);
+  const hasSupportingPanel = Boolean(supportingPanelContent);
   const currentStageDef = LEARNING_STAGES.find((s) => s.id === currentStage) || LEARNING_STAGES[0];
 
   return (
@@ -120,22 +121,26 @@ export function TopicWorkspaceLayout({
               </Button>
             </div>
 
-            <div className="h-4 w-px bg-[var(--border-subtle)]" />
+            {hasSupportingPanel && (
+              <>
+                <div className="h-4 w-px bg-[var(--border-subtle)]" />
 
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => setPanelOpen(!panelOpen)}
-              title={panelOpen ? "Collapse Supporting Panel" : "Expand Supporting Panel"}
-              aria-label={panelOpen ? "Collapse supporting panel" : "Expand supporting panel"}
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            >
-              {panelOpen ? (
-                <PanelRightClose className="h-4 w-4" />
-              ) : (
-                <PanelRightOpen className="h-4 w-4" />
-              )}
-            </Button>
+                <Button
+                  variant="ghost"
+                  size="iconSm"
+                  onClick={() => setPanelOpen(!panelOpen)}
+                  title={panelOpen ? "Collapse Supporting Panel" : "Expand Supporting Panel"}
+                  aria-label={panelOpen ? "Collapse supporting panel" : "Expand supporting panel"}
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  {panelOpen ? (
+                    <PanelRightClose className="h-4 w-4" />
+                  ) : (
+                    <PanelRightOpen className="h-4 w-4" />
+                  )}
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -181,7 +186,12 @@ export function TopicWorkspaceLayout({
           />
 
           {/* Central Active Stage Canvas */}
-          <div className="relative flex flex-1 flex-col items-center p-4 sm:p-6 lg:overflow-y-auto">
+          <div
+            className={cn(
+              "relative flex flex-1 flex-col items-center lg:overflow-y-auto",
+              hasSupportingPanel ? "p-4 sm:p-6" : "p-4 sm:p-6 lg:px-10 lg:py-6",
+            )}
+          >
             <div className="my-auto flex w-full flex-col items-center">
               {canvasContent}
             </div>
@@ -195,8 +205,8 @@ export function TopicWorkspaceLayout({
           )}
         </div>
 
-        {/* 3. Supporting Contextual Panel (Collapsible) */}
-        {panelOpen && (
+        {/* 3. Supporting Contextual Panel (Collapsible, only rendered when provided) */}
+        {hasSupportingPanel && panelOpen && (
           <aside
             aria-label="Supporting stage information"
             className="w-full lg:w-80 flex-shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--border-default)] bg-[var(--surface-panel)] flex flex-col lg:overflow-hidden transition-all duration-200"

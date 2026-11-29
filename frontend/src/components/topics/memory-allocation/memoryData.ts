@@ -11,16 +11,18 @@ export interface ConceptModule {
   summary: string;
   analogyTitle: string;
   analogyText: string;
-  beginnerTakeaways: string[];
-  technicalDetails: string[];
-  cSnippet: string;
+  keyPoints: string[];
+  cLines: { code: string; meaning: string }[];
+  optionalTechnicalNote: string;
 }
 
 export interface AnimationStepFrame {
   title: string;
   description: string;
-  technicalNote: string;
+  pointerBefore: string;
+  pointerAfter: string;
   codeLine: string;
+  optionalNote: string;
   staticVars: StaticVariable[];
   stackFrames: {
     frameName: string;
@@ -139,150 +141,153 @@ export const CONCEPT_MODULES: ConceptModule[] = [
   {
     id: "static-vs-dynamic",
     number: "01",
-    title: "Static vs Dynamic Memory Allocation",
+    title: "Static vs Dynamic Memory",
     summary:
-      "Static and automatic allocations have fixed sizes known before a block runs, whereas dynamic allocation requests flexible heap memory at runtime.",
-    analogyTitle: "Reserved Train Seat vs On-Demand Rental Locker",
+      "Static and Stack variables have fixed sizes chosen before a block runs. Dynamic allocation lets your program request flexible Heap memory while it is running.",
+    analogyTitle: "Fixed Train Seat vs On-Demand Storage Locker",
     analogyText:
-      "Booking a fixed 4-seat compartment before a trip is fast and automatic, but if 10 friends arrive later you are stuck. Renting lockers at runtime lets you acquire or release exact capacity as demand changes.",
-    beginnerTakeaways: [
-      "Static/global variables exist for the entire program run with fixed size.",
-      "Automatic local variables live on the Stack only while their function runs.",
-      "Dynamic heap allocations are requested at runtime and persist until freed.",
+      "Booking a 4-seat table ahead of time is fast and automatic, but if 10 people show up you cannot expand it. Renting lockers at runtime lets you request the exact space you need and return it later.",
+    keyPoints: [
+      "Static variables are created once when the program starts and last until it ends.",
+      "Stack variables live inside a function and disappear automatically when the function returns.",
+      "Dynamic Heap blocks are requested at runtime and stay alive until you call free().",
     ],
-    technicalDetails: [
-      "Static storage duration (.data / .bss) is allocated at load time and persists until process exit.",
-      "Automatic storage duration lives in Stack frames (pushed on call, popped on return).",
-      "Allocated storage duration lives on the Heap via malloc/calloc/realloc and requires explicit free().",
+    cLines: [
+      { code: "static int total = 0;", meaning: "Lives in Static memory for the entire program run." },
+      { code: "int count = 4;", meaning: "Lives on the Stack only while this function is running." },
+      { code: "int *arr = malloc(n * 4);", meaning: "Requests n boxes (4 bytes each) on the Heap at runtime." },
     ],
-    cSnippet:
-      "static int total = 0;          // .bss (program lifetime)\nint count = 4;                 // Stack frame (auto cleanup)\nint *arr = malloc(n * 4);      // Heap (manual lifetime)",
+    optionalTechnicalNote:
+      "In C, these correspond to static storage duration (.data/.bss), automatic storage duration (Stack frames), and allocated storage duration (Heap).",
   },
   {
     id: "stack-vs-heap",
     number: "02",
-    title: "Stack vs Heap Regions",
+    title: "Stack vs Heap",
     summary:
-      "The Call Stack manages short-lived function frames in strict LIFO order, while the Heap is a flexible pool for variable-sized, long-lived data.",
-    analogyTitle: "Cafeteria Plate Dispenser vs Warehouse Floor",
+      "The Stack automatically cleans up each function's local variables when it finishes. The Heap keeps your memory alive across functions until you explicitly release it.",
+    analogyTitle: "Cafeteria Plate Stack vs Storage Warehouse",
     analogyText:
-      "The Stack works like a spring-loaded plate stack—only the top frame is active and leaves automatically when a function returns. The Heap is a warehouse where blocks can be rented and returned in any order.",
-    beginnerTakeaways: [
-      "Stack allocation is nearly instant (just moves the stack pointer).",
-      "Stack variables vanish automatically when a function returns.",
-      "Heap memory stays alive across function boundaries until you call free().",
+      "Plates on a spring stack come off in reverse order automatically. A storage warehouse holds boxes in any spot for as long as you keep the key.",
+    keyPoints: [
+      "Stack memory is fast and automatic, but disappears as soon as a function returns.",
+      "Heap memory stays valid after the creating function ends, as long as you return its pointer.",
+      "Use the Stack for small temporary variables; use the Heap for flexible or long-lived data.",
     ],
-    technicalDetails: [
-      "Stack frames grow downward from high virtual addresses (e.g., 0x7FF0) with bounded capacity (risk of Stack Overflow on deep recursion).",
-      "Heap grows upward from lower addresses (e.g., 0x2000) and is managed by an allocator free-list.",
-      "Heap allocations incur allocator metadata overhead and potential fragmentation.",
+    cLines: [
+      { code: "int* makeBox(void) {", meaning: "Starts a function that returns a pointer." },
+      { code: "  int *p = malloc(sizeof(int));", meaning: "Creates a Heap block that outlives makeBox()." },
+      { code: "  return p;", meaning: "Returns the Heap address safely to the caller." },
     ],
-    cSnippet:
-      "int* makeArray(int n) {\n  int *p = malloc(n * sizeof(int)); // Safe to return\n  return p;                         // Heap survives return\n}",
+    optionalTechnicalNote:
+      "Stack frames grow downward in LIFO order with fixed thread limits; Heap blocks are managed separately and persist across function returns.",
   },
   {
     id: "layout-lifetime",
     number: "03",
-    title: "Program Memory Layout & Lifetime",
+    title: "Memory Layout & Lifetime",
     summary:
-      "A running program organizes virtual memory into distinct segments—Code, Static/Global, Heap, and Stack—each with its own rules and lifetime.",
+      "A running program divides memory into four zones: Program Code, Static Variables, the Heap, and the Stack. Knowing where data lives tells you when it disappears.",
     analogyTitle: "Four Floors of a Building",
     analogyText:
-      "The ground floor holds immutable instructions (Text), the second floor holds building-wide records (Static), the third floor is a flexible storage hall (Heap), and the top floor handles active workbenches (Stack).",
-    beginnerTakeaways: [
-      "Code (.text) stores compiled instructions and is read-only.",
-      "Static (.data/.bss) holds globals and static locals for the whole run.",
-      "Heap and Stack grow toward each other from opposite ends of address space.",
+      "Floor 1 stores the instruction manual (Code), Floor 2 holds building-wide records (Static), Floor 3 is flexible storage (Heap), and Floor 4 holds temporary workbenches (Stack).",
+    keyPoints: [
+      "Code holds compiled instructions (read-only).",
+      "Static holds global and static variables for the full program run.",
+      "Heap holds dynamic blocks until free() is called.",
+      "Stack holds active function variables and cleans them up on return.",
     ],
-    technicalDetails: [
-      ".data holds initialized static/global data; .bss holds zero-initialized static/global data.",
-      "Returning &localVar returns an address inside a popped Stack frame (Undefined Behavior).",
-      "Heap lifetime spans explicitly from malloc/calloc until matching free().",
+    cLines: [
+      { code: "int globalMax = 10;", meaning: "Stored in Static memory (lives the whole run)." },
+      { code: "int local = 5;", meaning: "Stored on the Stack (removed when function ends)." },
+      { code: "int *dyn = calloc(2, 4);", meaning: "dyn sits on the Stack, pointing to a Heap block." },
     ],
-    cSnippet:
-      "// Text: instructions | .data: int g = 5; | .bss: static int s;\n// Heap: malloc(...)  | Stack: local parameters & pointers",
+    optionalTechnicalNote:
+      "Returning the address of a local Stack variable (&local) leaves a dangling pointer because that Stack frame is popped upon return.",
   },
   {
     id: "pointers-null",
     number: "04",
-    title: "Pointers, Symbolic Addresses & NULL",
+    title: "Pointers, Addresses & NULL",
     summary:
-      "Every byte in memory has a numeric address. A pointer is simply a variable whose value is another memory address—or NULL when pointing nowhere.",
+      "A pointer is a variable that stores the location (address) of another piece of memory instead of holding the data itself. NULL means the pointer points nowhere.",
     analogyTitle: "Locker Key vs Locker Contents",
     analogyText:
-      "A pointer is not the locker itself; it is a tag holding the locker number (0x2000). A NULL pointer is a blank tag meaning 'no locker assigned yet'.",
-    beginnerTakeaways: [
-      "&x gives the memory address of variable x; *ptr reads the value at that address.",
-      "NULL (0x0000) signals that a pointer intentionally points to no valid memory.",
-      "Always verify ptr != NULL before dereferencing *ptr.",
+      "A pointer is like a key tag with a locker number (0x2000) written on it. NULL is a blank tag meaning 'no locker assigned yet'.",
+    keyPoints: [
+      "&x gives the location of variable x.",
+      "*ptr follows the pointer arrow to read or change the value stored there.",
+      "NULL means the pointer currently points to nothing—always check ptr != NULL before using *ptr.",
     ],
-    technicalDetails: [
-      "On 64-bit systems (including Apple Silicon ARM64), pointers occupy 8 bytes.",
-      "Dereferencing NULL or an uninitialized wildcard address triggers a fault / Undefined Behavior.",
-      "Pointers commonly live on the Stack while pointing into the Heap.",
+    cLines: [
+      { code: "int *ptr = NULL;", meaning: "Creates a pointer that safely points nowhere." },
+      { code: "ptr = malloc(sizeof(int));", meaning: "Stores the new Heap block's address inside ptr." },
+      { code: "if (ptr != NULL) *ptr = 42;", meaning: "Checks ptr is valid, then writes 42 into the block." },
     ],
-    cSnippet:
-      "int *ptr = NULL;         // Safe empty initialization\nptr = malloc(sizeof(int));\nif (ptr != NULL) { *ptr = 42; }",
+    optionalTechnicalNote:
+      "On 64-bit systems like Apple Silicon, a pointer variable takes 8 bytes on the Stack regardless of the size of the Heap block it points to.",
   },
   {
     id: "allocator-primitives",
     number: "05",
     title: "malloc(), calloc(), realloc() & free()",
     summary:
-      "C provides four core heap primitives: allocate raw bytes (malloc), allocate zeroed bytes (calloc), resize an allocation (realloc), and release it (free).",
-    analogyTitle: "Blank Notebook vs Clean Whiteboard vs Moving Truck",
+      "These four functions let you create, zero-initialize, resize, and release Heap memory blocks.",
+    analogyTitle: "Blank Box, Clean Box, Bigger Box, Return Box",
     analogyText:
-      "malloc hands you a used notebook with leftover scribble (?); calloc gives you a freshly wiped board (0); realloc either extends your desk or moves your items to a bigger room; free hands the room back.",
-    beginnerTakeaways: [
-      "malloc(bytes) leaves indeterminate (?) garbage values in memory.",
-      "calloc(count, size) initializes every allocated byte to 0.",
-      "realloc(ptr, newBytes) may grow in-place OR relocate to a new address.",
-      "free(ptr) returns the block to the allocator—set ptr = NULL afterward.",
+      "malloc gives uninitialized boxes (?); calloc gives boxes wiped clean to 0; realloc resizes in place or moves your items to a larger spot; free hands the boxes back.",
+    keyPoints: [
+      "malloc(bytes) reserves memory, but its contents are uninitialized (?) — never assume zeros.",
+      "calloc(count, size) reserves memory and sets every box to 0.",
+      "realloc(ptr, newBytes) may expand in place OR move your data to a new location.",
+      "free(ptr) releases the memory, and you should then set ptr = NULL yourself.",
     ],
-    technicalDetails: [
-      "Always multiply count by sizeof(type), e.g., malloc(n * sizeof(int)).",
-      "Use a temporary pointer for realloc: int *tmp = realloc(ptr, newSize); so failure doesn't overwrite and leak ptr.",
-      "free(NULL) is guaranteed safe; freeing the same non-NULL address twice is a Double Free error.",
+    cLines: [
+      { code: "int *a = malloc(12);", meaning: "Reserves 3 uninitialized (?) integer boxes." },
+      { code: "int *b = calloc(3, 4);", meaning: "Reserves 3 integer boxes initialized to 0." },
+      { code: "int *tmp = realloc(b, 20);", meaning: "Resizes b to 5 boxes (in place or at a new block)." },
+      { code: "free(b); b = NULL;", meaning: "Releases b's block, then clears b to NULL." },
     ],
-    cSnippet:
-      "int *a = calloc(4, sizeof(int));\nint *tmp = realloc(a, 8 * sizeof(int));\nif (tmp != NULL) a = tmp;\nfree(a); a = NULL;",
+    optionalTechnicalNote:
+      "Always capture realloc() in a temporary pointer (tmp = realloc(b, ...)) so that if resizing fails and returns NULL, you do not lose the original pointer b.",
   },
   {
     id: "leaks-dangling",
     number: "06",
     title: "Memory Leaks & Dangling Pointers",
     summary:
-      "Two classic pointer bugs happen at opposite extremes: forgetting to free unreachable heap memory (Leak) vs keeping a pointer to already-freed memory (Dangling).",
-    analogyTitle: "Lost Locker Key vs Cancelled Hotel Keycard",
+      "Two opposite mistakes happen with Heap memory: losing your pointer before calling free() (Leak), or keeping a pointer after calling free() (Dangling).",
+    analogyTitle: "Lost Key vs Expired Keycard",
     analogyText:
-      "Throwing away your locker key without checking out leaves the locker occupied forever (Memory Leak). Checking out while keeping an old keycard lets you walk into someone else's room (Dangling Pointer).",
-    beginnerTakeaways: [
-      "Memory Leak: No pointer references an allocated block anymore, so it can never be freed.",
-      "Dangling Pointer: free(ptr) released the heap block, but ptr still holds the old address.",
-      "Fix leaks by freeing before overwriting/returning; fix dangling pointers with ptr = NULL.",
+      "Throwing away your locker key without checking out leaves the locker stuck full (Memory Leak). Checking out while keeping the keycard lets you try opening a released locker (Dangling Pointer).",
+    keyPoints: [
+      "Memory Leak: No pointer points to an allocated block anymore, so it can never be freed.",
+      "Dangling Pointer: free(ptr) released the block, but ptr still holds the old address.",
+      "free(ptr) does NOT automatically set ptr to NULL — you must write ptr = NULL yourself.",
     ],
-    technicalDetails: [
-      "Use-After-Free (dereferencing a dangling pointer) is Undefined Behavior and a major security vulnerability.",
-      "Double Free occurs when two pointers alias the same freed block or free() is called twice without NULLing.",
-      "In long-running processes, repeated leaks exhaust heap memory and cause allocation failures.",
+    cLines: [
+      { code: "free(ptr);", meaning: "Releases the Heap block; ptr still holds the old address!" },
+      { code: "ptr = NULL;", meaning: "Clears ptr so it can no longer accidentally touch freed memory." },
     ],
-    cSnippet:
-      "free(ptr);     // Heap block released\nptr = NULL;    // Dangling pointer neutralized safely",
+    optionalTechnicalNote:
+      "Dereferencing a dangling pointer causes Use-After-Free bugs; calling free() twice on the same non-NULL address causes a Double Free error.",
   },
 ];
 
 export const ANIMATION_SCENARIOS: AnimationScenario[] = [
   {
     id: "anim-static-stack",
-    title: "Static & Automatic Stack Allocation",
+    title: "Static & Stack Lifetime",
     badge: "Lifetime",
-    summary: "Compare a permanent .data global variable with a temporary function stack frame.",
+    summary: "Watch how Static memory stays forever while a Stack frame disappears when a function returns.",
     steps: [
       {
-        title: "Program Startup (.data Loaded)",
-        description: "Global variable MAX_ITEMS = 8 is placed in Static (.data) memory at 0x0400 before main() runs.",
-        technicalNote: "Static storage duration exists for the entire process lifetime.",
-        codeLine: "int MAX_ITEMS = 8; // Static .data segment",
+        title: "Program Starts (Static Variable Loaded)",
+        description: "MAX_ITEMS = 8 is placed in Static memory before main() starts. main() has local variable total = 0 on the Stack.",
+        pointerBefore: "Program starting",
+        pointerAfter: "Static MAX_ITEMS = 8",
+        codeLine: "static int MAX_ITEMS = 8;",
+        optionalNote: "Static variables live until the program exits.",
         staticVars: [
           { name: "MAX_ITEMS", type: "int", address: "0x0400", value: "8", segment: ".data" },
         ],
@@ -296,10 +301,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         heapBlocks: [],
       },
       {
-        title: "Call helper() — Push Stack Frame",
-        description: "Calling helper() pushes a new Stack frame containing local array buf[2] = {12, 24}.",
-        technicalNote: "Stack pointer moves downward in O(1); size must be fixed at compile time.",
+        title: "helper() Is Called — New Stack Frame Added",
+        description: "Calling helper() creates temporary boxes buf[0] = 12 and buf[1] = 24 on top of the Stack.",
+        pointerBefore: "Only main() on Stack",
+        pointerAfter: "helper() pushed on Stack",
         codeLine: "void helper() { int buf[2] = {12, 24}; }",
+        optionalNote: "Each function call gets its own temporary Stack workspace.",
         staticVars: [
           { name: "MAX_ITEMS", type: "int", address: "0x0400", value: "8", segment: ".data" },
         ],
@@ -321,10 +328,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         heapBlocks: [],
       },
       {
-        title: "helper() Returns — Automatic Pop",
-        description: "When helper() returns, its entire Stack frame is popped automatically, while MAX_ITEMS remains in .data.",
-        technicalNote: "Never return &buf[0] from helper()—that Stack address is now invalid.",
-        codeLine: "return; // helper() frame popped; .data persists",
+        title: "helper() Finishes — Stack Frame Automatically Removed",
+        description: "When helper() returns, its Stack variables vanish automatically. Static MAX_ITEMS stays untouched.",
+        pointerBefore: "helper() active",
+        pointerAfter: "helper() removed; MAX_ITEMS stays",
+        codeLine: "return; // helper() cleaned up automatically",
+        optionalNote: "Because helper()'s Stack frame disappears, returning &buf[0] would point to invalid memory.",
         staticVars: [
           { name: "MAX_ITEMS", type: "int", address: "0x0400", value: "8", segment: ".data" },
         ],
@@ -341,15 +350,17 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
   },
   {
     id: "anim-malloc",
-    title: "Dynamic Heap Allocation with malloc()",
+    title: "malloc() vs Uninitialized Memory",
     badge: "malloc",
-    summary: "Watch malloc(12) reserve 3 uninitialized (?) int slots on the Heap.",
+    summary: "See malloc() create uninitialized (?) boxes that must be written before reading.",
     steps: [
       {
-        title: "Declare Uninitialized Stack Pointer",
-        description: "Pointer variable ptr is created on the Stack inside main(), initially set to NULL.",
-        technicalNote: "Initializing pointers to NULL prevents accidental wild-pointer dereferences.",
+        title: "Create a NULL Pointer",
+        description: "Pointer ptr starts on the Stack set to NULL, so it points nowhere yet.",
+        pointerBefore: "(none)",
+        pointerAfter: "ptr → NULL",
         codeLine: "int *ptr = NULL;",
+        optionalNote: "Starting pointers at NULL makes it obvious they are not pointing to a block yet.",
         staticVars: [],
         stackFrames: [
           {
@@ -361,10 +372,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         heapBlocks: [],
       },
       {
-        title: "malloc(12) Reserves 12 Bytes on Heap",
-        description: "Allocator finds 12 contiguous bytes at 0x2000. Contents are indeterminate (?) — NOT zero!",
-        technicalNote: "malloc returns void* (0x2000) without clearing old bytes.",
+        title: "malloc() Reserves 3 Uninitialized Boxes",
+        description: "ptr now points to the newly allocated memory at 0x2000. Its 3 boxes are uninitialized (?) — malloc() does NOT set them to zero.",
+        pointerBefore: "ptr → NULL",
+        pointerAfter: "ptr → 0x2000 (3 uninitialized boxes)",
         codeLine: "ptr = malloc(3 * sizeof(int));",
+        optionalNote: "Never assume malloc() memory contains zeros or predictable old values.",
         staticVars: [],
         stackFrames: [
           {
@@ -385,10 +398,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         ],
       },
       {
-        title: "Write Concrete Values Through Pointer",
-        description: "Assigning ptr[0] = 10, ptr[1] = 20, ptr[2] = 30 replaces indeterminate (?) bytes with valid integers.",
-        technicalNote: "Now every byte in block 0x2000 has a deterministic defined value.",
+        title: "Write Values Through ptr",
+        description: "Writing 10, 20, and 30 fills the 3 boxes. The block is now initialized, and ptr still points to 0x2000.",
+        pointerBefore: "ptr → 0x2000 [?, ?, ?]",
+        pointerAfter: "ptr → 0x2000 [10, 20, 30]",
         codeLine: "ptr[0] = 10; ptr[1] = 20; ptr[2] = 30;",
+        optionalNote: "Each index ptr[i] updates one 4-byte integer box inside the block.",
         staticVars: [],
         stackFrames: [
           {
@@ -411,77 +426,18 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
     ],
   },
   {
-    id: "anim-pointer-ref",
-    title: "Pointer Indirection Across Stack & Heap",
-    badge: "Pointers",
-    summary: "See how a Stack pointer stores a Heap address and survives across function calls.",
-    steps: [
-      {
-        title: "Helper Allocates Heap Block",
-        description: "createNode() allocates 8 bytes at 0x2010 and initializes values {42, 99}.",
-        technicalNote: "The block sits on the Heap, independent of createNode()'s Stack frame.",
-        codeLine: "int *p = malloc(8); p[0] = 42; p[1] = 99;",
-        staticVars: [],
-        stackFrames: [
-          {
-            frameName: "main()",
-            active: false,
-            vars: [{ name: "result", address: "0x7FF0", value: "NULL", pointsTo: null, status: "null" }],
-          },
-          {
-            frameName: "createNode()",
-            active: true,
-            vars: [{ name: "p", address: "0x7FE4", value: "0x2010", pointsTo: "0x2010", status: "valid" }],
-          },
-        ],
-        heapBlocks: [
-          {
-            id: "b1",
-            address: "0x2010",
-            sizeLabel: "8B (2 ints)",
-            cells: ["42", "99"],
-            status: "allocated",
-            highlighted: true,
-          },
-        ],
-      },
-      {
-        title: "Return Address 0x2010 to main()",
-        description: "createNode() returns 0x2010 into main()'s result pointer; createNode()'s Stack frame pops, but Heap block 0x2010 stays alive!",
-        technicalNote: "Pointer values copy cheaply (8 bytes), transferring ownership of the Heap block.",
-        codeLine: "result = createNode(); // result now holds 0x2010",
-        staticVars: [],
-        stackFrames: [
-          {
-            frameName: "main()",
-            active: true,
-            vars: [{ name: "result", address: "0x7FF0", value: "0x2010", pointsTo: "0x2010", status: "valid" }],
-          },
-        ],
-        heapBlocks: [
-          {
-            id: "b1",
-            address: "0x2010",
-            sizeLabel: "8B (2 ints)",
-            cells: ["42", "99"],
-            status: "allocated",
-            highlighted: true,
-          },
-        ],
-      },
-    ],
-  },
-  {
     id: "anim-calloc",
-    title: "Zero-Initialized Allocation with calloc()",
+    title: "calloc() Zero-Initialization",
     badge: "calloc",
-    summary: "Contrast calloc(4, 4B) with malloc: all bytes are scrubbed to 0 immediately.",
+    summary: "Compare calloc() with malloc(): every allocated box starts at 0.",
     steps: [
       {
-        title: "Request calloc(4, sizeof(int))",
-        description: "Caller passes item count (4) and element size (4B) separately to calloc().",
-        technicalNote: "calloc also checks for multiplication overflow (count * size).",
-        codeLine: "int *scores = calloc(4, sizeof(int));",
+        title: "Pointer Starts at NULL",
+        description: "Pointer scores starts on the Stack pointing nowhere (NULL).",
+        pointerBefore: "(none)",
+        pointerAfter: "scores → NULL",
+        codeLine: "int *scores = NULL;",
+        optionalNote: "calloc(count, size) takes how many items and the size of each item.",
         staticVars: [],
         stackFrames: [
           {
@@ -493,10 +449,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         heapBlocks: [],
       },
       {
-        title: "Heap Block Allocated & Zeroed",
-        description: "Allocator reserves 16B at 0x2000 and zeroes every single bit: [0, 0, 0, 0].",
-        technicalNote: "Safe to read immediately without writing first, unlike malloc().",
-        codeLine: "// scores -> 0x2000: [0, 0, 0, 0]",
+        title: "calloc() Allocates & Clears Every Box to 0",
+        description: "scores now points to 0x2000, and all 4 boxes contain zero immediately.",
+        pointerBefore: "scores → NULL",
+        pointerAfter: "scores → 0x2000 [0, 0, 0, 0]",
+        codeLine: "scores = calloc(4, sizeof(int));",
+        optionalNote: "Unlike malloc(), calloc() guarantees all allocated bytes are initialized to 0.",
         staticVars: [],
         stackFrames: [
           {
@@ -519,16 +477,83 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
     ],
   },
   {
-    id: "anim-realloc",
-    title: "realloc() — In-Place vs Relocation",
-    badge: "realloc",
-    summary: "See why realloc() can either extend at the same address or move data to a new block.",
+    id: "anim-pointer-ref",
+    title: "Pointer Surviving a Function Return",
+    badge: "Pointers",
+    summary: "Watch a Heap block stay alive after its creating function ends because the pointer is returned.",
     steps: [
       {
-        title: "Initial Layout (Two Adjacent Blocks)",
-        description: "Block A (8B at 0x2000) holds [10, 20]. Right next to it sits Block B (8B at 0x2008) owned by otherPtr.",
-        technicalNote: "Because 0x2008 is occupied, Block A cannot grow in place!",
-        codeLine: "int *a = ...; // [10, 20] at 0x2000; b occupies 0x2008",
+        title: "createBlock() Allocates on the Heap",
+        description: "Inside createBlock(), p points to a new 2-box block [42, 99] at 0x2010 on the Heap.",
+        pointerBefore: "result → NULL (in main)",
+        pointerAfter: "p → 0x2010 (in createBlock)",
+        codeLine: "int *p = malloc(8); p[0] = 42; p[1] = 99;",
+        optionalNote: "Even though p is a local Stack variable, the block it points to is on the Heap.",
+        staticVars: [],
+        stackFrames: [
+          {
+            frameName: "main()",
+            active: false,
+            vars: [{ name: "result", address: "0x7FF0", value: "NULL", pointsTo: null, status: "null" }],
+          },
+          {
+            frameName: "createBlock()",
+            active: true,
+            vars: [{ name: "p", address: "0x7FE4", value: "0x2010", pointsTo: "0x2010", status: "valid" }],
+          },
+        ],
+        heapBlocks: [
+          {
+            id: "b1",
+            address: "0x2010",
+            sizeLabel: "8B (2 ints)",
+            cells: ["42", "99"],
+            status: "allocated",
+            highlighted: true,
+          },
+        ],
+      },
+      {
+        title: "Pointer Copied to main() Before createBlock() Ends",
+        description: "createBlock() finishes and disappears from the Stack, but result in main() now points to 0x2010. The Heap block is still safe!",
+        pointerBefore: "p → 0x2010",
+        pointerAfter: "result → 0x2010",
+        codeLine: "result = createBlock();",
+        optionalNote: "Heap memory stays alive across functions until free(result) is called.",
+        staticVars: [],
+        stackFrames: [
+          {
+            frameName: "main()",
+            active: true,
+            vars: [{ name: "result", address: "0x7FF0", value: "0x2010", pointsTo: "0x2010", status: "valid" }],
+          },
+        ],
+        heapBlocks: [
+          {
+            id: "b1",
+            address: "0x2010",
+            sizeLabel: "8B (2 ints)",
+            cells: ["42", "99"],
+            status: "allocated",
+            highlighted: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "anim-realloc",
+    title: "realloc() — Resize or Move",
+    badge: "realloc",
+    summary: "See what happens when a block cannot grow in place and realloc() moves it to a larger spot.",
+    steps: [
+      {
+        title: "Space Next to Block 0x2000 Is Busy",
+        description: "Pointer a points to [10, 20] at 0x2000. Right next to it sits b's block at 0x2008, so a cannot grow in place.",
+        pointerBefore: "a → 0x2000 [10, 20]",
+        pointerAfter: "b blocks 0x2008",
+        codeLine: "// a -> 0x2000 (8B), b -> 0x2008 (8B)",
+        optionalNote: "If space next to a had been empty, realloc() could have grown a in place without moving.",
         staticVars: [],
         stackFrames: [
           {
@@ -546,10 +571,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         ],
       },
       {
-        title: "Allocator Finds Larger Free Region (0x2010)",
-        description: "realloc(a, 16) allocates 16B at 0x2010, copies [10, 20], and leaves new slots uninitialized (?, ?).",
-        technicalNote: "Using tmp = realloc(a, 16) preserves a if allocation fails.",
-        codeLine: "int *tmp = realloc(a, 16); // New block at 0x2010",
+        title: "New Larger Block Created & Data Copied",
+        description: "realloc(a, 16) finds free space at 0x2010, creates a 4-box block, copies [10, 20], and leaves the 2 new boxes uninitialized (?).",
+        pointerBefore: "a → 0x2000",
+        pointerAfter: "tmp → 0x2010 [10, 20, ?, ?]",
+        codeLine: "int *tmp = realloc(a, 16);",
+        optionalNote: "Storing the result in tmp keeps a safe if realloc() fails and returns NULL.",
         staticVars: [],
         stackFrames: [
           {
@@ -569,10 +596,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         ],
       },
       {
-        title: "Old Block Freed & Pointer Updated",
-        description: "Allocator frees old 0x2000 automatically, and a = tmp now points to 0x2010.",
-        technicalNote: "Any stale copy of the old 0x2000 address would now be dangling!",
-        codeLine: "a = tmp; // a -> 0x2010; old 0x2000 freed",
+        title: "Old Block Released & Pointer Updated",
+        description: "The old block at 0x2000 is automatically released, and a = tmp now points to the moved block at 0x2010.",
+        pointerBefore: "a → 0x2000",
+        pointerAfter: "a → 0x2010 (0x2000 freed)",
+        codeLine: "a = tmp; // a now points to 0x2010",
+        optionalNote: "Always update your pointer to the address returned by realloc().",
         staticVars: [],
         stackFrames: [
           {
@@ -585,7 +614,7 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
           },
         ],
         heapBlocks: [
-          { id: "a", address: "0x2000", sizeLabel: "8B (Freed)", cells: ["—", "—"], status: "freed" },
+          { id: "a", address: "0x2000", sizeLabel: "8B", cells: ["—", "—"], status: "freed" },
           { id: "b", address: "0x2008", sizeLabel: "8B", cells: ["99", "88"], status: "allocated" },
           { id: "a2", address: "0x2010", sizeLabel: "16B", cells: ["10", "20", "?", "?"], status: "allocated", highlighted: true },
         ],
@@ -594,15 +623,17 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
   },
   {
     id: "anim-free-null",
-    title: "free() & Neutralizing Dangling Pointers",
+    title: "free() & Setting NULL Safely",
     badge: "free",
-    summary: "See what happens between free(ptr) and ptr = NULL.",
+    summary: "See why free(ptr) releases memory while leaving ptr unchanged until you set ptr = NULL.",
     steps: [
       {
-        title: "Active Allocation",
-        description: "Pointer ptr on Stack holds 0x2000, referencing an active 8B Heap block [15, 30].",
-        technicalNote: "Memory is healthy and reachable.",
-        codeLine: "// Active heap block at 0x2000",
+        title: "Allocated Block in Use",
+        description: "ptr points to an active 2-box block [15, 30] at 0x2000.",
+        pointerBefore: "ptr → 0x2000",
+        pointerAfter: "ptr → 0x2000 [15, 30]",
+        codeLine: "// Active block at 0x2000",
+        optionalNote: "Memory is currently valid and safe to use.",
         staticVars: [],
         stackFrames: [
           {
@@ -616,10 +647,12 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
         ],
       },
       {
-        title: "free(ptr) Releases Heap Block (Dangling Window)",
-        description: "free(ptr) returns 0x2000 to the allocator free-list, but ptr STILL holds 0x2000! Right now ptr is a dangling pointer.",
-        technicalNote: "free() receives a copy of the pointer value, so it cannot modify ptr itself.",
-        codeLine: "free(ptr); // Block freed, ptr STILL equals 0x2000!",
+        title: "free(ptr) Releases Block (ptr Still Points There!)",
+        description: "The memory at 0x2000 has been released, but free(ptr) does NOT set ptr to NULL. Right now ptr is a dangling pointer!",
+        pointerBefore: "ptr → 0x2000 (valid)",
+        pointerAfter: "ptr → 0x2000 (Dangling!)",
+        codeLine: "free(ptr); // Block freed, ptr STILL holds 0x2000",
+        optionalNote: "Because free() only receives a copy of the address, it cannot clear your ptr variable.",
         staticVars: [],
         stackFrames: [
           {
@@ -629,14 +662,16 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
           },
         ],
         heapBlocks: [
-          { id: "b1", address: "0x2000", sizeLabel: "8B (Freed)", cells: ["—", "—"], status: "freed", highlighted: true },
+          { id: "b1", address: "0x2000", sizeLabel: "8B", cells: ["—", "—"], status: "freed", highlighted: true },
         ],
       },
       {
-        title: "ptr = NULL Neutralizes Dangling Hazard",
-        description: "Setting ptr = NULL immediately eliminates Use-After-Free and Double-Free risks.",
-        technicalNote: "Calling free(NULL) later is guaranteed safe by the C standard.",
-        codeLine: "ptr = NULL; // Safe cleanup complete",
+        title: "Separate Step: Set ptr = NULL",
+        description: "The memory has been released. The pointer is now NULL, making accidental reuse impossible.",
+        pointerBefore: "ptr → 0x2000 (Dangling!)",
+        pointerAfter: "ptr → NULL",
+        codeLine: "ptr = NULL; // Safe!",
+        optionalNote: "Setting ptr = NULL right after free(ptr) prevents both Use-After-Free and Double Free.",
         staticVars: [],
         stackFrames: [
           {
@@ -646,7 +681,7 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
           },
         ],
         heapBlocks: [
-          { id: "b1", address: "0x2000", sizeLabel: "8B (Freed)", cells: ["—", "—"], status: "freed" },
+          { id: "b1", address: "0x2000", sizeLabel: "8B", cells: ["—", "—"], status: "freed" },
         ],
       },
     ],
@@ -656,184 +691,184 @@ export const ANIMATION_SCENARIOS: AnimationScenario[] = [
 export const PREDICTION_CHALLENGES: PredictionChallenge[] = [
   {
     id: "pred-malloc-contents",
-    title: "Initial Contents After malloc()",
-    prompt: "What is stored inside the 3 integer slots at 0x2000 immediately after malloc(3 * sizeof(int)) returns?",
+    title: "What Does malloc() Put Inside the Boxes?",
+    prompt: "After int *p = malloc(3 * sizeof(int)); succeeds, what is inside the 3 new boxes at 0x2000?",
     codeContext: "int *p = malloc(3 * sizeof(int));",
     preState: {
       stackVar: "p",
       stackAddr: "0x7FF0",
       stackValue: "NULL",
-      heapAddr: "0x2000 (Pending 12B)",
+      heapAddr: "0x2000 (Pending 3 boxes)",
       heapCells: ["—", "—", "—"],
-      heapStatusLabel: "Unallocated",
+      heapStatusLabel: "Not allocated yet",
     },
     postState: {
       stackVar: "p",
       stackAddr: "0x7FF0",
       stackValue: "0x2000",
-      heapAddr: "0x2000 (12B)",
+      heapAddr: "0x2000 (3 boxes)",
       heapCells: ["?", "?", "?"],
       heapStatusLabel: "Allocated (Uninitialized)",
     },
     options: [
       {
         id: "zeros",
-        label: "[0, 0, 0] — malloc automatically clears bytes to zero",
+        label: "[0, 0, 0] — malloc() automatically sets every box to zero",
         isCorrect: false,
-        feedback: "Incorrect. malloc() does NOT initialize memory. Only calloc() guarantees zero-initialized bytes.",
+        feedback: "Not quite. malloc() leaves memory uninitialized (?). Only calloc() sets every box to 0.",
       },
       {
         id: "indeterminate",
-        label: "[?, ?, ?] — Indeterminate leftover bytes until explicitly written",
+        label: "[?, ?, ?] — Uninitialized memory until your program writes values into it",
         isCorrect: true,
-        feedback: "Correct! malloc() reserves the 12B region and returns 0x2000, leaving indeterminate (?) bytes that must be written before reading.",
+        feedback: "Correct! p now points to the newly allocated block at 0x2000, and its 3 boxes are uninitialized (?) until you assign values.",
       },
       {
         id: "nulls",
         label: "[NULL, NULL, NULL] — Pointer stays NULL until written",
         isCorrect: false,
-        feedback: "Incorrect. On success, p holds 0x2000 right away; the heap bytes hold indeterminate values, not NULL.",
+        feedback: "Not quite. On success, p points to 0x2000 right away; the boxes themselves hold uninitialized memory.",
       },
     ],
   },
   {
     id: "pred-realloc-move",
-    title: "realloc() When Adjacent Heap Space Is Occupied",
-    prompt: "Block p (8B at 0x2000) has values [11, 22], and block q occupies 0x2008. What happens when tmp = realloc(p, 16) succeeds?",
-    codeContext: "int *tmp = realloc(p, 16); // 0x2008 is occupied by q",
+    title: "What Happens When realloc() Cannot Grow in Place?",
+    prompt: "Block p at 0x2000 holds [11, 22], and q already uses the space right after it (0x2008). What happens when tmp = realloc(p, 16) runs?",
+    codeContext: "int *tmp = realloc(p, 16); // Space at 0x2008 is taken by q",
     preState: {
       stackVar: "p",
       stackAddr: "0x7FF0",
       stackValue: "0x2000",
-      heapAddr: "0x2000 (8B) | 0x2008 (q)",
+      heapAddr: "0x2000 (2 boxes) | 0x2008 (q)",
       heapCells: ["11", "22"],
-      heapStatusLabel: "Blocked at 0x2008",
+      heapStatusLabel: "Space next to p is busy",
     },
     postState: {
       stackVar: "tmp",
       stackAddr: "0x7FE8",
       stackValue: "0x2010",
-      heapAddr: "0x2010 (16B) | 0x2000 Freed",
+      heapAddr: "0x2010 (4 boxes) | 0x2000 Freed",
       heapCells: ["11", "22", "?", "?"],
-      heapStatusLabel: "Relocated & Copied",
+      heapStatusLabel: "Moved & Copied",
     },
     options: [
       {
         id: "overwrite-q",
-        label: "It stays at 0x2000 and overwrites q's bytes at 0x2008",
+        label: "It stays at 0x2000 and overwrites q's memory",
         isCorrect: false,
-        feedback: "Incorrect. The allocator never overwrites another live allocation. When adjacent space is blocked, it relocates.",
+        feedback: "Not quite. Memory blocks never overwrite another active allocation. When space next to a block is busy, realloc() moves it.",
       },
       {
         id: "relocate-copy",
-        label: "It allocates 16B at a new address (0x2010), copies [11, 22], and frees 0x2000",
+        label: "It allocates a larger block at 0x2010, copies [11, 22], and frees 0x2000",
         isCorrect: true,
-        feedback: "Correct! Because 0x2008 is occupied, realloc() allocates a fresh 16B block at 0x2010, copies existing bytes, frees 0x2000, and returns 0x2010.",
+        feedback: "Correct! Because 0x2008 was occupied, realloc() moved the allocation to 0x2010, copied your existing values [11, 22], and released 0x2000.",
       },
       {
         id: "always-null",
-        label: "realloc() always fails and returns NULL whenever adjacent bytes are busy",
+        label: "realloc() always returns NULL whenever the space next to p is taken",
         isCorrect: false,
-        feedback: "Incorrect. realloc() only returns NULL if NO contiguous 16B region exists anywhere in the heap.",
+        feedback: "Not quite. realloc() only returns NULL if there is no room anywhere in the Heap.",
       },
     ],
   },
   {
     id: "pred-free-value",
-    title: "Pointer Value Immediately After free(p)",
-    prompt: "Pointer p currently stores 0x2000. After free(p); runs (before any other statement), what address does p hold?",
-    codeContext: "free(p);\n// What is p right here?",
+    title: "Where Does Pointer p Point Right After free(p)?",
+    prompt: "Pointer p currently points to 0x2000. Right after free(p); runs (before any other line), what does p contain?",
+    codeContext: "free(p);\n// Where does p point right here?",
     preState: {
       stackVar: "p",
       stackAddr: "0x7FF0",
       stackValue: "0x2000",
-      heapAddr: "0x2000 (8B)",
+      heapAddr: "0x2000 (2 boxes)",
       heapCells: ["5", "10"],
       heapStatusLabel: "Allocated",
     },
     postState: {
       stackVar: "p",
       stackAddr: "0x7FF0",
-      stackValue: "0x2000 (DANGLING)",
-      heapAddr: "0x2000 (8B)",
+      stackValue: "0x2000 (Dangling!)",
+      heapAddr: "0x2000 (2 boxes)",
       heapCells: ["—", "—"],
       heapStatusLabel: "Freed",
     },
     options: [
       {
         id: "auto-null",
-        label: "free(p) automatically sets p to NULL",
+        label: "free(p) automatically changes p to NULL",
         isCorrect: false,
-        feedback: "Incorrect! C passes p by value into free(), so free() cannot overwrite your local variable p. You must write p = NULL yourself.",
+        feedback: "Not quite! free(p) releases the Heap block, but it never modifies your variable p. Setting p = NULL is a separate assignment.",
       },
       {
         id: "still-2000",
-        label: "p still holds 0x2000 — it is now a dangling pointer",
+        label: "p still holds 0x2000, so p is now a dangling pointer",
         isCorrect: true,
-        feedback: "Correct! Heap block 0x2000 is released, while stack variable p still stores 0x2000 until you explicitly set p = NULL.",
+        feedback: "Correct! The block at 0x2000 has been released, yet p still points to 0x2000 until you write p = NULL.",
       },
       {
         id: "zero-address",
-        label: "p becomes uninitialized stack garbage (?)",
+        label: "p becomes uninitialized (?)",
         isCorrect: false,
-        feedback: "Incorrect. Stack memory for p was not modified; p still contains its previous value 0x2000.",
+        feedback: "Not quite. Variable p on the Stack was not modified—it keeps the old address 0x2000.",
       },
     ],
   },
   {
     id: "pred-stack-return",
-    title: "Returning the Address of a Stack Variable",
-    prompt: "Function makeScore() declares int x = 75; and returns &x. What happens after makeScore() returns to main()?",
+    title: "Returning the Address of a Local Stack Variable",
+    prompt: "makeScore() declares int x = 75; on the Stack and returns &x. What happens when makeScore() finishes?",
     codeContext: "int* makeScore() { int x = 75; return &x; }",
     preState: {
-      stackVar: "x (in makeScore)",
+      stackVar: "x (inside makeScore)",
       stackAddr: "0x7FE4",
       stackValue: "75",
-      heapAddr: "(None — Stack only)",
+      heapAddr: "(Stack only — no Heap block)",
       heapCells: ["75"],
-      heapStatusLabel: "Active Stack Frame",
+      heapStatusLabel: "Function running",
     },
     postState: {
       stackVar: "ptr (in main)",
       stackAddr: "0x7FF0",
-      stackValue: "0x7FE4 (INVALID)",
-      heapAddr: "0x7FE4 Frame Popped",
+      stackValue: "0x7FE4 (Invalid!)",
+      heapAddr: "makeScore() removed",
       heapCells: ["?"],
-      heapStatusLabel: "Popped Stack Frame",
+      heapStatusLabel: "Stack Frame Gone",
     },
     options: [
       {
         id: "dangling-stack",
-        label: "makeScore()'s Stack frame is popped, so ptr points to reclaimed invalid stack memory",
+        label: "makeScore()'s Stack frame disappears, leaving ptr pointing to dead Stack memory",
         isCorrect: true,
-        feedback: "Correct! Automatic stack variables die when the function returns. Allocate on the Heap with malloc() if data must outlive the function.",
+        feedback: "Correct! Stack variables are removed when the function returns. Allocate on the Heap with malloc() or calloc() when data must survive.",
       },
       {
         id: "moves-to-heap",
-        label: "The compiler automatically moves x onto the Heap",
+        label: "C automatically moves x to the Heap when its address is returned",
         isCorrect: false,
-        feedback: "Incorrect. C does not promote local variables to the Heap on return; returning &x creates a dangling stack pointer.",
+        feedback: "Not quite. C never moves local Stack variables to the Heap automatically.",
       },
       {
         id: "static-safe",
-        label: "x stays permanently locked in .data",
+        label: "x stays permanently in Static memory",
         isCorrect: false,
-        feedback: "Incorrect. Only variables declared with static or at file scope live in .data/.bss.",
+        feedback: "Not quite. Only variables declared with static or outside functions live in Static memory.",
       },
     ],
   },
   {
     id: "pred-oom-null",
-    title: "Handling Out-of-Memory Allocation Failure",
-    prompt: "The Heap has 64B capacity and 48B are already allocated. What happens when int *big = malloc(32); executes?",
-    codeContext: "int *big = malloc(32); // Only 16B contiguous free",
+    title: "When There Isn't Enough Heap Space",
+    prompt: "The Heap only has 16 bytes free, and your program calls int *big = malloc(32);. What happens?",
+    codeContext: "int *big = malloc(32); // Only 16B free",
     preState: {
       stackVar: "big",
       stackAddr: "0x7FF0",
-      stackValue: "unassigned",
-      heapAddr: "16B Free Remaining",
+      stackValue: "(waiting)",
+      heapAddr: "Only 16B Free",
       heapCells: ["48B Used"],
-      heapStatusLabel: "Heap Nearly Full",
+      heapStatusLabel: "Almost Full",
     },
     postState: {
       stackVar: "big",
@@ -841,26 +876,26 @@ export const PREDICTION_CHALLENGES: PredictionChallenge[] = [
       stackValue: "NULL",
       heapAddr: "No New Block",
       heapCells: ["48B Used"],
-      heapStatusLabel: "malloc Returned NULL",
+      heapStatusLabel: "malloc() Returned NULL",
     },
     options: [
       {
         id: "returns-null",
-        label: "malloc() returns NULL, so *big must NOT be dereferenced without a NULL check",
+        label: "malloc() returns NULL, so your code must check if (big != NULL) before using it",
         isCorrect: true,
-        feedback: "Correct! When contiguous heap memory cannot satisfy the request, malloc() returns NULL. Always guard with if (big == NULL).",
+        feedback: "Correct! When malloc() cannot give you the full size requested, it returns NULL so your program can handle it safely.",
       },
       {
         id: "partial-16",
-        label: "malloc() silently allocates 16B instead of 32B",
+        label: "malloc() silently gives you 16B instead of 32B",
         isCorrect: false,
-        feedback: "Incorrect. malloc() is all-or-nothing: if it cannot reserve the full 32B, it returns NULL.",
+        feedback: "Not quite. malloc() either grants the full requested size or returns NULL.",
       },
       {
         id: "frees-old",
-        label: "malloc() automatically frees older allocations to make room",
+        label: "malloc() automatically frees older Heap blocks to make room",
         isCorrect: false,
-        feedback: "Incorrect. C has no garbage collector; old heap allocations remain until your code calls free().",
+        feedback: "Not quite. C never frees Heap blocks automatically; old blocks stay until you call free().",
       },
     ],
   },
@@ -871,30 +906,30 @@ export const DEBUG_CHALLENGES: DebugChallenge[] = [
     id: "dbg-memory-leak",
     bugType: "Memory Leak",
     severity: "Critical",
-    title: "Orphaned Block on Pointer Reassignment",
+    title: "Old Block Lost When Pointer Changes",
     symptom:
-      "Pointer buf held 0x2000 (16B), then was overwritten with a new malloc(8) at 0x2010 without calling free(). Block 0x2000 is now unreachable!",
+      "Pointer buf pointed to 0x2000 (4 boxes), then was reassigned to a new block at 0x2010 without calling free(buf). Nobody points to 0x2000 anymore!",
     brokenCode:
-      "int *buf = malloc(16);  // 0x2000\nbuf = malloc(8);        // LEAK! 0x2000 lost",
+      "int *buf = malloc(16);  // buf -> 0x2000\nbuf = malloc(8);        // LEAK! 0x2000 lost forever",
     fixedCode:
-      "int *buf = malloc(16);  // 0x2000\nfree(buf);              // Release 0x2000 first\nbuf = malloc(8);        // Safe reassignment",
+      "int *buf = malloc(16);  // buf -> 0x2000\nfree(buf);              // Release 0x2000 first\nbuf = malloc(8);        // Now buf -> 0x2010 safely",
     brokenDiagram: {
-      stackLabel: "buf (0x7FF0)",
+      stackLabel: "buf",
       stackValue: "0x2010",
       stackStatus: "valid",
       heapAddr: "0x2000 (16B)",
       heapCells: ["12", "44", "9", "7"],
       heapStatus: "leaked",
-      hazardLabel: "ORPHANED LEAK: 0 pointers reference 0x2000",
+      hazardLabel: "MEMORY LEAK: Block 0x2000 is still allocated, but no pointer points to it",
     },
     fixedDiagram: {
-      stackLabel: "buf (0x7FF0)",
+      stackLabel: "buf",
       stackValue: "0x2010",
       stackStatus: "valid",
       heapAddr: "0x2000 (16B)",
       heapCells: ["—", "—", "—", "—"],
       heapStatus: "freed",
-      resolvedLabel: "REPAIRED: 0x2000 freed before buf was reassigned",
+      resolvedLabel: "FIXED: Block 0x2000 was released before buf pointed to 0x2010",
     },
     options: [
       {
@@ -902,21 +937,21 @@ export const DEBUG_CHALLENGES: DebugChallenge[] = [
         label: "Call free(buf) before reassigning buf = malloc(8)",
         isCorrect: true,
         explanation:
-          "Correct! Releasing 0x2000 before overwriting buf ensures every allocated block is returned to the heap free-list.",
+          "Correct! Releasing 0x2000 before pointing buf elsewhere ensures no Heap block is stranded.",
       },
       {
         id: "fix-set-null",
         label: "Set buf = NULL before buf = malloc(8)",
         isCorrect: false,
         explanation:
-          "Incorrect. Setting buf = NULL without calling free(buf) still drops the only reference to 0x2000 and leaks it.",
+          "Not quite. Setting buf = NULL without calling free(buf) still loses the only pointer to 0x2000 and leaks it.",
       },
       {
         id: "fix-calloc",
-        label: "Switch the second allocation to calloc(2, 4)",
+        label: "Use calloc(2, 4) for the second allocation instead",
         isCorrect: false,
         explanation:
-          "Incorrect. calloc() still allocates a brand-new block without freeing the previous 0x2000 block.",
+          "Not quite. calloc() still allocates a brand-new block without releasing the first one.",
       },
     ],
   },
@@ -924,52 +959,52 @@ export const DEBUG_CHALLENGES: DebugChallenge[] = [
     id: "dbg-dangling-pointer",
     bugType: "Dangling Pointer",
     severity: "Critical",
-    title: "Stale Address Kept After free()",
+    title: "Pointer Still Holds Old Address After free()",
     symptom:
-      "Block 0x2000 was freed, yet ptr still contains 0x2000 and a later check if (ptr != NULL) incorrectly treats it as valid memory!",
+      "Block 0x2000 was released with free(ptr), yet ptr still holds 0x2000. Later, if (ptr != NULL) mistakenly thinks the block is still valid!",
     brokenCode:
-      "free(ptr);\nif (ptr != NULL) { *ptr = 99; } // Use-After-Free!",
+      "free(ptr);\nif (ptr != NULL) { *ptr = 99; } // BUG: ptr still holds 0x2000!",
     fixedCode:
       "free(ptr);\nptr = NULL;\nif (ptr != NULL) { *ptr = 99; } // Safely skipped",
     brokenDiagram: {
-      stackLabel: "ptr (0x7FF0)",
+      stackLabel: "ptr",
       stackValue: "0x2000 (!)",
       stackStatus: "dangling",
       heapAddr: "0x2000 (8B)",
       heapCells: ["—", "—"],
       heapStatus: "freed",
-      hazardLabel: "DANGLING POINTER: ptr still points to freed 0x2000",
+      hazardLabel: "DANGLING POINTER: Memory is freed, but ptr still points to 0x2000",
     },
     fixedDiagram: {
-      stackLabel: "ptr (0x7FF0)",
+      stackLabel: "ptr",
       stackValue: "NULL",
       stackStatus: "null",
       heapAddr: "0x2000 (8B)",
       heapCells: ["—", "—"],
       heapStatus: "freed",
-      resolvedLabel: "NEUTRALIZED: ptr = NULL makes future NULL guards reliable",
+      resolvedLabel: "FIXED: The memory is released and ptr is now NULL",
     },
     options: [
       {
         id: "fix-null-ptr",
-        label: "Assign ptr = NULL immediately after free(ptr)",
+        label: "Set ptr = NULL right after free(ptr)",
         isCorrect: true,
         explanation:
-          "Correct! Clearing ptr = NULL ensures if (ptr != NULL) evaluates to false and prevents Use-After-Free.",
+          "Correct! free(ptr) does not change ptr automatically, so assigning ptr = NULL makes future NULL checks work properly.",
       },
       {
         id: "fix-free-again",
         label: "Call free(ptr) inside the if block too",
         isCorrect: false,
         explanation:
-          "Incorrect! Calling free(ptr) a second time on a non-NULL dangling address causes a Double Free crash.",
+          "Not quite! Freeing the same address twice creates a Double Free bug.",
       },
       {
         id: "fix-realloc-zero",
         label: "Call realloc(ptr, 4) after free(ptr)",
         isCorrect: false,
         explanation:
-          "Incorrect. Passing an already-freed pointer to realloc() is Undefined Behavior.",
+          "Not quite. You cannot resize a block after it has already been freed.",
       },
     ],
   },
@@ -977,52 +1012,52 @@ export const DEBUG_CHALLENGES: DebugChallenge[] = [
     id: "dbg-double-free",
     bugType: "Double Free",
     severity: "Critical",
-    title: "Duplicate free() Corrupting Allocator Free-List",
+    title: "Releasing the Same Memory Block Twice",
     symptom:
-      "Two cleanup paths both call free(data) on 0x2020 without clearing data = NULL, corrupting heap metadata and triggering SIGABRT.",
+      "Two parts of the function both call free(data) on 0x2020 without clearing data = NULL in between.",
     brokenCode:
-      "free(data);     // Releases 0x2020\n// ... error cleanup ...\nfree(data);     // CRASH: Double Free on 0x2020!",
+      "free(data);     // Releases 0x2020\n// ... cleanup ...\nfree(data);     // BUG: Double Free on 0x2020!",
     fixedCode:
-      "free(data);\ndata = NULL;    // Clear pointer\n// ... error cleanup ...\nfree(data);     // Safe: free(NULL) is a no-op",
+      "free(data);\ndata = NULL;    // Clear pointer\n// ... cleanup ...\nfree(data);     // Safe: free(NULL) does nothing",
     brokenDiagram: {
-      stackLabel: "data (0x7FF0)",
+      stackLabel: "data",
       stackValue: "0x2020 (x2)",
       stackStatus: "dangling",
       heapAddr: "0x2020 (12B)",
       heapCells: ["!", "!", "!"],
       heapStatus: "freed",
-      hazardLabel: "DOUBLE FREE: 0x2020 freed twice (allocator corruption)",
+      hazardLabel: "DOUBLE FREE: free(data) called twice on already-released 0x2020",
     },
     fixedDiagram: {
-      stackLabel: "data (0x7FF0)",
+      stackLabel: "data",
       stackValue: "NULL",
       stackStatus: "null",
       heapAddr: "0x2020 (12B)",
       heapCells: ["—", "—", "—"],
       heapStatus: "freed",
-      resolvedLabel: "SAFE CLEANUP: data = NULL makes duplicate cleanup harmless",
+      resolvedLabel: "FIXED: data = NULL makes any extra free(data) safely do nothing",
     },
     options: [
       {
         id: "fix-single-free-null",
-        label: "Remove duplicate free / set data = NULL immediately after first free(data)",
+        label: "Set data = NULL immediately after the first free(data) (or remove the duplicate free)",
         isCorrect: true,
         explanation:
-          "Correct! Setting data = NULL after the first free() guarantees any later free(data) is a safe no-op.",
+          "Correct! Setting data = NULL ensures the block is freed only once and any extra free(NULL) is a safe no-op.",
       },
       {
         id: "fix-malloc-before-second",
         label: "Write *data = 0 before the second free(data)",
         isCorrect: false,
         explanation:
-          "Incorrect! Writing *data = 0 after free() is Use-After-Free, and the second free() still crashes.",
+          "Not quite! Writing to *data after freeing it is unsafe, and the second free() still fails.",
       },
       {
         id: "fix-omit-all-free",
-        label: "Remove both free(data) calls completely",
+        label: "Remove both free(data) calls",
         isCorrect: false,
         explanation:
-          "Incorrect. Removing all free() calls trades a Double Free for a Memory Leak.",
+          "Not quite. Removing both free() calls fixes the double free by creating a Memory Leak instead.",
       },
     ],
   },
@@ -1030,52 +1065,52 @@ export const DEBUG_CHALLENGES: DebugChallenge[] = [
     id: "dbg-invalid-access",
     bugType: "Invalid Memory Access",
     severity: "Critical",
-    title: "Dereferencing NULL / Unallocated Pointer",
+    title: "Writing Through a NULL Pointer",
     symptom:
-      "Pointer slotPtr is NULL (allocation was skipped or returned NULL), yet code immediately writes slotPtr[0] = 55.",
+      "Pointer slotPtr is NULL (it points nowhere), yet the code tries to write slotPtr[0] = 55.",
     brokenCode:
-      "int *slotPtr = NULL;\nslotPtr[0] = 55; // CRASH: NULL dereference",
+      "int *slotPtr = NULL;\nslotPtr[0] = 55; // BUG: slotPtr points nowhere!",
     fixedCode:
       "int *slotPtr = malloc(sizeof(int));\nif (slotPtr != NULL) {\n  slotPtr[0] = 55;\n}",
     brokenDiagram: {
-      stackLabel: "slotPtr (0x7FF0)",
+      stackLabel: "slotPtr",
       stackValue: "NULL",
       stackStatus: "null",
       heapAddr: "No Block Allocated",
       heapCells: ["×"],
       heapStatus: "freed",
-      hazardLabel: "INVALID ACCESS: Dereferencing 0x0000 (Segmentation Fault)",
+      hazardLabel: "INVALID ACCESS: Tried to write through a NULL pointer",
     },
     fixedDiagram: {
-      stackLabel: "slotPtr (0x7FF0)",
+      stackLabel: "slotPtr",
       stackValue: "0x2000",
       stackStatus: "valid",
       heapAddr: "0x2000 (4B)",
       heapCells: ["55"],
       heapStatus: "allocated",
-      resolvedLabel: "VALIDATED: Allocated 4B and checked slotPtr != NULL before write",
+      resolvedLabel: "FIXED: Allocated 4B and checked slotPtr != NULL before writing 55",
     },
     options: [
       {
         id: "fix-alloc-guard",
-        label: "Allocate memory with malloc(sizeof(int)) and verify slotPtr != NULL before writing",
+        label: "Allocate memory with malloc(sizeof(int)) and check slotPtr != NULL before writing",
         isCorrect: true,
         explanation:
-          "Correct! A pointer must target valid allocated memory—and pass a NULL check—before dereferencing.",
+          "Correct! A pointer must point to an allocated block — and pass a NULL check — before you read or write through it.",
       },
       {
         id: "fix-uninitialized",
-        label: "Leave int *slotPtr; uninitialized instead of NULL",
+        label: "Remove = NULL and leave int *slotPtr; uninitialized",
         isCorrect: false,
         explanation:
-          "Incorrect! An uninitialized wild pointer points to random garbage memory, which is even harder to diagnose.",
+          "Not quite! An uninitialized pointer holds a random location, which is even more dangerous than NULL.",
       },
       {
         id: "fix-free-null",
         label: "Call free(slotPtr) before slotPtr[0] = 55",
         isCorrect: false,
         explanation:
-          "Incorrect. free(NULL) does nothing, so slotPtr is still NULL when dereferenced.",
+          "Not quite. free(NULL) does nothing, so slotPtr still points nowhere.",
       },
     ],
   },
@@ -1083,52 +1118,52 @@ export const DEBUG_CHALLENGES: DebugChallenge[] = [
     id: "dbg-buffer-boundary",
     bugType: "Buffer Boundary Violation",
     severity: "High",
-    title: "Off-by-One Heap Buffer Overflow",
+    title: "Writing Past the End of a 3-Box Block",
     symptom:
-      "Allocated 12B (3 ints: indices 0, 1, 2) at 0x2030, but loop runs i <= 3 and writes arr[3] = 999 past the end of the block!",
+      "Allocated 3 integer boxes (indices 0, 1, 2) at 0x2030, but the loop uses i <= 3 and writes to box [3] outside the block!",
     brokenCode:
-      "int *arr = calloc(3, sizeof(int));\nfor (int i = 0; i <= 3; i++) arr[i] = i * 10; // i=3 overflows!",
+      "int *arr = calloc(3, sizeof(int));\nfor (int i = 0; i <= 3; i++) arr[i] = i * 10; // i=3 is out of bounds!",
     fixedCode:
-      "int *arr = calloc(3, sizeof(int));\nfor (int i = 0; i < 3; i++) arr[i] = i * 10;  // Indices 0..2 only",
+      "int *arr = calloc(3, sizeof(int));\nfor (int i = 0; i < 3; i++) arr[i] = i * 10;  // Indices 0, 1, 2 only",
     brokenDiagram: {
-      stackLabel: "arr (0x7FF0)",
+      stackLabel: "arr",
       stackValue: "0x2030",
       stackStatus: "valid",
-      heapAddr: "0x2030 (12B: idx 0..2)",
+      heapAddr: "0x2030 (3 boxes: 0..2)",
       heapCells: ["0", "10", "20", "OOB!"],
       heapStatus: "allocated",
-      hazardLabel: "BUFFER OVERFLOW: Index 3 (0x203C) writes outside 12B block",
+      hazardLabel: "BOUNDARY VIOLATION: Index 3 steps outside the 3-box block",
     },
     fixedDiagram: {
-      stackLabel: "arr (0x7FF0)",
+      stackLabel: "arr",
       stackValue: "0x2030",
       stackStatus: "valid",
-      heapAddr: "0x2030 (12B: idx 0..2)",
+      heapAddr: "0x2030 (3 boxes: 0..2)",
       heapCells: ["0", "10", "20"],
       heapStatus: "allocated",
-      resolvedLabel: "BOUNDARY SAFE: Loop constrained to valid indices 0 <= i < 3",
+      resolvedLabel: "FIXED: Loop stops at i < 3 (valid boxes 0, 1, and 2)",
     },
     options: [
       {
         id: "fix-loop-bound",
-        label: "Fix loop condition to i < 3 (valid indices 0..2) or resize to 4 ints via realloc",
+        label: "Change the loop condition to i < 3 so it only writes boxes 0, 1, and 2",
         isCorrect: true,
         explanation:
-          "Correct! A 3-element allocation only owns indices 0, 1, and 2. Keeping i < 3 prevents writing past the 12-byte boundary.",
+          "Correct! A 3-box allocation only owns indices 0, 1, and 2. Using i < 3 keeps every write inside the block.",
       },
       {
         id: "fix-use-malloc",
         label: "Replace calloc(3, 4) with malloc(12)",
         isCorrect: false,
         explanation:
-          "Incorrect. malloc(12) still allocates 3 ints (indices 0..2), so i <= 3 still overflows.",
+          "Not quite. malloc(12) still gives 3 boxes (0..2), so i <= 3 still writes past the end.",
       },
       {
         id: "fix-start-one",
         label: "Start the loop at i = 1 with i <= 3",
         isCorrect: false,
         explanation:
-          "Incorrect! Index 3 is still out of bounds for a 3-element allocation.",
+          "Not quite! Index 3 is still outside the 3-box block.",
       },
     ],
   },
@@ -1138,16 +1173,16 @@ export const MEMORY_QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: "mq1",
     question:
-      "Which memory region stores local variables declared inside a function and reclaims them automatically when the function returns?",
+      "Which memory region stores local variables declared inside a function and removes them automatically when the function returns?",
     options: [
-      { id: "a", text: "The Call Stack (Automatic storage duration)" },
-      { id: "b", text: "The Heap (Dynamic allocated storage)" },
-      { id: "c", text: "The .bss Static Segment" },
-      { id: "d", text: "The Read-Only .text Segment" },
+      { id: "a", text: "The Stack (Automatic cleanup when function ends)" },
+      { id: "b", text: "The Heap (Dynamic memory)" },
+      { id: "c", text: "Static Memory (Lives for whole program)" },
+      { id: "d", text: "Program Code (Read-only instructions)" },
     ],
     correctOptionId: "a",
     explanation:
-      "Local variables without the static keyword live in the function's Stack frame, which is pushed on call and popped automatically on return.",
+      "Local variables without the static keyword live on the Stack and are cleaned up automatically as soon as their function returns.",
   },
   {
     id: "mq2",
@@ -1155,61 +1190,61 @@ export const MEMORY_QUIZ_QUESTIONS: QuizQuestion[] = [
       "What is the key difference between malloc(4 * sizeof(int)) and calloc(4, sizeof(int))?",
     options: [
       { id: "a", text: "malloc allocates on the Stack while calloc allocates on the Heap" },
-      { id: "b", text: "calloc zero-initializes all allocated bytes, whereas malloc leaves indeterminate (?) values" },
-      { id: "c", text: "calloc does not require free() when the function exits" },
+      { id: "b", text: "calloc sets all allocated boxes to zero, whereas malloc leaves uninitialized memory" },
+      { id: "c", text: "calloc does not require free() when you are done" },
       { id: "d", text: "malloc automatically resizes itself if you write past the end" },
     ],
     correctOptionId: "b",
     explanation:
-      "Both allocate on the Heap and require free(), but calloc() guarantees every allocated byte is initialized to 0 while malloc() leaves indeterminate contents.",
+      "Both allocate on the Heap and need free(), but calloc() initializes every box to 0 while malloc() leaves uninitialized contents.",
   },
   {
     id: "mq3",
     question:
-      "Why is writing `ptr = realloc(ptr, newSize);` considered unsafe compared to using a temporary pointer?",
-    scenarioCode: "int *ptr = malloc(16);\nptr = realloc(ptr, 1000000000); // Fails -> returns NULL",
+      "Why is `ptr = realloc(ptr, newSize);` unsafe compared to saving the result in a temporary pointer first?",
+    scenarioCode: "int *ptr = malloc(16);\nptr = realloc(ptr, 1000000000); // If it fails -> returns NULL",
     options: [
       { id: "a", text: "realloc() always triggers a Double Free on success" },
-      { id: "b", text: "If realloc() returns NULL on failure, overwriting ptr destroys your only reference to the original 16B block, causing a memory leak" },
-      { id: "c", text: "realloc() can only shrink memory, never expand it" },
-      { id: "d", text: "realloc() changes Stack variables into static globals" },
+      { id: "b", text: "If realloc() fails and returns NULL, overwriting ptr erases your only pointer to the original block, causing a memory leak" },
+      { id: "c", text: "realloc() can only shrink memory, never grow it" },
+      { id: "d", text: "realloc() turns Stack variables into Static variables" },
     ],
     correctOptionId: "b",
     explanation:
-      "Using `int *tmp = realloc(ptr, newSize);` ensures that if realloc fails and returns NULL, `ptr` still preserves the original allocation so you can recover or free it.",
+      "Using `int *tmp = realloc(ptr, newSize);` ensures that if resizing fails and returns NULL, `ptr` still points to your original block.",
   },
   {
     id: "mq4",
     question:
-      "After executing `free(p);` without setting `p = NULL;`, what state is `p` in?",
+      "Right after `free(p);` runs (without `p = NULL;`), what state is `p` in?",
     options: [
-      { id: "a", text: "Memory Leak — the heap block was never released" },
-      { id: "b", text: "Dangling Pointer — p still holds the freed address, risking Use-After-Free or Double Free" },
-      { id: "c", text: "NULL Pointer — C automatically zeroes p" },
-      { id: "d", text: "Static Global — p moves to .data" },
+      { id: "a", text: "Memory Leak — the Heap block was never released" },
+      { id: "b", text: "Dangling Pointer — the memory was released, but p still holds the old address" },
+      { id: "c", text: "NULL Pointer — free() automatically changes p to NULL" },
+      { id: "d", text: "Static Global — p moves to Static memory" },
     ],
     correctOptionId: "b",
     explanation:
-      "free(p) releases the heap block, but p is passed by value and still stores the old address. Setting p = NULL immediately neutralizes the dangling pointer.",
+      "free(p) releases the Heap block, but it does not change p. Setting p = NULL is a separate assignment you should write afterward.",
   },
   {
     id: "mq5",
     question:
-      "How does a variable declared with `static int counter = 0;` differ from an ordinary local variable `int counter = 0;`?",
+      "How does `static int counter = 0;` differ from an ordinary local variable `int counter = 0;`?",
     options: [
       { id: "a", text: "static variables are allocated on the Heap with malloc" },
-      { id: "b", text: "static variables have static storage duration (.data/.bss) and retain their value for the entire program lifetime, rather than living on the Stack" },
+      { id: "b", text: "static variables live for the entire program run and keep their value between function calls" },
       { id: "c", text: "Ordinary local variables live longer than static variables" },
-      { id: "d", text: "There is no difference in lifetime or storage location" },
+      { id: "d", text: "There is no difference in lifetime or where they live" },
     ],
     correctOptionId: "b",
     explanation:
-      "Static storage duration (.data/.bss) persists across function calls for the entire run, whereas automatic local variables live only during one Stack frame invocation.",
+      "Static variables stay alive for the entire program run, whereas ordinary local Stack variables are recreated and destroyed on every function call.",
   },
   {
     id: "mq6",
     question:
-      "You allocate `int *nums = calloc(5, sizeof(int));` (20 bytes). Which index write causes a Buffer Boundary Violation?",
+      "You allocate 5 integer boxes with `int *nums = calloc(5, sizeof(int));`. Which write steps outside the allocated block?",
     options: [
       { id: "a", text: "nums[0] = 10;" },
       { id: "b", text: "nums[4] = 50;" },
@@ -1218,7 +1253,7 @@ export const MEMORY_QUIZ_QUESTIONS: QuizQuestion[] = [
     ],
     correctOptionId: "c",
     explanation:
-      "An array of 5 ints has valid indices 0, 1, 2, 3, and 4. Accessing nums[5] writes 4 bytes past the allocated 20-byte block.",
+      "5 boxes use indices 0, 1, 2, 3, and 4. Writing to nums[5] steps past the end of the block (a Buffer Boundary Violation).",
   },
 ];
 
@@ -1226,60 +1261,59 @@ export const TUTOR_PROMPTS: TutorPromptItem[] = [
   {
     id: "tutor-malloc-vs-calloc",
     category: "Allocation",
-    question: "Why does malloc() leave garbage (?) bytes while calloc() zeroes memory?",
-    shortAnswer: "malloc() prioritizes raw speed by skipping memory clearing; calloc() scrubs every allocated byte to 0.",
+    question: "Why does malloc() leave boxes uninitialized (?) while calloc() sets them to 0?",
+    shortAnswer: "malloc() hands you raw memory quickly without clearing it; calloc() clears every box to 0.",
     deepExplanation:
-      "When you immediately plan to fill an array from a file or loop, zeroing megabytes beforehand wastes CPU cycles, so malloc() hands back the raw heap block as-is (indeterminate bytes). When you need safe default zeros—such as counters, flags, or pointer tables—calloc(count, size) both clears every byte to 0 and checks count * size for arithmetic overflow.",
-    keyTakeaway: "Never read from malloc()-allocated memory before writing to it.",
+      "If you are about to fill an array with your own data right away, clearing every box to zero first takes extra time—so malloc() skips that step and leaves uninitialized contents. When you want safe starting zeros (for counters or flags), calloc(count, size) allocates the boxes and clears every byte to 0.",
+    keyTakeaway: "Write values into malloc() memory before reading from it.",
   },
   {
     id: "tutor-leak-vs-dangling",
     category: "Safety",
-    question: "What is the exact difference between a Memory Leak and a Dangling Pointer?",
-    shortAnswer: "A Memory Leak loses all pointers to an active block; a Dangling Pointer keeps a pointer to an already-freed block.",
+    question: "What is the difference between a Memory Leak and a Dangling Pointer?",
+    shortAnswer: "A Memory Leak loses all pointers to an active block; a Dangling Pointer still points to a block that was already freed.",
     deepExplanation:
-      "In a Memory Leak, the heap block is still marked busy/allocated, but every pointer holding its address was overwritten or popped off the stack, so free() can never be called on it. In a Dangling Pointer, free() WAS called, so the heap block is back in the free-list, yet a pointer variable still holds the stale address. Dereferencing it causes Use-After-Free, and freeing it again causes Double Free.",
-    keyTakeaway: "Always free() before losing the last pointer, and set ptr = NULL right after free().",
+      "With a Memory Leak, the Heap block is still marked in use, but every pointer to it was overwritten or disappeared—so you can never free it. With a Dangling Pointer, free() already released the block, yet your pointer variable still holds that old address.",
+    keyTakeaway: "Call free(ptr) before losing the pointer, and set ptr = NULL right after free(ptr).",
   },
   {
     id: "tutor-realloc-move",
     category: "Allocation",
-    question: "Why does realloc() sometimes keep the same address and other times move my data?",
-    shortAnswer: "It expands in-place only if the adjacent heap bytes are free; otherwise it allocates elsewhere, copies, and frees the old block.",
+    question: "Why does realloc() sometimes keep the same address and sometimes move the block?",
+    shortAnswer: "It grows in place if the space right next to your block is free; otherwise it moves your data to a larger spot.",
     deepExplanation:
-      "Heap blocks sit next to each other. If free space directly follows your block, the allocator extends your block size in O(1) at the same base address. If another allocation sits right after yours, the allocator finds a larger free gap elsewhere, copies your existing bytes into it, frees your old block, and returns the new address. That is why you must update all pointers referencing the resized block.",
-    keyTakeaway: "Always assign to a temp pointer first: tmp = realloc(ptr, newSize).",
+      "If free Heap space sits immediately after your block, realloc() simply extends the block at the same address. If another allocation sits right next to it, realloc() finds a bigger open spot, copies your existing values over, releases the old block, and returns the new address.",
+    keyTakeaway: "Always store realloc()'s return value in a temporary pointer first: tmp = realloc(ptr, newSize).",
   },
   {
     id: "tutor-stack-return",
     category: "Architecture",
-    question: "Why is returning &localVar from a function broken even if it seems to print once?",
-    shortAnswer: "Local variables live in a popped Stack frame; reading that address later reads overwritten stack memory.",
+    question: "Why shouldn't a function return the address of a local Stack variable (&x)?",
+    shortAnswer: "Local Stack variables disappear when the function finishes, so the returned pointer points to dead memory.",
     deepExplanation:
-      "When a function returns, its Stack frame is popped by moving the stack pointer—the old bytes aren't instantly scrubbed, so reading the address immediately might accidentally look right for a moment. As soon as the next function call runs, it reuses those exact stack bytes and silently corrupts your value. Use Heap allocation (malloc/calloc) whenever data must outlive the creating function.",
-    keyTakeaway: "Stack memory ends at function return; Heap memory ends only at free().",
+      "When a function ends, its Stack frame is removed so the next function can reuse that space. Any pointer pointing to &x becomes invalid right away. If data needs to outlive the function that created it, allocate it on the Heap with malloc() or calloc().",
+    keyTakeaway: "Stack variables end when the function returns; Heap blocks live until free().",
   },
   {
-    id: "tutor-free-os",
-    category: "Architecture",
-    question: "Does calling free(ptr) immediately return RAM back to the operating system?",
-    shortAnswer: "Not necessarily—free() returns the block to the C runtime heap allocator's free-list for reuse.",
+    id: "tutor-free-null",
+    category: "Safety",
+    question: "Does calling free(ptr) automatically change ptr to NULL?",
+    shortAnswer: "No — free(ptr) only releases the Heap block. Setting ptr = NULL is a separate step you write yourself.",
     deepExplanation:
-      "The C standard library maintains an internal allocator free-list inside your process. Calling free() marks that block available so future malloc() or calloc() calls in your program can reuse it quickly without expensive OS system calls. Only very large allocations or special allocator trim thresholds return pages directly to the OS kernel.",
-    keyTakeaway: "free() prevents unbounded heap growth by recycling blocks inside your process.",
+      "free() only receives the address stored inside ptr, not permission to change the ptr variable itself. After free(ptr) runs, the Heap block is released while ptr still holds the old address until you explicitly write ptr = NULL.",
+    keyTakeaway: "Always pair free(ptr); with ptr = NULL;.",
   },
   {
     id: "tutor-boundary-double-free",
     category: "Debugging",
-    question: "How can I prevent buffer boundary violations and double-free bugs systematically?",
-    shortAnswer: "Store element count alongside pointers, check bounds before indexing, and set pointers to NULL after free().",
+    question: "How can I avoid stepping past a block's boundary or freeing memory twice?",
+    shortAnswer: "Keep track of how many boxes you allocated (indices 0 to count - 1), and set ptr = NULL after calling free(ptr).",
     deepExplanation:
-      "A raw C pointer does not remember how many elements it points to. Always pass the capacity alongside the pointer, enforce 0 <= index < count, and pair every free(ptr) with ptr = NULL. Remember that free(NULL) is guaranteed safe, so NULLing neutralized pointers eliminates Double Free crashes.",
-    keyTakeaway: "Track length alongside every heap pointer and follow the free(p); p = NULL; pair.",
+      "A pointer only remembers where a block starts—not how many boxes it holds. Always check that your index is from 0 up to count - 1. And if you set ptr = NULL right after free(ptr), any accidental second free(ptr) is safely ignored because free(NULL) does nothing.",
+    keyTakeaway: "Check indices (0 <= i < count) and always clear ptr = NULL after free(ptr).",
   },
 ];
 
-// Clean adapter interface so a future Gemini API backend integration can plug in without UI rewrites
 export interface TutorAdapter {
   mode: "curated_offline" | "gemini_api";
   askCurated: (promptId: string) => TutorPromptItem | undefined;

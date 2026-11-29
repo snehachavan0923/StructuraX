@@ -32,7 +32,7 @@ export function QuizStage({ savedScore, onSubmitQuiz }: QuizStageProps) {
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-2xl space-y-5">
+    <div className="flex flex-col items-center w-full max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-[var(--primary-subtle)] text-[var(--primary)]">
@@ -46,7 +46,7 @@ export function QuizStage({ savedScore, onSubmitQuiz }: QuizStageProps) {
               {submitted
                 ? `Score: ${computedScore} / ${total} (${Math.round((computedScore / total) * 100)}%)`
                 : savedScore !== null
-                  ? `Last recorded score: ${savedScore} / ${total}`
+                  ? `Last saved score: ${savedScore} / ${total}`
                   : `${total} concept & scenario questions`}
             </p>
           </div>
@@ -56,25 +56,25 @@ export function QuizStage({ savedScore, onSubmitQuiz }: QuizStageProps) {
         </Badge>
       </div>
 
-      <div className="w-full space-y-4 text-left">
+      <div className="w-full space-y-5 text-left">
         {MEMORY_QUIZ_QUESTIONS.map((q, qIdx) => {
           const picked = answers[q.id];
           return (
             <fieldset
               key={q.id}
-              className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 space-y-2.5"
+              className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-5 space-y-3.5"
             >
-              <legend className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] px-1">
+              <legend className="text-sm font-semibold text-[var(--text-primary)] px-1">
                 {qIdx + 1}. {q.question}
               </legend>
 
               {q.scenarioCode && (
-                <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-[11px] font-mono text-[var(--accent-cyan)]">
+                <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs font-mono text-[var(--accent-cyan)]">
                   <code>{q.scenarioCode}</code>
                 </pre>
               )}
 
-              <div className="space-y-1.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {q.options.map((opt) => {
                   const isSelected = picked === opt.id;
                   const isCorrect = opt.id === q.correctOptionId;
@@ -88,7 +88,7 @@ export function QuizStage({ savedScore, onSubmitQuiz }: QuizStageProps) {
                         setAnswers((prev) => ({ ...prev, [q.id]: opt.id }))
                       }
                       className={cn(
-                        "w-full rounded-lg border p-2.5 text-left text-xs transition-colors flex items-center justify-between gap-2",
+                        "w-full rounded-xl border p-3 text-left text-xs sm:text-sm transition-colors flex items-center justify-between gap-2",
                         !submitted && "cursor-pointer",
                         submitted
                           ? isCorrect
@@ -114,7 +114,7 @@ export function QuizStage({ savedScore, onSubmitQuiz }: QuizStageProps) {
               </div>
 
               {submitted && (
-                <p className="text-[11px] text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)] leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] pt-2.5 border-t border-[var(--border-subtle)] leading-relaxed">
                   <strong className="text-[var(--text-primary)]">Explanation:</strong> {q.explanation}
                 </p>
               )}

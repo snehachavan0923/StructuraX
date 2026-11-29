@@ -30,7 +30,7 @@ export function PredictStage({
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-3xl space-y-5">
+    <div className="flex flex-col items-center w-full max-w-5xl space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-2.5">
@@ -39,14 +39,14 @@ export function PredictStage({
           </div>
           <div>
             <h2 className="text-lg font-bold text-[var(--text-primary)]">
-              Predict the Next Memory State
+              Predict What Happens Next
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              {solvedPredictions.length} / {PREDICTION_CHALLENGES.length} challenges answered
+              {solvedPredictions.length} / {PREDICTION_CHALLENGES.length} predictions answered
             </p>
           </div>
         </div>
-        <Badge variant="secondary">Deterministic Validation</Badge>
+        <Badge variant="secondary">Deterministic Check</Badge>
       </div>
 
       {/* Challenge Selector Strip */}
@@ -83,44 +83,61 @@ export function PredictStage({
       </div>
 
       {/* Challenge Card */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 sm:p-5 space-y-4 text-left">
-        <div className="space-y-1.5">
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 sm:p-6 space-y-5 text-left">
+        <div className="space-y-2">
           <h3 className="text-base font-bold text-[var(--text-primary)]">
             {challenge.title}
           </h3>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
             {challenge.prompt}
           </p>
-          <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs font-mono text-[var(--accent-cyan)]">
+          <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs font-mono text-[var(--accent-cyan)]">
             <code>{challenge.codeContext}</code>
           </pre>
         </div>
 
-        {/* Visual Memory Snapshot (Pre -> Post on Reveal) */}
-        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-subtle)] p-3.5 space-y-2.5">
+        {/* Visual Memory Diagram (Initial -> Revealed Changed State) */}
+        <div
+          className={cn(
+            "rounded-xl border p-4 space-y-3 transition-colors",
+            isRevealed
+              ? "border-[var(--accent-cyan)]/50 bg-[var(--accent-cyan-subtle)]/10"
+              : "border-[var(--border-default)] bg-[var(--surface-subtle)]",
+          )}
+        >
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="font-semibold text-[var(--text-muted)] uppercase">
-              {isRevealed ? "Revealed Post-Execution State" : "Initial Pre-Execution State"}
+              {isRevealed ? "Changed Memory Diagram" : "Initial Memory State"}
             </span>
             <Badge variant={isRevealed ? "cyan" : "default"} className="text-[10px]">
               {displayState.heapStatusLabel}
             </Badge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
-            <div className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-2.5 space-y-1">
+          <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-center font-mono text-xs">
+            <div className="md:col-span-4 rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-3 space-y-1">
               <div className="text-[10px] text-[var(--text-muted)]">Stack ({displayState.stackAddr})</div>
               <div className="font-semibold text-[var(--primary)]">
-                {displayState.stackVar} = {displayState.stackValue}
+                {displayState.stackVar} → {displayState.stackValue}
               </div>
             </div>
-            <div className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-2.5 space-y-1.5">
+
+            <div className="hidden md:flex md:col-span-1 items-center justify-center text-[var(--accent-cyan)]">
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </div>
+
+            <div className="md:col-span-6 rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-3 space-y-2">
               <div className="text-[10px] text-[var(--text-muted)]">Heap ({displayState.heapAddr})</div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {displayState.heapCells.map((cell, idx) => (
                   <span
                     key={`${challenge.id}-${idx}`}
-                    className="rounded border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2 py-0.5 font-bold text-[var(--text-primary)]"
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 font-bold",
+                      cell === "?"
+                        ? "border-[var(--warning)]/60 bg-[var(--warning-subtle)]/25 text-[var(--warning)]"
+                        : "border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-primary)]",
+                    )}
                   >
                     {cell}
                   </span>
@@ -140,7 +157,7 @@ export function PredictStage({
                 type="button"
                 onClick={() => handleChoose(opt.id)}
                 className={cn(
-                  "w-full rounded-xl border p-3 text-left text-xs font-medium transition-colors flex items-center justify-between gap-2 cursor-pointer",
+                  "w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm font-medium transition-colors flex items-center justify-between gap-2 cursor-pointer",
                   isPicked
                     ? opt.isCorrect
                       ? "border-[var(--success)] bg-[var(--success-subtle)]/40 text-[var(--success)]"
@@ -166,7 +183,7 @@ export function PredictStage({
             role="status"
             aria-live="polite"
             className={cn(
-              "rounded-xl border p-3 text-xs leading-relaxed",
+              "rounded-xl border p-3.5 text-xs sm:text-sm leading-relaxed",
               selectedOption.isCorrect
                 ? "border-[var(--success)]/40 bg-[var(--success-subtle)]/25 text-[var(--text-primary)]"
                 : "border-[var(--error)]/40 bg-[var(--error-subtle)]/25 text-[var(--text-primary)]",
@@ -176,7 +193,6 @@ export function PredictStage({
           </div>
         )}
 
-        {/* Next Challenge Button */}
         {PREDICTION_CHALLENGES.findIndex((c) => c.id === challenge.id) <
           PREDICTION_CHALLENGES.length - 1 && (
           <div className="flex justify-end">

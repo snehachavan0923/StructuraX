@@ -23,7 +23,7 @@ export interface HeapBlock {
   id: string;
   startOffset: number; // byte offset from HEAP_BASE (0..HEAP_CAPACITY-1)
   sizeBytes: number;
-  cells: (number | null)[]; // null represents indeterminate '?' bytes from malloc
+  cells: (number | null)[]; // null represents uninitialized '?' boxes from malloc
   status: BlockStatus;
   origin: "malloc" | "calloc" | "realloc";
   label?: string;
@@ -37,6 +37,12 @@ export interface MemoryArenaState {
   nextBlockSeq: number;
 }
 
+export interface PointerChangeNote {
+  name: string;
+  before: string;
+  after: string;
+}
+
 export interface SimulationOutcome {
   state: MemoryArenaState;
   tone: FeedbackTone;
@@ -44,6 +50,7 @@ export interface SimulationOutcome {
   message: string;
   operationTag: string;
   highlightedAddress: number | null;
+  pointerChange?: PointerChangeNote;
 }
 
 export const HEAP_BASE = 0x2000;
@@ -58,14 +65,14 @@ export function createInitialArenaState(): MemoryArenaState {
   return {
     staticVars: [
       {
-        name: "MAX_BUFFER",
+        name: "MAX_BOXES",
         type: "const int",
         address: "0x0400",
-        value: "64",
+        value: "16",
         segment: ".data",
       },
       {
-        name: "alloc_count",
+        name: "active_blocks",
         type: "static int",
         address: "0x0404",
         value: "0",
@@ -131,7 +138,7 @@ function syncLeakStatuses(blocks: HeapBlock[], pointers: StackPointer[]): HeapBl
 function updateStaticAllocCount(staticVars: StaticVariable[], blocks: HeapBlock[]): StaticVariable[] {
   const activeCount = blocks.filter((b) => b.status !== "freed").length;
   return staticVars.map((sv) =>
-    sv.name === "alloc_count" ? { ...sv, value: String(activeCount) } : sv,
+    sv.name === "active_blocks" ? { ...sv, value: String(activeCount) } : sv,
   );
 }
 
@@ -148,8 +155,8 @@ export function simulateAllocate(
     return {
       state: prev,
       tone: "error",
-      title: "Invalid Allocation Size",
-      message: `Enter a byte size between 4 and ${HEAP_CAPACITY} bytes (in 4-byte word increments).`,
+      title: "Choose a size between 4 and 64 bytes",
+      message: `Enter a byte size from 4 to ${HEAP_CAPACITY} bytes so it fits inside the simulated Heap.`,
       operationTag: `${kind}_invalid`,
       highlightedAddress: null,
     };
@@ -176,14 +183,16 @@ export function simulateAllocate(
         nextPtrIndex: prev.nextPtrIndex + 1,
       },
       tone: "warning",
-      title: `${kind}() Returned NULL (Insufficient Contiguous Heap)`,
-      message: `Could not find ${alignedBytes} contiguous free bytes in the ${HEAP_CAPACITY}B heap. Always check if (${ptrName} == NULL) before dereferencing.`,
+      title: `Not enough free space — ${ptrName} is NULL`,
+      message: `There wasn't enough room in the Heap for ${alignedBytes}B, so ${kind}() returned NULL. Always check if (${ptrName} != NULL) before using it.`,
       operationTag: `${kind}_oom`,
       highlightedAddress: null,
+      pointerChange: { name: ptrName, before: "(new)", after: "NULL" },
     };
   }
 
   const addr = HEAP_BASE + fitOffset;
+  const addrHex = formatHex(addr);
   const newBlock: HeapBlock = {
     id: `blk_${prev.nextBlockSeq}`,
     startOffset: fitOffset,
@@ -194,7 +203,6 @@ export function simulateAllocate(
     label: ptrName,
   };
 
-  // Replace any freed blocks completely overlapped by the new allocation
   const prunedBlocks = prev.blocks.filter((b) => {
     if (b.status !== "freed") return true;
     const bEnd = b.startOffset + b.sizeBytes;
@@ -213,6 +221,7 @@ export function simulateAllocate(
   };
   const nextPointers = [...prev.pointers, newPtr];
 
+  const boxWord = slotCount === 1 ? "box" : "boxes";
   return {
     state: {
       ...prev,
@@ -225,14 +234,15 @@ export function simulateAllocate(
     tone: "success",
     title:
       kind === "malloc"
-        ? `malloc(${alignedBytes}) Allocated at ${formatHex(addr)}`
-        : `calloc(${slotCount}, 4) Allocated & Zeroed at ${formatHex(addr)}`,
+        ? `malloc(${alignedBytes}) allocated ${slotCount} uninitialized ${boxWord} at ${addrHex}`
+        : `calloc(${slotCount}, 4) allocated and zeroed ${slotCount} ${boxWord} at ${addrHex}`,
     message:
       kind === "malloc"
-        ? `${ptrName} now stores ${formatHex(addr)} (${slotCount} int slot${slotCount > 1 ? "s" : ""}). Bytes are indeterminate (?) until written.`
-        : `${ptrName} now stores ${formatHex(addr)}. Every byte in the ${alignedBytes}B block was zero-initialized (0).`,
+        ? `${ptrName} now points to the newly allocated memory (${addrHex}). Its ${slotCount} ${boxWord} are uninitialized (?) until you write values into them.`
+        : `${ptrName} now points to the newly allocated memory (${addrHex}). ${slotCount === 1 ? "This box contains zero." : `These ${slotCount} boxes contain zero.`}`,
     operationTag: kind,
     highlightedAddress: addr,
+    pointerChange: { name: ptrName, before: "(new)", after: addrHex },
   };
 }
 
@@ -247,8 +257,8 @@ export function simulateWriteSlot(
     return {
       state: prev,
       tone: "error",
-      title: "Unknown Pointer",
-      message: `Select an active stack pointer before writing to heap memory.`,
+      title: "Select a pointer first",
+      message: `Choose a pointer on the Stack before writing a value into memory.`,
       operationTag: "write_error",
       highlightedAddress: null,
     };
@@ -258,8 +268,8 @@ export function simulateWriteSlot(
     return {
       state: prev,
       tone: "error",
-      title: "NULL Pointer Dereference Blocked",
-      message: `${ptr.name} is NULL. Writing to *${ptr.name} would cause a segmentation fault.`,
+      title: "Stopped: cannot write through a NULL pointer",
+      message: `${ptr.name} is NULL (it points nowhere), so there is no memory block to write into.`,
       operationTag: "write_null_blocked",
       highlightedAddress: null,
     };
@@ -269,8 +279,8 @@ export function simulateWriteSlot(
     return {
       state: prev,
       tone: "error",
-      title: "Use-After-Free Blocked",
-      message: `${ptr.name} still holds ${formatHex(ptr.pointsTo)}, which was already freed! Writing here causes Undefined Behavior.`,
+      title: "Stopped: memory was already released (Use-After-Free)",
+      message: `${ptr.name} still holds ${formatHex(ptr.pointsTo)}, but that block was already freed. Writing to freed memory is unsafe.`,
       operationTag: "write_uaf_blocked",
       highlightedAddress: ptr.pointsTo,
     };
@@ -284,8 +294,8 @@ export function simulateWriteSlot(
     return {
       state: prev,
       tone: "error",
-      title: "Target Block Unavailable",
-      message: `No active heap allocation exists at ${formatHex(ptr.pointsTo)}.`,
+      title: "Target block not found",
+      message: `No active Heap block exists at ${formatHex(ptr.pointsTo)}.`,
       operationTag: "write_missing_block",
       highlightedAddress: null,
     };
@@ -295,8 +305,8 @@ export function simulateWriteSlot(
     return {
       state: prev,
       tone: "error",
-      title: "Buffer Boundary Violation Detected",
-      message: `Index ${slotIndex} is out of bounds for ${ptr.name} (valid indices: 0 to ${block.cells.length - 1}). Writing past the end corrupts adjacent heap memory.`,
+      title: "Stopped: index is outside the allocated block (Buffer Boundary Violation)",
+      message: `${ptr.name} only owns boxes 0 to ${block.cells.length - 1}. Writing to index ${slotIndex} would step outside the memory block.`,
       operationTag: "write_oob_blocked",
       highlightedAddress: ptr.pointsTo,
     };
@@ -309,16 +319,18 @@ export function simulateWriteSlot(
     return { ...b, cells: nextCells, status: "allocated" as BlockStatus };
   });
 
+  const addrHex = formatHex(ptr.pointsTo);
   return {
     state: {
       ...prev,
       blocks: nextBlocks,
     },
     tone: "success",
-    title: `Wrote ${ptr.name}[${slotIndex}] = ${value}`,
-    message: `Stored ${value} at ${formatHex(ptr.pointsTo + slotIndex * 4)}. Indeterminate bytes at that offset are now initialized.`,
+    title: `Wrote ${value} into ${ptr.name}[${slotIndex}]`,
+    message: `Box [${slotIndex}] at ${addrHex} is now initialized to ${value}. ${ptr.name} still points to ${addrHex}.`,
     operationTag: "write",
     highlightedAddress: ptr.pointsTo,
+    pointerChange: { name: ptr.name, before: addrHex, after: addrHex },
   };
 }
 
@@ -331,8 +343,8 @@ export function simulateRealloc(
     return {
       state: prev,
       tone: "error",
-      title: "Invalid Realloc Size",
-      message: `Choose a target size between 4 and ${HEAP_CAPACITY} bytes.`,
+      title: "Choose a new size between 4 and 64 bytes",
+      message: `Enter a target size from 4 to ${HEAP_CAPACITY} bytes.`,
       operationTag: "realloc_invalid",
       highlightedAddress: null,
     };
@@ -343,11 +355,11 @@ export function simulateRealloc(
     return {
       state: prev,
       tone: "error",
-      title: "Cannot Reallocate Pointer",
+      title: "Cannot resize this pointer",
       message:
         ptr?.status === "dangling"
-          ? `${ptr.name} is a dangling pointer! Reallocating freed memory is Undefined Behavior.`
-          : `Select a valid allocated pointer to resize.`,
+          ? `${ptr.name} points to released memory. Only active allocations can be resized with realloc().`
+          : `Select a pointer that currently points to an active memory block.`,
       operationTag: "realloc_invalid_ptr",
       highlightedAddress: null,
     };
@@ -360,8 +372,8 @@ export function simulateRealloc(
     return {
       state: prev,
       tone: "error",
-      title: "Allocation Not Found",
-      message: `Target block for ${ptr.name} is no longer active.`,
+      title: "Memory block not found",
+      message: `The block for ${ptr.name} is no longer active.`,
       operationTag: "realloc_missing",
       highlightedAddress: null,
     };
@@ -369,15 +381,17 @@ export function simulateRealloc(
 
   const alignedNewBytes = Math.ceil(newSizeBytes / 4) * 4;
   const newSlotCount = alignedNewBytes / 4;
+  const oldHex = formatHex(ptr.pointsTo);
 
   if (alignedNewBytes === block.sizeBytes) {
     return {
       state: prev,
       tone: "info",
-      title: `realloc(${ptr.name}, ${alignedNewBytes}) Unchanged`,
-      message: `${ptr.name} is already ${alignedNewBytes}B at ${formatHex(ptr.pointsTo)}.`,
+      title: `${ptr.name} stayed the same size (${alignedNewBytes}B)`,
+      message: `${ptr.name} already points to a ${alignedNewBytes}B block at ${oldHex}.`,
       operationTag: "realloc_noop",
       highlightedAddress: ptr.pointsTo,
+      pointerChange: { name: ptr.name, before: oldHex, after: oldHex },
     };
   }
 
@@ -400,14 +414,15 @@ export function simulateRealloc(
     return {
       state: { ...prev, pointers: nextPointers, blocks: nextBlocks },
       tone: "info",
-      title: `Shrunk ${ptr.name} In-Place to ${alignedNewBytes}B`,
-      message: `${ptr.name} stayed at ${formatHex(ptr.pointsTo)}; trailing ${block.sizeBytes - alignedNewBytes}B returned to the heap free list.`,
+      title: `${ptr.name} shrank in place to ${alignedNewBytes}B`,
+      message: `${ptr.name} still points to ${oldHex}, and the extra ${block.sizeBytes - alignedNewBytes}B at the end was released.`,
       operationTag: "realloc_shrink",
       highlightedAddress: ptr.pointsTo,
+      pointerChange: { name: ptr.name, before: oldHex, after: oldHex },
     };
   }
 
-  // Case 2: Expand in place if adjacent bytes are free
+  // Case 2: Expand in place if space right after the block is free
   const extraNeeded = alignedNewBytes - block.sizeBytes;
   const adjacentFree = findAdjacentFreeBytes(prev.blocks, block);
 
@@ -438,27 +453,30 @@ export function simulateRealloc(
     return {
       state: { ...prev, pointers: nextPointers, blocks: nextBlocks },
       tone: "success",
-      title: `realloc() Expanded In-Place at ${formatHex(ptr.pointsTo)}`,
-      message: `Adjacent heap bytes were free, so ${ptr.name} grew from ${block.sizeBytes}B to ${alignedNewBytes}B at the same address. New tail bytes are indeterminate (?).`,
+      title: `${ptr.name} grew in place at ${oldHex}`,
+      message: `Space right after ${oldHex} was free, so the block grew from ${block.sizeBytes}B to ${alignedNewBytes}B without moving. ${ptr.name} still points to ${oldHex}, and the new boxes start uninitialized (?).`,
       operationTag: "realloc_inplace",
       highlightedAddress: ptr.pointsTo,
+      pointerChange: { name: ptr.name, before: oldHex, after: oldHex },
     };
   }
 
-  // Case 3: Relocate because adjacent space is blocked
+  // Case 3: Move to a new block because space right after the block is occupied
   const newOffset = findFirstFitOffset(prev.blocks, alignedNewBytes);
   if (newOffset === null) {
     return {
       state: prev,
       tone: "warning",
-      title: `realloc() Failed — Original Block Preserved`,
-      message: `No contiguous ${alignedNewBytes}B region is available. Using the safe pattern (tmp = realloc(${ptr.name}, ${alignedNewBytes})) keeps ${ptr.name} intact at ${formatHex(ptr.pointsTo)} instead of leaking it.`,
+      title: `Resize failed — original block kept safe`,
+      message: `There wasn't enough room for ${alignedNewBytes}B. Using a temporary pointer (tmp = realloc(${ptr.name}, ...)) keeps ${ptr.name} safely pointing to ${oldHex}.`,
       operationTag: "realloc_oom",
       highlightedAddress: ptr.pointsTo,
+      pointerChange: { name: ptr.name, before: oldHex, after: oldHex },
     };
   }
 
   const newAddr = HEAP_BASE + newOffset;
+  const newHex = formatHex(newAddr);
   const addedSlots = newSlotCount - block.cells.length;
   const relocatedBlock: HeapBlock = {
     id: `blk_${prev.nextBlockSeq}`,
@@ -495,10 +513,11 @@ export function simulateRealloc(
       nextBlockSeq: prev.nextBlockSeq + 1,
     },
     tone: "info",
-    title: `realloc() Relocated ${ptr.name}: ${formatHex(ptr.pointsTo)} → ${formatHex(newAddr)}`,
-    message: `Adjacent space after ${formatHex(ptr.pointsTo)} was blocked. Allocator allocated ${alignedNewBytes}B at ${formatHex(newAddr)}, copied existing data, and freed ${formatHex(ptr.pointsTo)}.`,
+    title: `${ptr.name} moved to a new block: ${oldHex} → ${newHex}`,
+    message: `Space next to ${oldHex} was already in use, so realloc() created a larger ${alignedNewBytes}B block at ${newHex}, copied your existing values, and released ${oldHex}. ${ptr.name} now points to ${newHex}.`,
     operationTag: "realloc_relocate",
     highlightedAddress: newAddr,
+    pointerChange: { name: ptr.name, before: oldHex, after: newHex },
   };
 }
 
@@ -512,8 +531,8 @@ export function simulateFree(
     return {
       state: prev,
       tone: "error",
-      title: "Unknown Pointer",
-      message: `Select a pointer to free.`,
+      title: "Select a pointer to release",
+      message: `Choose a pointer on the Stack first.`,
       operationTag: "free_unknown",
       highlightedAddress: null,
     };
@@ -523,25 +542,29 @@ export function simulateFree(
     return {
       state: prev,
       tone: "info",
-      title: `free(${ptr.name}) Safely Ignored (NULL)`,
-      message: `${ptr.name} is NULL. In C, calling free(NULL) is guaranteed to be a safe no-op.`,
+      title: `free(${ptr.name}) did nothing safely because ${ptr.name} is NULL`,
+      message: `Calling free(NULL) is always safe and makes no changes.`,
       operationTag: "free_null",
       highlightedAddress: null,
+      pointerChange: { name: ptr.name, before: "NULL", after: "NULL" },
     };
   }
+
+  const targetAddr = ptr.pointsTo;
+  const addrHex = formatHex(targetAddr);
 
   if (ptr.status === "dangling") {
     return {
       state: prev,
       tone: "error",
-      title: "Double Free Prevented (Heap Corruption Hazard)",
-      message: `${ptr.name} still holds ${formatHex(ptr.pointsTo)}, which was already freed! Calling free() twice corrupts allocator metadata and triggers SIGABRT.`,
+      title: "Stopped: Double Free (memory was already released)",
+      message: `${ptr.name} still holds ${addrHex}, which was already freed! Calling free() twice on the same block is an error. Always set ${ptr.name} = NULL after freeing.`,
       operationTag: "double_free_blocked",
-      highlightedAddress: ptr.pointsTo,
+      highlightedAddress: targetAddr,
+      pointerChange: { name: ptr.name, before: `${addrHex} (dangling)`, after: `${addrHex} (dangling)` },
     };
   }
 
-  const targetAddr = ptr.pointsTo;
   const nextBlocks = prev.blocks.map((b) =>
     HEAP_BASE + b.startOffset === targetAddr && b.status !== "freed"
       ? { ...b, status: "freed" as BlockStatus }
@@ -565,13 +588,18 @@ export function simulateFree(
     },
     tone: clearToNull ? "success" : "warning",
     title: clearToNull
-      ? `Freed ${formatHex(targetAddr)} & Cleared ${ptr.name} = NULL`
-      : `Freed ${formatHex(targetAddr)} — ${ptr.name} Is Now Dangling!`,
+      ? `The memory has been released. ${ptr.name} is now NULL.`
+      : `Memory at ${addrHex} released, but ${ptr.name} still points there!`,
     message: clearToNull
-      ? `Block at ${formatHex(targetAddr)} returned to the heap free list, and ${ptr.name} was reset to NULL to prevent dangling-pointer bugs.`
-      : `Block at ${formatHex(targetAddr)} was returned to the free list, but ${ptr.name} still points to ${formatHex(targetAddr)}. Always set ${ptr.name} = NULL immediately after free().`,
+      ? `free(${ptr.name}) released the block at ${addrHex}, and the separate step ${ptr.name} = NULL cleared the pointer safely.`
+      : `free(${ptr.name}) released the block at ${addrHex}, but free() does NOT automatically set ${ptr.name} to NULL. ${ptr.name} is now a dangling pointer.`,
     operationTag: clearToNull ? "free_safe" : "free_dangling",
     highlightedAddress: targetAddr,
+    pointerChange: {
+      name: ptr.name,
+      before: addrHex,
+      after: clearToNull ? "NULL" : `${addrHex} (dangling)`,
+    },
   };
 }
 
@@ -584,14 +612,15 @@ export function simulateLeakPointer(
     return {
       state: prev,
       tone: "warning",
-      title: "Nothing Active to Leak",
-      message: `Select a valid pointer pointing to an active heap block to demonstrate an orphaned memory leak.`,
+      title: "Select an active pointer to demonstrate a leak",
+      message: `Choose a pointer that currently points to an allocated block.`,
       operationTag: "leak_noop",
       highlightedAddress: null,
     };
   }
 
   const leakedAddr = ptr.pointsTo;
+  const addrHex = formatHex(leakedAddr);
   const nextPointers: StackPointer[] = prev.pointers.map((p) =>
     p.name === ptrName
       ? { ...p, pointsTo: null, status: "null", targetSizeBytes: undefined }
@@ -607,9 +636,10 @@ export function simulateLeakPointer(
       blocks: nextBlocks,
     },
     tone: "warning",
-    title: `Memory Leak Simulated (${formatHex(leakedAddr)} Orphaned)`,
-    message: `${ptr.name} was cleared/reassigned without calling free(). The block at ${formatHex(leakedAddr)} remains occupied in the heap with zero reachable pointers.`,
+    title: `Memory Leak: ${addrHex} is still allocated with no pointer left`,
+    message: `${ptr.name} was cleared without calling free() first. The block at ${addrHex} stays stuck in the Heap because nothing points to it anymore.`,
     operationTag: "simulate_leak",
     highlightedAddress: leakedAddr,
+    pointerChange: { name: ptr.name, before: addrHex, after: "NULL (lost reference)" },
   };
 }

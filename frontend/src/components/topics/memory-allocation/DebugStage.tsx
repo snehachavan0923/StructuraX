@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, RotateCcw, ShieldCheck, Wrench, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, RotateCcw, ShieldCheck, Wrench, XCircle } from "lucide-react";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { cn } from "../../../lib/utils";
@@ -40,7 +40,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-3xl space-y-5">
+    <div className="flex flex-col items-center w-full max-w-5xl space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-2.5">
@@ -52,11 +52,11 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
               Memory Debugging Lab
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              {solvedBugs.length} / {DEBUG_CHALLENGES.length} memory bugs diagnosed & repaired
+              {solvedBugs.length} / {DEBUG_CHALLENGES.length} memory bugs repaired
             </p>
           </div>
         </div>
-        <Badge variant="warning">5 Realistic Faults</Badge>
+        <Badge variant="warning">5 Realistic Bugs</Badge>
       </div>
 
       {/* Bug Lab Tabs */}
@@ -92,16 +92,16 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
       </div>
 
       {/* Lab Card */}
-      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 sm:p-5 space-y-4 text-left">
+      <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 sm:p-6 space-y-5 text-left">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Badge variant={isRepaired ? "success" : "error"} className="text-[10px]">
-                {isRepaired ? "Repaired" : `${lab.severity}: ${lab.bugType}`}
-              </Badge>
-            </div>
+          <div className="space-y-1.5">
+            <Badge variant={isRepaired ? "success" : "error"} className="text-[10px]">
+              {isRepaired ? "Repaired" : `${lab.severity}: ${lab.bugType}`}
+            </Badge>
             <h3 className="text-base font-bold text-[var(--text-primary)]">{lab.title}</h3>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{lab.symptom}</p>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+              {lab.symptom}
+            </p>
           </div>
 
           {isRepaired && (
@@ -114,7 +114,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
         {/* Visual Broken vs Repaired Memory State */}
         <div
           className={cn(
-            "rounded-xl border p-3.5 space-y-3",
+            "rounded-xl border p-4 space-y-3.5",
             isRepaired
               ? "border-[var(--success)]/45 bg-[var(--success-subtle)]/20"
               : "border-[var(--error)]/45 bg-[var(--error-subtle)]/20",
@@ -136,8 +136,15 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
-            <div className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-2.5 space-y-1">
+          <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-center font-mono text-xs">
+            <div
+              className={cn(
+                "md:col-span-4 rounded-lg border bg-[var(--surface-panel)] p-3 space-y-1",
+                !isRepaired && diagram.stackStatus !== "valid"
+                  ? "border-[var(--error)] ring-1 ring-[var(--error)]/40"
+                  : "border-[var(--border-default)]",
+              )}
+            >
               <div className="text-[10px] text-[var(--text-muted)]">Stack Pointer</div>
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-[var(--text-primary)]">
@@ -158,7 +165,24 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
               </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-2.5 space-y-1.5">
+            <div className="hidden md:flex md:col-span-1 items-center justify-center">
+              <ArrowRight
+                className={cn(
+                  "h-5 w-5",
+                  isRepaired ? "text-[var(--success)]" : "text-[var(--error)]",
+                )}
+                aria-hidden="true"
+              />
+            </div>
+
+            <div
+              className={cn(
+                "md:col-span-6 rounded-lg border bg-[var(--surface-panel)] p-3 space-y-2",
+                !isRepaired && diagram.heapStatus === "leaked"
+                  ? "border-[var(--error)] ring-1 ring-[var(--error)]/40"
+                  : "border-[var(--border-default)]",
+              )}
+            >
               <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
                 <span>Heap: {diagram.heapAddr}</span>
                 <span>{diagram.heapStatus.toUpperCase()}</span>
@@ -168,7 +192,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
                   <span
                     key={`${lab.id}-cell-${idx}`}
                     className={cn(
-                      "rounded border px-2 py-0.5 font-bold",
+                      "rounded border px-2.5 py-1 font-bold",
                       cell === "OOB!" || cell === "!" || cell === "×"
                         ? "border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error)]"
                         : "border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-primary)]",
@@ -181,7 +205,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
             </div>
           </div>
 
-          <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-2.5 text-[11px] font-mono text-[var(--text-primary)]">
+          <pre className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-3 text-xs font-mono text-[var(--text-primary)]">
             <code>{isRepaired ? lab.fixedCode : lab.brokenCode}</code>
           </pre>
         </div>
@@ -189,7 +213,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
         {/* Repair Options */}
         <div className="space-y-2">
           <div className="text-xs font-semibold text-[var(--text-primary)]">
-            Choose the correct repair:
+            How do you fix this problem?
           </div>
           {lab.options.map((opt) => {
             const isPicked = selectedOptionId === opt.id;
@@ -199,7 +223,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
                 type="button"
                 onClick={() => handleSelectFix(opt.id)}
                 className={cn(
-                  "w-full rounded-xl border p-3 text-left text-xs font-medium transition-colors flex items-center justify-between gap-2 cursor-pointer",
+                  "w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm font-medium transition-colors flex items-center justify-between gap-2 cursor-pointer",
                   isPicked
                     ? opt.isCorrect
                       ? "border-[var(--success)] bg-[var(--success-subtle)]/35 text-[var(--success)]"
@@ -224,7 +248,7 @@ export function DebugStage({ solvedBugs, onSolveBug }: DebugStageProps) {
             role="status"
             aria-live="polite"
             className={cn(
-              "rounded-xl border p-3 text-xs leading-relaxed",
+              "rounded-xl border p-3.5 text-xs sm:text-sm leading-relaxed",
               selectedOption.isCorrect
                 ? "border-[var(--success)]/40 bg-[var(--success-subtle)]/25 text-[var(--text-primary)]"
                 : "border-[var(--error)]/40 bg-[var(--error-subtle)]/25 text-[var(--text-primary)]",

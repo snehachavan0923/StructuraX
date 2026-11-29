@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, RotateCcw, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
@@ -22,6 +22,8 @@ export interface ProgressStageProps {
   onResetProgress: () => void;
 }
 
+const ACTIVE_LEARNING_STAGES = LEARNING_STAGES.filter((s) => s.id !== "progress");
+
 export function ProgressStage({
   topicTitle,
   completedStageIds,
@@ -29,32 +31,41 @@ export function ProgressStage({
   onJumpToStage,
   onResetProgress,
 }: ProgressStageProps) {
-  const safeDetails = details ?? EMPTY_TOPIC_DETAILS;
+  const safeDetails: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
+  const visitedStages = safeDetails.stagesVisited ?? [];
+  const masteredActiveCount = ACTIVE_LEARNING_STAGES.filter((s) =>
+    completedStageIds.includes(s.id),
+  ).length;
 
-  const breakdown = [
+  const activityRows = [
     {
-      label: "Concepts Explored",
+      label: "Concept Lessons Completed",
       value: `${safeDetails.conceptsStudied.length} / ${CONCEPT_MODULES.length}`,
+      completed: completedStageIds.includes("concept"),
       stage: "concept" as LearningStageId,
     },
     {
-      label: "Animations Watched",
+      label: "Animations Watched to End",
       value: `${safeDetails.animationsWatched.length} / ${ANIMATION_SCENARIOS.length}`,
+      completed: completedStageIds.includes("animation"),
       stage: "animation" as LearningStageId,
     },
     {
-      label: "Sandbox Operations Tried",
-      value: `${safeDetails.tryItOperations.length} ops`,
+      label: "Try-It Memory Actions",
+      value: `${safeDetails.tryItOperations.length} practiced`,
+      completed: completedStageIds.includes("try_it"),
       stage: "try_it" as LearningStageId,
     },
     {
       label: "Predictions Answered",
       value: `${safeDetails.predictionsSolved.length} / ${PREDICTION_CHALLENGES.length}`,
+      completed: completedStageIds.includes("predict"),
       stage: "predict" as LearningStageId,
     },
     {
-      label: "Debugging Labs Repaired",
+      label: "Debugging Labs Fixed",
       value: `${safeDetails.debuggingSolved.length} / ${DEBUG_CHALLENGES.length}`,
+      completed: completedStageIds.includes("debug"),
       stage: "debug" as LearningStageId,
     },
     {
@@ -62,91 +73,115 @@ export function ProgressStage({
       value:
         safeDetails.quizScore !== null
           ? `${safeDetails.quizScore} / ${safeDetails.quizTotal || MEMORY_QUIZ_QUESTIONS.length}`
-          : "Not submitted",
+          : "Not submitted yet",
+      completed: completedStageIds.includes("quiz"),
       stage: "quiz" as LearningStageId,
     },
     {
-      label: "Tutor Prompts Explored",
+      label: "Tutor Questions Explored",
       value: `${safeDetails.tutorQuestionsAsked.length} / ${TUTOR_PROMPTS.length}`,
+      completed: completedStageIds.includes("tutor"),
       stage: "tutor" as LearningStageId,
     },
   ];
 
   return (
-    <div className="flex flex-col items-center w-full max-w-2xl text-center space-y-5">
+    <div className="flex flex-col items-center w-full max-w-4xl text-center space-y-5">
       <div className="p-3.5 rounded-2xl bg-[var(--success-subtle)] text-[var(--success)]">
         <Trophy className="h-9 w-9" aria-hidden="true" />
       </div>
 
       <div className="space-y-1">
-        <Badge variant="success">Authentic Topic Progress</Badge>
+        <Badge variant="success">Authentic Progress</Badge>
         <h2 className="text-xl font-bold text-[var(--text-primary)]">
-          {topicTitle} Mastery Record
+          {topicTitle} Progress
         </h2>
-        <p className="text-xs text-[var(--text-secondary)]">
-          Tracked directly from completed lessons, sandbox actions, predictions, debugging repairs, and quiz submissions.
+        <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+          Stages only count as completed after you finish an activity—not just by opening a tab.
         </p>
       </div>
 
-      {/* 8-Stage Checklist */}
-      <div className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 space-y-3 text-left">
-        <div className="flex items-center justify-between text-xs font-semibold pb-2 border-b border-[var(--border-subtle)]">
-          <span>Completed Studio Stages</span>
-          <span className="font-mono text-[var(--accent-cyan)]">
-            {completedStageIds.length} / 8
-          </span>
+      {/* Separated Summary: Stages Visited vs Activities Completed */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full text-left">
+        {/* Card 1: Stages Visited */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-semibold pb-2 border-b border-[var(--border-subtle)]">
+            <span className="flex items-center gap-1.5">
+              <Eye className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
+              Stages Visited
+            </span>
+            <span className="font-mono text-[var(--primary)]">
+              {visitedStages.length} / {LEARNING_STAGES.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            {LEARNING_STAGES.map((st) => {
+              const wasVisited = visitedStages.includes(st.id);
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => onJumpToStage(st.id)}
+                  className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-left hover:border-[var(--primary)] transition-colors cursor-pointer"
+                >
+                  <Eye
+                    className={cn(
+                      "h-3.5 w-3.5 flex-shrink-0",
+                      wasVisited ? "text-[var(--primary)]" : "text-[var(--text-muted)] opacity-35",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={cn(
+                      "truncate",
+                      wasVisited ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]",
+                    )}
+                  >
+                    {st.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          {LEARNING_STAGES.map((st) => {
-            const isDone = completedStageIds.includes(st.id);
-            return (
+        {/* Card 2: Activities Completed */}
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-semibold pb-2 border-b border-[var(--border-subtle)]">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+              Activities Completed
+            </span>
+            <span className="font-mono text-[var(--success)]">
+              {masteredActiveCount} / {ACTIVE_LEARNING_STAGES.length} stages
+            </span>
+          </div>
+
+          <div className="space-y-2 text-xs">
+            {activityRows.map((row) => (
               <button
-                key={st.id}
+                key={row.label}
                 type="button"
-                onClick={() => onJumpToStage(st.id)}
-                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-left hover:border-[var(--primary)] transition-colors cursor-pointer"
+                onClick={() => onJumpToStage(row.stage)}
+                className="w-full flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 hover:border-[var(--primary)] transition-colors cursor-pointer"
               >
-                <CheckCircle2
-                  className={cn(
-                    "h-3.5 w-3.5 flex-shrink-0",
-                    isDone ? "text-[var(--success)]" : "text-[var(--text-muted)] opacity-35",
-                  )}
-                  aria-hidden="true"
-                />
-                <span
-                  className={cn(
-                    "truncate",
-                    isDone ? "text-[var(--text-primary)] font-medium" : "text-[var(--text-muted)]",
-                  )}
-                >
-                  {st.shortLabel}
+                <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  <CheckCircle2
+                    className={cn(
+                      "h-3.5 w-3.5 flex-shrink-0",
+                      row.completed ? "text-[var(--success)]" : "text-[var(--text-muted)] opacity-30",
+                    )}
+                    aria-hidden="true"
+                  />
+                  {row.label}
+                </span>
+                <span className="font-mono font-semibold text-[var(--accent-cyan)]">
+                  {row.value}
                 </span>
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Granular Activity Breakdown */}
-      <div className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-4 space-y-2.5 text-left">
-        <div className="text-xs font-semibold text-[var(--text-primary)] pb-1 border-b border-[var(--border-subtle)]">
-          Activity Breakdown
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          {breakdown.map((row) => (
-            <button
-              key={row.label}
-              type="button"
-              onClick={() => onJumpToStage(row.stage)}
-              className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-2 hover:border-[var(--primary)] transition-colors cursor-pointer"
-            >
-              <span className="text-[var(--text-secondary)]">{row.label}</span>
-              <span className="font-mono font-semibold text-[var(--accent-cyan)]">
-                {row.value}
-              </span>
-            </button>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 

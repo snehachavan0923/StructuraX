@@ -1,6 +1,5 @@
 import * as React from "react";
-import { Compass, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import { Button } from "../../ui/button";
 import {
   LEARNING_STAGES,
@@ -49,17 +48,15 @@ export function MemoryAllocationStudio({
   const details = topicDetails?.[topicId];
   const currentCompleted = completedStages[topicId] || [];
 
-  // Record visit on mount
+  // Record topic visit on mount
   React.useEffect(() => {
     recordVisit(topicId, topicTitle, topicPath);
   }, [topicId, topicTitle, topicPath, recordVisit]);
 
-  // Mark progress stage viewed when user opens Stage 08
+  // Track stage visits separately — opening a stage never marks it mastered
   React.useEffect(() => {
-    if (currentStage === "progress") {
-      recordStageComplete(topicId, topicTitle, "progress", "08 Progress");
-    }
-  }, [currentStage, topicId, topicTitle, recordStageComplete]);
+    recordTopicActivity(topicId, "stagesVisited", currentStage);
+  }, [currentStage, topicId, recordTopicActivity]);
 
   // Animation playback state (Stage 02)
   const [scenarioId, setScenarioId] = React.useState<string>(ANIMATION_SCENARIOS[0].id);
@@ -86,7 +83,7 @@ export function MemoryAllocationStudio({
     return () => window.clearInterval(timer);
   }, [isAnimPlaying, animSpeed, currentStage, activeScenario.steps.length, prefersReducedMotion]);
 
-  // Record animation scenario completion when user reaches final step
+  // Mark animation completed only when the student advances to the final step
   React.useEffect(() => {
     if (
       currentStage === "animation" &&
@@ -343,100 +340,6 @@ export function MemoryAllocationStudio({
       </>
     ) : null;
 
-  const supportingPanelContent = (
-    <div className="space-y-4 text-xs">
-      {/* Memory Regions Reference Card */}
-      <div className="p-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] space-y-2">
-        <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-          Memory Segments
-        </span>
-        <div className="space-y-1.5 text-[11px]">
-          <div className="flex justify-between gap-2">
-            <span className="text-[var(--text-secondary)]">Static (.data/.bss):</span>
-            <span className="font-mono text-[var(--secondary)] font-semibold">Program Run</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[var(--text-secondary)]">Call Stack:</span>
-            <span className="font-mono text-[var(--primary)] font-semibold">Auto (LIFO)</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[var(--text-secondary)]">Dynamic Heap:</span>
-            <span className="font-mono text-[var(--accent-cyan)] font-semibold">Until free()</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Allocator Primitives Quick Reference */}
-      <div className="p-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] space-y-2">
-        <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-          Allocator Primitives
-        </span>
-        <div className="space-y-1 font-mono text-[11px]">
-          <div className="flex justify-between">
-            <span className="text-[var(--text-secondary)]">malloc(bytes):</span>
-            <span className="text-[var(--warning)] font-semibold">Raw (?)</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-secondary)]">calloc(n, sz):</span>
-            <span className="text-[var(--success)] font-semibold">Zeroed (0)</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-secondary)]">realloc(p, sz):</span>
-            <span className="text-[var(--accent-cyan)] font-semibold">Grow / Move</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--text-secondary)]">free(p):</span>
-            <span className="text-[var(--text-primary)] font-semibold">Release + NULL</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Stage Guideline */}
-      <div className="p-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] space-y-1.5">
-        <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-          Learning Stage Guideline
-        </span>
-        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-          {currentStage === "concept" &&
-            "Compare Stack, Static, and Heap lifetimes before running animations."}
-          {currentStage === "animation" &&
-            "Watch symbolic hex addresses, indeterminate (?) bytes, and pointer arrows update step by step."}
-          {currentStage === "try_it" &&
-            "Try allocating two adjacent blocks, then call realloc() on the first to trigger relocation!"}
-          {currentStage === "predict" &&
-            "Forecast pointer addresses and byte states before revealing the outcome."}
-          {currentStage === "debug" &&
-            "Inspect each hazard diagram to repair leaks, dangling pointers, double-free, and out-of-bounds writes."}
-          {currentStage === "quiz" &&
-            "Answer all 6 questions to record your Memory Allocation quiz score."}
-          {currentStage === "tutor" &&
-            "Curated offline Memory Allocation guide (Gemini API integration ready)."}
-          {currentStage === "progress" &&
-            "All completed stages and sub-activities persist locally in your progress store."}
-        </p>
-      </div>
-
-      {/* Honest Simulation Boundary Notice */}
-      <div className="p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] space-y-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Simulation Engine
-        </span>
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-          Memory operations run in a deterministic frontend allocator simulation. The native C11 engine handles Linked List traces.
-        </p>
-      </div>
-
-      <div className="pt-1">
-        <Link
-          to="/curriculum"
-          className="text-xs text-[var(--primary)] hover:underline flex items-center gap-1"
-        >
-          <Compass className="h-3.5 w-3.5" aria-hidden="true" /> Return to Curriculum Map
-        </Link>
-      </div>
-    </div>
-  );
-
   return (
     <TopicWorkspaceLayout
       topicTitle={topicTitle}
@@ -447,7 +350,6 @@ export function MemoryAllocationStudio({
         setCurrentStage(stage);
       }}
       canvasContent={renderActiveCanvas()}
-      supportingPanelContent={supportingPanelContent}
       timelineControls={timelineControls}
       onNextStage={handleNextStage}
       onPrevStage={handlePrevStage}

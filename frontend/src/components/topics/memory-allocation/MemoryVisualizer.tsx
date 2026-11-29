@@ -53,17 +53,17 @@ const BLOCK_STATUS_BADGE: Record<
   BlockStatus,
   { label: string; variant: "cyan" | "warning" | "error" | "default" }
 > = {
-  allocated: { label: "ALLOCATED", variant: "cyan" },
-  uninitialized: { label: "UNINIT (?)", variant: "warning" },
-  freed: { label: "FREED", variant: "default" },
-  leaked: { label: "LEAKED", variant: "error" },
+  allocated: { label: "Initialized", variant: "cyan" },
+  uninitialized: { label: "Uninitialized (?)", variant: "warning" },
+  freed: { label: "Freed", variant: "default" },
+  leaked: { label: "Leaked (No Pointer)", variant: "error" },
 };
 
 const POINTER_STATUS_LABEL: Record<PointerStatus, string> = {
-  valid: "Valid",
-  null: "NULL",
+  valid: "Points to Block",
+  null: "NULL (Nowhere)",
   dangling: "Dangling!",
-  uninitialized: "Uninit",
+  uninitialized: "Uninitialized",
 };
 
 export function MemoryVisualizer({
@@ -99,7 +99,6 @@ export function MemoryVisualizer({
         const fromRect = fromEl.getBoundingClientRect();
         const toRect = toEl.getBoundingClientRect();
 
-        // Draw SVG connector only when Stack and Heap are side-by-side
         if (toRect.left > fromRect.right + 12) {
           nextArrows.push({
             id: `${frame.frameName}:${v.name}->${v.pointsTo}`,
@@ -131,24 +130,39 @@ export function MemoryVisualizer({
   return (
     <div
       ref={containerRef}
-      className="relative w-full rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-3 sm:p-4 shadow-sm space-y-4"
+      className="relative w-full rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] p-3.5 sm:p-5 shadow-sm space-y-4"
     >
-      {/* Simulation transparency header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-        <div className="flex items-center gap-2">
+      {/* Header + Visual Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Cpu className="h-4 w-4 text-[var(--accent-cyan)]" aria-hidden="true" />
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Virtual Memory Layout
+            Memory Diagram
           </span>
           <Badge variant="default" className="text-[10px]">
             {simulationLabel}
           </Badge>
         </div>
-        {heapUsageText && (
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
-            {heapUsageText}
+
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--warning)]" /> Uninitialized (?)
           </span>
-        )}
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--accent-cyan)]" /> Initialized / Active
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full border border-dashed border-[var(--text-muted)]" /> Freed
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--error)]" /> Hazard (Leak / Dangling)
+          </span>
+          {heapUsageText && (
+            <span className="font-mono text-[var(--text-secondary)] border-l border-[var(--border-subtle)] pl-3">
+              {heapUsageText}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Responsive Desktop SVG Pointer Arrows Overlay */}
@@ -185,29 +199,32 @@ export function MemoryVisualizer({
             const isDangling = arrow.status === "dangling";
 
             return (
-              <path
+              <motion.path
                 key={arrow.id}
                 d={pathData}
                 fill="none"
                 stroke={isDangling ? "var(--error)" : "var(--accent-cyan)"}
-                strokeWidth="2"
+                strokeWidth="2.25"
                 strokeDasharray={isDangling ? "5 4" : undefined}
                 markerEnd={isDangling ? "url(#mem-arrow-dangling)" : "url(#mem-arrow-valid)"}
+                initial={prefersReducedMotion ? false : { opacity: 0.3 }}
+                animate={{ opacity: 1 }}
+                transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
               />
             );
           })}
         </svg>
       )}
 
-      {/* Static / Global Segment Strip */}
+      {/* Static / Global Memory Strip */}
       {staticVars.length > 0 && (
         <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-subtle)] p-2.5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Static / Global Segment (.data / .bss)
+              Static Memory
             </span>
             <span className="text-[10px] font-mono text-[var(--text-muted)]">
-              Program Lifetime
+              Lives for whole program
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -216,13 +233,10 @@ export function MemoryVisualizer({
                 key={sv.name}
                 className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 py-1.5 text-xs font-mono"
               >
-                <span className="text-[10px] text-[var(--text-muted)]">{sv.address}</span>
                 <span className="font-semibold text-[var(--secondary)]">{sv.name}</span>
                 <span className="text-[var(--text-muted)]">=</span>
                 <span className="font-bold text-[var(--text-primary)]">{sv.value}</span>
-                <Badge variant="secondary" className="text-[9px] px-1.5 py-0">
-                  {sv.segment}
-                </Badge>
+                <span className="text-[10px] text-[var(--text-muted)]">({sv.address})</span>
               </div>
             ))}
           </div>
@@ -230,32 +244,32 @@ export function MemoryVisualizer({
       )}
 
       {/* Side-by-Side Stack & Heap Regions */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start">
-        {/* Call Stack Region */}
-        <section aria-label="Call Stack region" className="md:col-span-5 space-y-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-10 items-start">
+        {/* Stack Region */}
+        <section aria-label="Stack region" className="md:col-span-5 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-                Call Stack
+                Stack (Variables &amp; Pointers)
               </h4>
             </div>
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
-              LIFO • Auto Cleanup
+            <span className="text-[10px] text-[var(--text-muted)]">
+              Auto cleanup
             </span>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-subtle)] p-2.5 space-y-2.5 min-h-[140px]">
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-subtle)] p-3 space-y-2.5 min-h-[150px]">
             {stackFrames.length === 0 || stackFrames.every((f) => f.vars.length === 0) ? (
-              <div className="flex h-28 items-center justify-center text-center text-xs text-[var(--text-muted)] font-mono px-2">
-                No stack pointers yet. Allocate memory below to create a pointer.
+              <div className="flex h-32 items-center justify-center text-center text-xs text-[var(--text-muted)] px-3">
+                No pointers created yet. Allocate memory below to create your first pointer.
               </div>
             ) : (
               stackFrames.map((frame) => (
                 <div
                   key={frame.frameName}
                   className={cn(
-                    "rounded-lg border p-2 space-y-2 transition-colors",
+                    "rounded-lg border p-2.5 space-y-2 transition-colors",
                     frame.active
                       ? "border-[var(--primary)]/40 bg-[var(--surface-panel)]"
                       : "border-[var(--border-subtle)] bg-[var(--surface-panel)]/60 opacity-85",
@@ -266,7 +280,7 @@ export function MemoryVisualizer({
                       {frame.frameName}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)]">
-                      {frame.active ? "Active Frame" : "Caller Frame"}
+                      {frame.active ? "Running now" : "Waiting"}
                     </span>
                   </div>
 
@@ -312,12 +326,7 @@ export function MemoryVisualizer({
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-[var(--text-primary)]">{v.name}</span>
-                              <span className="text-[10px] text-[var(--text-muted)]">
-                                @{v.address}
-                              </span>
-                            </div>
+                            <span className="font-bold text-[var(--text-primary)]">{v.name}</span>
                             <Badge
                               variant={
                                 isDangling
@@ -333,7 +342,7 @@ export function MemoryVisualizer({
                           </div>
 
                           <div className="mt-1 flex items-center justify-between text-[11px]">
-                            <span className="text-[var(--text-muted)]">stores:</span>
+                            <span className="text-[var(--text-muted)]">points to:</span>
                             <span
                               className={cn(
                                 "font-semibold flex items-center gap-1",
@@ -359,24 +368,24 @@ export function MemoryVisualizer({
           </div>
         </section>
 
-        {/* Dynamic Heap Arena Region */}
-        <section aria-label="Dynamic Heap region" className="md:col-span-7 space-y-2.5">
+        {/* Heap Region */}
+        <section aria-label="Heap region" className="md:col-span-7 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Database className="h-3.5 w-3.5 text-[var(--accent-cyan)]" aria-hidden="true" />
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-                Dynamic Heap
+                Heap (Allocated Memory Blocks)
               </h4>
             </div>
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
-              Manual Lifetime • Allocator Managed
+            <span className="text-[10px] text-[var(--text-muted)]">
+              Lives until free()
             </span>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-subtle)] p-2.5 space-y-2.5 min-h-[140px]">
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-subtle)] p-3 space-y-2.5 min-h-[150px]">
             {heapBlocks.length === 0 ? (
-              <div className="flex h-28 items-center justify-center text-center text-xs text-[var(--text-muted)] font-mono px-2">
-                Heap free pool empty / idle (0 active allocations).
+              <div className="flex h-32 items-center justify-center text-center text-xs text-[var(--text-muted)] px-3">
+                Heap is empty. Allocated blocks will appear here.
               </div>
             ) : (
               heapBlocks.map((block) => {
@@ -415,8 +424,8 @@ export function MemoryVisualizer({
                     className={cn(
                       "rounded-lg border p-2.5 space-y-2 transition-colors",
                       interactive && "cursor-pointer hover:border-[var(--accent-cyan)]",
-                      isSelected && "ring-2 ring-[var(--accent-cyan)]/40 border-[var(--accent-cyan)]",
-                      block.highlighted && "ring-2 ring-[var(--accent-cyan)]/35",
+                      isSelected && "ring-2 ring-[var(--accent-cyan)]/45 border-[var(--accent-cyan)]",
+                      block.highlighted && "ring-2 ring-[var(--accent-cyan)]/45",
                       isLeaked
                         ? "border-[var(--error)] bg-[var(--error-subtle)]/30"
                         : isFreed
@@ -429,23 +438,30 @@ export function MemoryVisualizer({
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-[var(--accent-cyan)]">
-                          {block.address}
+                          Block @ {block.address}
                         </span>
                         <span className="text-[var(--text-muted)]">• {block.sizeLabel}</span>
                       </div>
-                      <Badge variant={badgeCfg.variant} className="text-[9px] px-1.5 py-0">
-                        {isLeaked && <ShieldAlert className="h-2.5 w-2.5 mr-1 inline" aria-hidden="true" />}
-                        {badgeCfg.label}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        {block.highlighted && (
+                          <Badge variant="primary" className="text-[9px] px-1.5 py-0">
+                            Updated
+                          </Badge>
+                        )}
+                        <Badge variant={badgeCfg.variant} className="text-[9px] px-1.5 py-0">
+                          {isLeaked && <ShieldAlert className="h-2.5 w-2.5 mr-1 inline" aria-hidden="true" />}
+                          {badgeCfg.label}
+                        </Badge>
+                      </div>
                     </div>
 
-                    {/* Memory Slot Cells */}
+                    {/* Memory Slot Boxes */}
                     <div className="flex flex-wrap gap-1.5">
                       {block.cells.map((cell, idx) => (
                         <div
                           key={`${block.id}-cell-${idx}`}
                           className={cn(
-                            "flex min-w-[44px] flex-col items-center justify-center rounded-md border px-2 py-1 font-mono",
+                            "flex min-w-[48px] flex-col items-center justify-center rounded-md border px-2 py-1 font-mono",
                             isFreed
                               ? "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-muted)]"
                               : cell === "?"
