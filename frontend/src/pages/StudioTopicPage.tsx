@@ -32,6 +32,7 @@ import { cn } from "../lib/utils";
 import { MemoryAllocationStudio } from "../components/topics/memory-allocation/MemoryAllocationStudio";
 import { SinglyLinkedListStudio } from "../components/topics/singly-linked-list/SinglyLinkedListStudio";
 import { DoublyLinkedListStudio } from "../components/topics/doubly-linked-list/DoublyLinkedListStudio";
+import { CircularLinkedListStudio } from "../components/topics/circular-linked-list/CircularLinkedListStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -102,6 +103,21 @@ export default function StudioTopicPage() {
   if (topicInfo.id === "doubly-linked-list" || topicInfo.id === "doubly") {
     return (
       <DoublyLinkedListStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "circular-linked-list" ||
+    topicInfo.id === "circular" ||
+    topicInfo.id === "circular-linked-lists"
+  ) {
+    return (
+      <CircularLinkedListStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

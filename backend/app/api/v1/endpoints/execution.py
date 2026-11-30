@@ -146,6 +146,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
             ),
             "expected_event": "SET_NEXT",
         },
+        "pred_cll_insert_back": {
+            "correct_option": "opt_cll_tail_next_head",
+            "explanation": (
+                "When appending to a Circular Linked List, new_node->next points to head, "
+                "tail->next points to new_node, and tail is updated to new_node."
+            ),
+            "expected_event": "SET_NEXT",
+        },
+        "pred_cll_single_node": {
+            "correct_option": "opt_cll_self_loop",
+            "explanation": (
+                "When a Circular Linked List has exactly one node, its next pointer "
+                "points to itself (node->next = node)."
+            ),
+            "expected_event": "SET_NEXT",
+        },
+        "pred_cll_traversal_stop": {
+            "correct_option": "opt_cll_stop_at_head",
+            "explanation": (
+                "Traversal in a Circular Linked List must stop when the advancing pointer "
+                "returns to head (curr == head) to avoid an infinite loop."
+            ),
+            "expected_event": "TRAVERSE_COMPLETE",
+        },
+        "pred_cll_delete_front": {
+            "correct_option": "opt_cll_tail_next_newhead",
+            "explanation": (
+                "Deleting the head requires updating tail->next to point to head->next "
+                "before freeing the old head."
+            ),
+            "expected_event": "SET_NEXT",
+        },
+        "pred_cll_delete_single": {
+            "correct_option": "opt_cll_head_tail_null",
+            "explanation": (
+                "Deleting the only node in a Circular Linked List sets both head and "
+                "tail to NULL, representing an empty list."
+            ),
+            "expected_event": "UPDATE_HEAD",
+        },
     }
 
     scenario = scenarios.get(request.scenario_id)
@@ -318,6 +358,58 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[10, 20, 30],
         )
 
+    if request.challenge_id == "debug_cll_single_node_self_loop":
+        if request.action == "restore_self_loop":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Self-loop restored! node->next successfully points back to node.",
+                fixed_state=[42],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Single node still points to NULL or an external address.",
+            fixed_state=[42],
+        )
+
+    if request.challenge_id == "debug_cll_tail_pointing_null":
+        if request.action == "relink_tail_to_head":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Tail link re-established! tail->next properly cycles back to head.",
+                fixed_state=[5, 15, 25],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Tail is disconnected or points to NULL.",
+            fixed_state=[5, 15, 25],
+        )
+
+    if request.challenge_id == "debug_cll_infinite_traversal":
+        if request.action == "fix_loop_condition":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Termination condition fixed! Traversal halts when curr reaches head.",
+                fixed_state=[10, 20, 30, 40],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Loop condition still allows indefinite traversal without cycle exit.",
+            fixed_state=[10, 20, 30, 40],
+        )
+
+    if request.challenge_id == "debug_cll_delete_front_orphan_tail":
+        if request.action == "update_tail_next":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Tail pointer redirected to new head! No dangling reference to freed node.",
+                fixed_state=[20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Tail->next still references the deleted old head.",
+            fixed_state=[20, 30],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -354,12 +446,16 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
             "q2": "q2_opt_c",  # Traversal terminates when curr returns to head
             "q3": "q3_opt_b",  # Useful for round-robin scheduling
             "q4": "q4_opt_a",  # Single node points to itself
+            "q5": "q5_opt_b",  # O(1) insertion at head when maintaining tail pointer
+            "q6": "q6_opt_c",  # Deleting single node sets head and tail to NULL
         }
         explanations = {
             "q1": "In a circular linked list, the last node points back to the head node.",
             "q2": "Traversal must stop when the pointer reaches head to avoid infinite loops.",
             "q3": "Circular lists naturally model round-robin schedulers and resource cycling.",
             "q4": "A single-node circular list has its next pointer pointing back to itself.",
+            "q5": "With a tail pointer, tail->next is head, so inserting at head or tail is O(1).",
+            "q6": "Deleting the only node leaves zero nodes, so both head and tail become NULL.",
         }
     else:
         correct_answers = {
