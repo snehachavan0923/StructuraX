@@ -1,6 +1,6 @@
 # StructuraX Execution Trace Specification
 
-**Version:** `1.1.0`  
+**Version:** `1.0.0`
 **Status:** Approved & Enforced  
 **Supported Topics:** `singly_linked_list`, `doubly_linked_list`, `circular_linked_list`, `polynomial`
 
@@ -15,7 +15,7 @@ The StructuraX Execution Trace is the core data exchange contract between the co
 
 ```json
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.0.0",
   "operation_id": "dll-INSERT_AFTER-4",
   "operation": "INSERT_AFTER",
   "initial_state": {
@@ -111,5 +111,6 @@ For polynomial arithmetic (`polynomial`), `initial_state` and `final_state` cont
 
 ## 5. Pointer Invariants & Safe Address Mapping
 - Symbolic addresses (`0x10`, `0x20`, `0x30`, ...) are deterministically assigned from node indices to provide a secure teaching abstraction.
+- Doubly Linked List traces use stable symbolic node IDs (for example, `node-2`) for pointer references and do not emit simulated hexadecimal addresses.
 - In Circular Linked Lists, the tail node contains `pointers: { "next": "node-0" }` and `final_state.is_circular: true`.
 - In Doubly Linked Lists, every adjacent node pair maintains reflexive pointer symmetry: `curr->next->prev == curr`.

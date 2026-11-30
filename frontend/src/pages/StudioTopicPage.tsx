@@ -31,6 +31,7 @@ import { useProgressStore } from "../stores/progress-store";
 import { cn } from "../lib/utils";
 import { MemoryAllocationStudio } from "../components/topics/memory-allocation/MemoryAllocationStudio";
 import { SinglyLinkedListStudio } from "../components/topics/singly-linked-list/SinglyLinkedListStudio";
+import { DoublyLinkedListStudio } from "../components/topics/doubly-linked-list/DoublyLinkedListStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -90,6 +91,17 @@ export default function StudioTopicPage() {
   if (topicInfo.id === "singly-linked-list") {
     return (
       <SinglyLinkedListStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (topicInfo.id === "doubly-linked-list" || topicInfo.id === "doubly") {
+    return (
+      <DoublyLinkedListStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

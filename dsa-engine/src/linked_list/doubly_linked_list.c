@@ -46,6 +46,41 @@ static void trace_add_event(
     tc->event_count++;
 }
 
+static void format_node_ref(dll_node_t *node, char *out, size_t out_size) {
+    if (node == NULL) {
+        snprintf(out, out_size, "null");
+    } else {
+        snprintf(out, out_size, "\"node-%d\"", node->id);
+    }
+}
+
+static void format_alloc_payload(dll_node_t *node, char *out, size_t out_size) {
+    snprintf(out, out_size, "{\"value\":%d}", node->value);
+}
+
+static void format_freed_payload(dll_node_t *node, char *out, size_t out_size) {
+    snprintf(out, out_size, "{\"freed_value\":%d}", node->value);
+}
+
+static void format_ptr_json(
+    const char *key1,
+    dll_node_t *target1,
+    const char *key2,
+    dll_node_t *target2,
+    char *out,
+    size_t out_size
+) {
+    char ref1[32];
+    char ref2[32];
+    format_node_ref(target1, ref1, sizeof(ref1));
+    snprintf(out, out_size, "{\"%s\":%s", key1, ref1);
+    if (key2 != NULL) {
+        format_node_ref(target2, ref2, sizeof(ref2));
+        snprintf(out + strlen(out), out_size - strlen(out), ",\"%s\":%s", key2, ref2);
+    }
+    snprintf(out + strlen(out), out_size - strlen(out), "}");
+}
+
 static dll_node_t *dll_create_node(int id, int value) {
     dll_node_t *node = (dll_node_t *)malloc(sizeof(dll_node_t));
     if (node == NULL) return NULL;
@@ -158,24 +193,31 @@ char *structurax_dll_execute(
             }
             tc.allocations++;
             char nid[32];
+            char alloc_payload[96];
+            char ptr[96];
             snprintf(nid, sizeof(nid), "node-%d", node->id);
-            trace_add_event(&tc, "ALLOCATE_NODE", nid, "{\"action\":\"alloc_front\"}", "{}");
+            format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+            trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
 
             if (list.head == NULL) {
                 list.head = node;
                 list.tail = node;
                 list.size = 1;
-                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", "{\"head\":\"new_node\",\"tail\":\"new_node\"}");
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", ptr);
             } else {
                 node->next = list.head;
-                trace_add_event(&tc, "SET_NEXT", nid, "{\"desc\":\"node->next = head\"}", "{}");
+                format_ptr_json("next", node->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", nid, "{\"desc\":\"node->next = head\"}", ptr);
                 list.head->prev = node;
                 char old_head_id[32];
                 snprintf(old_head_id, sizeof(old_head_id), "node-%d", list.head->id);
-                trace_add_event(&tc, "SET_PREVIOUS", old_head_id, "{\"desc\":\"head->prev = node\"}", "{}");
+                format_ptr_json("prev", list.head->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", old_head_id, "{\"desc\":\"head->prev = node\"}", ptr);
                 list.head = node;
                 list.size++;
-                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", "{}");
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", ptr);
             }
             trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{\"status\":\"inserted_front\"}", "{}");
             break;
@@ -191,24 +233,31 @@ char *structurax_dll_execute(
             }
             tc.allocations++;
             char nid[32];
+            char alloc_payload[96];
+            char ptr[96];
             snprintf(nid, sizeof(nid), "node-%d", node->id);
-            trace_add_event(&tc, "ALLOCATE_NODE", nid, "{\"action\":\"alloc_back\"}", "{}");
+            format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+            trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
 
             if (list.head == NULL) {
                 list.head = node;
                 list.tail = node;
                 list.size = 1;
-                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", "{}");
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", ptr);
             } else {
                 list.tail->next = node;
                 char old_tail_id[32];
                 snprintf(old_tail_id, sizeof(old_tail_id), "node-%d", list.tail->id);
-                trace_add_event(&tc, "SET_NEXT", old_tail_id, "{\"desc\":\"tail->next = node\"}", "{}");
+                format_ptr_json("next", list.tail->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", old_tail_id, "{\"desc\":\"tail->next = node\"}", ptr);
                 node->prev = list.tail;
-                trace_add_event(&tc, "SET_PREVIOUS", nid, "{\"desc\":\"node->prev = tail\"}", "{}");
+                format_ptr_json("prev", node->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", nid, "{\"desc\":\"node->prev = tail\"}", ptr);
                 list.tail = node;
                 list.size++;
-                trace_add_event(&tc, "UPDATE_TAIL", nid, "{\"desc\":\"tail = node\"}", "{}");
+                format_ptr_json("tail", list.tail, "head", list.head, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_TAIL", nid, "{\"desc\":\"tail = node\"}", ptr);
             }
             trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{\"status\":\"inserted_back\"}", "{}");
             break;
@@ -222,36 +271,51 @@ char *structurax_dll_execute(
                 trace_add_event(&tc, "OPERATION_ERROR", NULL, "{\"error\":\"out_of_bounds\"}", "{}");
                 break;
             }
+            char ptr[96];
+            char alloc_payload[96];
+            char nid[32];
             if (position == 0) {
-                // Same as insert front
                 dll_node_t *node = dll_create_node(list.next_node_id++, value);
                 tc.allocations++;
-                char nid[32];
                 snprintf(nid, sizeof(nid), "node-%d", node->id);
-                trace_add_event(&tc, "ALLOCATE_NODE", nid, "{}", "{}");
+                format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+                trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
                 if (list.head == NULL) {
                     list.head = node;
                     list.tail = node;
                 } else {
                     node->next = list.head;
+                    format_ptr_json("next", node->next, NULL, NULL, ptr, sizeof(ptr));
+                    trace_add_event(&tc, "SET_NEXT", nid, "{\"desc\":\"node->next = head\"}", ptr);
                     list.head->prev = node;
+                    char old_head_id[32];
+                    snprintf(old_head_id, sizeof(old_head_id), "node-%d", list.head->id);
+                    format_ptr_json("prev", list.head->prev, NULL, NULL, ptr, sizeof(ptr));
+                    trace_add_event(&tc, "SET_PREVIOUS", old_head_id, "{\"desc\":\"head->prev = node\"}", ptr);
                     list.head = node;
                 }
                 list.size++;
-                trace_add_event(&tc, "UPDATE_HEAD", nid, "{}", "{}");
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", nid, "{\"desc\":\"head = node\"}", ptr);
                 trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{}", "{}");
             } else if (position == list.size) {
-                // Same as insert back
                 dll_node_t *node = dll_create_node(list.next_node_id++, value);
                 tc.allocations++;
-                char nid[32];
                 snprintf(nid, sizeof(nid), "node-%d", node->id);
-                trace_add_event(&tc, "ALLOCATE_NODE", nid, "{}", "{}");
+                format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+                trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
                 list.tail->next = node;
+                char old_tail_id[32];
+                snprintf(old_tail_id, sizeof(old_tail_id), "node-%d", list.tail->id);
+                format_ptr_json("next", list.tail->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", old_tail_id, "{\"desc\":\"tail->next = node\"}", ptr);
                 node->prev = list.tail;
+                format_ptr_json("prev", node->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", nid, "{\"desc\":\"node->prev = tail\"}", ptr);
                 list.tail = node;
                 list.size++;
-                trace_add_event(&tc, "UPDATE_TAIL", nid, "{}", "{}");
+                format_ptr_json("tail", list.tail, "head", list.head, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_TAIL", nid, "{\"desc\":\"tail = node\"}", ptr);
                 trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{}", "{}");
             } else {
                 dll_node_t *curr = list.head;
@@ -261,16 +325,28 @@ char *structurax_dll_execute(
                 }
                 dll_node_t *node = dll_create_node(list.next_node_id++, value);
                 tc.allocations++;
-                char nid[32];
                 snprintf(nid, sizeof(nid), "node-%d", node->id);
-                trace_add_event(&tc, "ALLOCATE_NODE", nid, "{}", "{}");
+                format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+                trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
                 node->prev = curr->prev;
                 node->next = curr;
-                if (curr->prev) curr->prev->next = node;
+                format_ptr_json("next", node->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", nid, "{\"desc\":\"node->next = curr\"}", ptr);
+                format_ptr_json("prev", node->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", nid, "{\"desc\":\"node->prev = curr->prev\"}", ptr);
+                if (curr->prev != NULL) {
+                    char pred_id[32];
+                    snprintf(pred_id, sizeof(pred_id), "node-%d", curr->prev->id);
+                    curr->prev->next = node;
+                    format_ptr_json("next", curr->prev->next, NULL, NULL, ptr, sizeof(ptr));
+                    trace_add_event(&tc, "SET_NEXT", pred_id, "{\"desc\":\"prev_node->next = node\"}", ptr);
+                }
+                char curr_id[32];
+                snprintf(curr_id, sizeof(curr_id), "node-%d", curr->id);
                 curr->prev = node;
+                format_ptr_json("prev", curr->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", curr_id, "{\"desc\":\"curr->prev = node\"}", ptr);
                 list.size++;
-                trace_add_event(&tc, "SET_NEXT", nid, "{\"desc\":\"node->next = curr\"}", "{}");
-                trace_add_event(&tc, "SET_PREVIOUS", nid, "{\"desc\":\"node->prev = curr->prev\"}", "{}");
                 trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{}", "{}");
             }
             break;
@@ -279,8 +355,16 @@ char *structurax_dll_execute(
         case DLL_OP_INSERT_BEFORE: {
             op_name = "INSERT_BEFORE";
             dll_node_t *curr = list.head;
+            int idx = 0;
+            char ptr[96];
             while (curr != NULL && curr->value != target_value) {
                 tc.visits++;
+                char cid[32];
+                char payload[128];
+                snprintf(cid, sizeof(cid), "node-%d", curr->id);
+                snprintf(payload, sizeof(payload), "{\"index\":%d,\"value\":%d,\"target\":%d}", idx++, curr->value, target_value);
+                format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "VISIT_NODE", cid, payload, ptr);
                 curr = curr->next;
             }
             if (curr == NULL) {
@@ -289,23 +373,36 @@ char *structurax_dll_execute(
                 trace_add_event(&tc, "OPERATION_ERROR", NULL, "{\"error\":\"target_not_found\"}", "{}");
                 break;
             }
+            char alloc_payload[96];
+            char nid[32];
+            char curr_id[32];
+            snprintf(curr_id, sizeof(curr_id), "node-%d", curr->id);
             dll_node_t *node = dll_create_node(list.next_node_id++, value);
             tc.allocations++;
-            char nid[32];
             snprintf(nid, sizeof(nid), "node-%d", node->id);
-            trace_add_event(&tc, "ALLOCATE_NODE", nid, "{}", "{}");
+            format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+            trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
             node->next = curr;
+            format_ptr_json("next", node->next, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "SET_NEXT", nid, "{}", ptr);
             node->prev = curr->prev;
+            format_ptr_json("prev", node->prev, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "SET_PREVIOUS", nid, "{}", ptr);
             if (curr->prev != NULL) {
+                char pred_id[32];
+                snprintf(pred_id, sizeof(pred_id), "node-%d", curr->prev->id);
                 curr->prev->next = node;
+                format_ptr_json("next", curr->prev->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", pred_id, "{}", ptr);
             } else {
                 list.head = node;
-                trace_add_event(&tc, "UPDATE_HEAD", nid, "{}", "{}");
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", nid, "{}", ptr);
             }
             curr->prev = node;
+            format_ptr_json("prev", curr->prev, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "SET_PREVIOUS", curr_id, "{}", ptr);
             list.size++;
-            trace_add_event(&tc, "SET_NEXT", nid, "{}", "{}");
-            trace_add_event(&tc, "SET_PREVIOUS", nid, "{}", "{}");
             trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{}", "{}");
             break;
         }
@@ -313,8 +410,16 @@ char *structurax_dll_execute(
         case DLL_OP_INSERT_AFTER: {
             op_name = "INSERT_AFTER";
             dll_node_t *curr = list.head;
+            int idx = 0;
+            char ptr[96];
             while (curr != NULL && curr->value != target_value) {
                 tc.visits++;
+                char cid[32];
+                char payload[128];
+                snprintf(cid, sizeof(cid), "node-%d", curr->id);
+                snprintf(payload, sizeof(payload), "{\"index\":%d,\"value\":%d,\"target\":%d}", idx++, curr->value, target_value);
+                format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "VISIT_NODE", cid, payload, ptr);
                 curr = curr->next;
             }
             if (curr == NULL) {
@@ -323,23 +428,36 @@ char *structurax_dll_execute(
                 trace_add_event(&tc, "OPERATION_ERROR", NULL, "{\"error\":\"target_not_found\"}", "{}");
                 break;
             }
+            char alloc_payload[96];
+            char nid[32];
+            char curr_id[32];
+            snprintf(curr_id, sizeof(curr_id), "node-%d", curr->id);
             dll_node_t *node = dll_create_node(list.next_node_id++, value);
             tc.allocations++;
-            char nid[32];
             snprintf(nid, sizeof(nid), "node-%d", node->id);
-            trace_add_event(&tc, "ALLOCATE_NODE", nid, "{}", "{}");
-            node->prev = curr;
+            format_alloc_payload(node, alloc_payload, sizeof(alloc_payload));
+            trace_add_event(&tc, "ALLOCATE_NODE", nid, alloc_payload, "{}");
             node->next = curr->next;
+            format_ptr_json("next", node->next, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "SET_NEXT", nid, "{}", ptr);
+            node->prev = curr;
+            format_ptr_json("prev", node->prev, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "SET_PREVIOUS", nid, "{}", ptr);
             if (curr->next != NULL) {
+                char succ_id[32];
+                snprintf(succ_id, sizeof(succ_id), "node-%d", curr->next->id);
                 curr->next->prev = node;
+                format_ptr_json("prev", curr->next->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", succ_id, "{}", ptr);
             } else {
                 list.tail = node;
-                trace_add_event(&tc, "UPDATE_TAIL", nid, "{}", "{}");
+                format_ptr_json("tail", list.tail, "head", list.head, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_TAIL", nid, "{}", ptr);
             }
             curr->next = node;
+            format_ptr_json("next", curr->next, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "SET_NEXT", curr_id, "{}", ptr);
             list.size++;
-            trace_add_event(&tc, "SET_NEXT", nid, "{}", "{}");
-            trace_add_event(&tc, "SET_PREVIOUS", nid, "{}", "{}");
             trace_add_event(&tc, "OPERATION_COMPLETE", nid, "{}", "{}");
             break;
         }
@@ -352,23 +470,29 @@ char *structurax_dll_execute(
                 trace_add_event(&tc, "OPERATION_ERROR", NULL, "{\"error\":\"empty_list\"}", "{}");
                 break;
             }
+            char ptr[96];
+            char freed_payload[64];
             dll_node_t *target = list.head;
             char tid[32];
             snprintf(tid, sizeof(tid), "node-%d", target->id);
-            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"target_to_delete\"}", "{}");
+            format_freed_payload(target, freed_payload, sizeof(freed_payload));
+            format_ptr_json("curr", target, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"target_to_delete\"}", ptr);
             list.head = target->next;
             if (list.head != NULL) {
                 list.head->prev = NULL;
                 char hid[32];
                 snprintf(hid, sizeof(hid), "node-%d", list.head->id);
-                trace_add_event(&tc, "SET_PREVIOUS", hid, "{\"desc\":\"head->prev = NULL\"}", "{}");
-                trace_add_event(&tc, "UPDATE_HEAD", hid, "{}", "{}");
+                format_ptr_json("prev", list.head->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", hid, "{\"desc\":\"head->prev = NULL\"}", ptr);
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", hid, "{}", ptr);
             } else {
                 list.tail = NULL;
-                trace_add_event(&tc, "UPDATE_HEAD", NULL, "{\"desc\":\"list now empty\"}", "{}");
+                trace_add_event(&tc, "UPDATE_HEAD", NULL, "{\"desc\":\"list now empty\"}", "{\"head\":null,\"tail\":null}");
             }
             list.size--;
-            trace_add_event(&tc, "RELEASE_NODE", tid, "{}", "{}");
+            trace_add_event(&tc, "RELEASE_NODE", tid, freed_payload, "{}");
             free(target);
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"deleted_front\"}", "{}");
             break;
@@ -382,23 +506,29 @@ char *structurax_dll_execute(
                 trace_add_event(&tc, "OPERATION_ERROR", NULL, "{\"error\":\"empty_list\"}", "{}");
                 break;
             }
+            char ptr[96];
+            char freed_payload[64];
             dll_node_t *target = list.tail;
             char tid[32];
             snprintf(tid, sizeof(tid), "node-%d", target->id);
-            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"target_to_delete\"}", "{}");
+            format_freed_payload(target, freed_payload, sizeof(freed_payload));
+            format_ptr_json("curr", target, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"target_to_delete\"}", ptr);
             list.tail = target->prev;
             if (list.tail != NULL) {
                 list.tail->next = NULL;
                 char tid_new[32];
                 snprintf(tid_new, sizeof(tid_new), "node-%d", list.tail->id);
-                trace_add_event(&tc, "SET_NEXT", tid_new, "{\"desc\":\"tail->next = NULL\"}", "{}");
-                trace_add_event(&tc, "UPDATE_TAIL", tid_new, "{}", "{}");
+                format_ptr_json("next", list.tail->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", tid_new, "{\"desc\":\"tail->next = NULL\"}", ptr);
+                format_ptr_json("tail", list.tail, "head", list.head, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_TAIL", tid_new, "{}", ptr);
             } else {
                 list.head = NULL;
-                trace_add_event(&tc, "UPDATE_TAIL", NULL, "{\"desc\":\"list now empty\"}", "{}");
+                trace_add_event(&tc, "UPDATE_TAIL", NULL, "{\"desc\":\"list now empty\"}", "{\"head\":null,\"tail\":null}");
             }
             list.size--;
-            trace_add_event(&tc, "RELEASE_NODE", tid, "{}", "{}");
+            trace_add_event(&tc, "RELEASE_NODE", tid, freed_payload, "{}");
             free(target);
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"deleted_back\"}", "{}");
             break;
@@ -412,6 +542,8 @@ char *structurax_dll_execute(
                 trace_add_event(&tc, "OPERATION_ERROR", NULL, "{\"error\":\"out_of_bounds\"}", "{}");
                 break;
             }
+            char ptr[96];
+            char freed_payload[64];
             dll_node_t *curr = list.head;
             for (int i = 0; i < position; i++) {
                 tc.visits++;
@@ -419,13 +551,32 @@ char *structurax_dll_execute(
             }
             char tid[32];
             snprintf(tid, sizeof(tid), "node-%d", curr->id);
-            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"target_at_position\"}", "{}");
-            if (curr->prev) curr->prev->next = curr->next;
-            else list.head = curr->next;
-            if (curr->next) curr->next->prev = curr->prev;
-            else list.tail = curr->prev;
+            format_freed_payload(curr, freed_payload, sizeof(freed_payload));
+            format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"target_at_position\"}", ptr);
+            if (curr->prev != NULL) {
+                char pred_id[32];
+                snprintf(pred_id, sizeof(pred_id), "node-%d", curr->prev->id);
+                curr->prev->next = curr->next;
+                format_ptr_json("next", curr->prev->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", pred_id, "{\"desc\":\"prev->next bypasses target\"}", ptr);
+            } else {
+                list.head = curr->next;
+            }
+            if (curr->next != NULL) {
+                char succ_id[32];
+                snprintf(succ_id, sizeof(succ_id), "node-%d", curr->next->id);
+                curr->next->prev = curr->prev;
+                format_ptr_json("prev", curr->next->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", succ_id, "{\"desc\":\"next->prev bypasses target\"}", ptr);
+            } else {
+                list.tail = curr->prev;
+            }
+            if (list.head == NULL) {
+                trace_add_event(&tc, "UPDATE_HEAD", NULL, "{\"desc\":\"list now empty\"}", "{\"head\":null,\"tail\":null}");
+            }
             list.size--;
-            trace_add_event(&tc, "RELEASE_NODE", tid, "{}", "{}");
+            trace_add_event(&tc, "RELEASE_NODE", tid, freed_payload, "{}");
             free(curr);
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"deleted_at_pos\"}", "{}");
             break;
@@ -434,8 +585,16 @@ char *structurax_dll_execute(
         case DLL_OP_DELETE_VALUE: {
             op_name = "DELETE_VALUE";
             dll_node_t *curr = list.head;
+            int idx = 0;
+            char ptr[96];
             while (curr != NULL && curr->value != target_value) {
                 tc.visits++;
+                char cid[32];
+                char payload[128];
+                snprintf(cid, sizeof(cid), "node-%d", curr->id);
+                snprintf(payload, sizeof(payload), "{\"index\":%d,\"value\":%d,\"target\":%d}", idx++, curr->value, target_value);
+                format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "VISIT_NODE", cid, payload, ptr);
                 curr = curr->next;
             }
             if (curr == NULL) {
@@ -445,14 +604,34 @@ char *structurax_dll_execute(
                 break;
             }
             char tid[32];
+            char freed_payload[64];
             snprintf(tid, sizeof(tid), "node-%d", curr->id);
-            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"value_found_unlinking\"}", "{}");
-            if (curr->prev) curr->prev->next = curr->next;
-            else list.head = curr->next;
-            if (curr->next) curr->next->prev = curr->prev;
-            else list.tail = curr->prev;
+            format_freed_payload(curr, freed_payload, sizeof(freed_payload));
+            format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+            trace_add_event(&tc, "VISIT_NODE", tid, "{\"desc\":\"value_found_unlinking\"}", ptr);
+            if (curr->prev != NULL) {
+                char pred_id[32];
+                snprintf(pred_id, sizeof(pred_id), "node-%d", curr->prev->id);
+                curr->prev->next = curr->next;
+                format_ptr_json("next", curr->prev->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", pred_id, "{\"desc\":\"prev->next bypasses target\"}", ptr);
+            } else {
+                list.head = curr->next;
+            }
+            if (curr->next != NULL) {
+                char succ_id[32];
+                snprintf(succ_id, sizeof(succ_id), "node-%d", curr->next->id);
+                curr->next->prev = curr->prev;
+                format_ptr_json("prev", curr->next->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", succ_id, "{\"desc\":\"next->prev bypasses target\"}", ptr);
+            } else {
+                list.tail = curr->prev;
+            }
+            if (list.head == NULL) {
+                trace_add_event(&tc, "UPDATE_HEAD", NULL, "{\"desc\":\"list now empty\"}", "{\"head\":null,\"tail\":null}");
+            }
             list.size--;
-            trace_add_event(&tc, "RELEASE_NODE", tid, "{}", "{}");
+            trace_add_event(&tc, "RELEASE_NODE", tid, freed_payload, "{}");
             free(curr);
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"deleted_by_value\"}", "{}");
             break;
@@ -462,13 +641,15 @@ char *structurax_dll_execute(
             op_name = "TRAVERSE_FORWARD";
             dll_node_t *curr = list.head;
             int idx = 0;
+            char ptr[96];
             while (curr != NULL) {
                 tc.visits++;
                 char cid[32];
                 snprintf(cid, sizeof(cid), "node-%d", curr->id);
                 char payload[128];
                 snprintf(payload, sizeof(payload), "{\"index\":%d,\"value\":%d,\"direction\":\"forward\"}", idx++, curr->value);
-                trace_add_event(&tc, "VISIT_NODE", cid, payload, "{\"dir\":\"forward\"}");
+                format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "VISIT_NODE", cid, payload, ptr);
                 curr = curr->next;
             }
             trace_add_event(&tc, "TRAVERSE_COMPLETE", NULL, "{\"direction\":\"forward\"}", "{}");
@@ -480,13 +661,15 @@ char *structurax_dll_execute(
             op_name = "TRAVERSE_BACKWARD";
             dll_node_t *curr = list.tail;
             int idx = list.size - 1;
+            char ptr[96];
             while (curr != NULL) {
                 tc.visits++;
                 char cid[32];
                 snprintf(cid, sizeof(cid), "node-%d", curr->id);
                 char payload[128];
                 snprintf(payload, sizeof(payload), "{\"index\":%d,\"value\":%d,\"direction\":\"backward\"}", idx--, curr->value);
-                trace_add_event(&tc, "VISIT_NODE", cid, payload, "{\"dir\":\"backward\"}");
+                format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "VISIT_NODE", cid, payload, ptr);
                 curr = curr->prev;
             }
             trace_add_event(&tc, "TRAVERSE_COMPLETE", NULL, "{\"direction\":\"backward\"}", "{}");
@@ -499,16 +682,18 @@ char *structurax_dll_execute(
             dll_node_t *curr = list.head;
             int idx = 0;
             int found = 0;
+            char ptr[96];
             while (curr != NULL) {
                 tc.visits++;
                 char cid[32];
                 snprintf(cid, sizeof(cid), "node-%d", curr->id);
                 char cmp[128];
                 snprintf(cmp, sizeof(cmp), "{\"index\":%d,\"node_value\":%d,\"target\":%d}", idx, curr->value, value);
-                trace_add_event(&tc, "COMPARE", cid, cmp, "{}");
+                format_ptr_json("curr", curr, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "COMPARE", cid, cmp, ptr);
                 if (curr->value == value) {
                     found = 1;
-                    trace_add_event(&tc, "OPERATION_COMPLETE", cid, "{\"found\":true}", "{}");
+                    trace_add_event(&tc, "OPERATION_COMPLETE", cid, "{\"found\":true}", ptr);
                     break;
                 }
                 curr = curr->next;
@@ -529,6 +714,7 @@ char *structurax_dll_execute(
             }
             dll_node_t *curr = list.head;
             dll_node_t *temp = NULL;
+            char ptr[96];
             while (curr != NULL) {
                 tc.visits++;
                 char cid[32];
@@ -536,7 +722,8 @@ char *structurax_dll_execute(
                 temp = curr->prev;
                 curr->prev = curr->next;
                 curr->next = temp;
-                trace_add_event(&tc, "UPDATE_POINTER", cid, "{\"desc\":\"swapped prev and next\"}", "{}");
+                format_ptr_json("prev", curr->prev, "next", curr->next, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_POINTER", cid, "{\"desc\":\"swapped prev and next\"}", ptr);
                 curr = curr->prev; // move forward using swapped prev
             }
             if (temp != NULL) {
@@ -545,8 +732,9 @@ char *structurax_dll_execute(
             }
             char new_head[32];
             snprintf(new_head, sizeof(new_head), "node-%d", list.head->id);
-            trace_add_event(&tc, "UPDATE_HEAD", new_head, "{\"desc\":\"head updated to old tail\"}", "{}");
-            trace_add_event(&tc, "OPERATION_COMPLETE", new_head, "{\"status\":\"reversed_doubly_linked_list\"}", "{}");
+            format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+            trace_add_event(&tc, "UPDATE_HEAD", new_head, "{\"desc\":\"head updated to old tail\"}", ptr);
+            trace_add_event(&tc, "OPERATION_COMPLETE", new_head, "{\"status\":\"reversed_doubly_linked_list\"}", ptr);
             break;
         }
 
@@ -555,23 +743,30 @@ char *structurax_dll_execute(
             dll_node_t *sec_node = dll_create_node(list.next_node_id++, value > 0 ? value : 99);
             tc.allocations++;
             char sid[32];
+            char alloc_payload[96];
+            char ptr[96];
             snprintf(sid, sizeof(sid), "node-%d", sec_node->id);
-            trace_add_event(&tc, "ALLOCATE_NODE", sid, "{\"desc\":\"second_dll_node\"}", "{}");
+            format_alloc_payload(sec_node, alloc_payload, sizeof(alloc_payload));
+            trace_add_event(&tc, "ALLOCATE_NODE", sid, alloc_payload, "{}");
             if (list.head == NULL) {
                 list.head = sec_node;
                 list.tail = sec_node;
                 list.size = 1;
-                trace_add_event(&tc, "UPDATE_HEAD", sid, "{}", "{}");
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_HEAD", sid, "{}", ptr);
             } else {
                 list.tail->next = sec_node;
                 sec_node->prev = list.tail;
                 char tid[32];
                 snprintf(tid, sizeof(tid), "node-%d", list.tail->id);
-                trace_add_event(&tc, "SET_NEXT", tid, "{\"desc\":\"tail->next = second_list\"}", "{}");
-                trace_add_event(&tc, "SET_PREVIOUS", sid, "{\"desc\":\"second_list->prev = tail\"}", "{}");
+                format_ptr_json("next", list.tail->next, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_NEXT", tid, "{\"desc\":\"tail->next = second_list\"}", ptr);
+                format_ptr_json("prev", sec_node->prev, NULL, NULL, ptr, sizeof(ptr));
+                trace_add_event(&tc, "SET_PREVIOUS", sid, "{\"desc\":\"second_list->prev = tail\"}", ptr);
                 list.tail = sec_node;
                 list.size++;
-                trace_add_event(&tc, "UPDATE_TAIL", sid, "{}", "{}");
+                format_ptr_json("tail", list.tail, "head", list.head, ptr, sizeof(ptr));
+                trace_add_event(&tc, "UPDATE_TAIL", sid, "{}", ptr);
             }
             trace_add_event(&tc, "OPERATION_COMPLETE", sid, "{\"status\":\"merged_doubly_linked_lists\"}", "{}");
             break;
@@ -580,7 +775,15 @@ char *structurax_dll_execute(
         case DLL_OP_DISPLAY:
         default: {
             op_name = "DISPLAY";
-            trace_add_event(&tc, "VISIT_NODE", list.head ? "node-0" : NULL, "{\"desc\":\"displaying_dll_state\"}", "{}");
+            char ptr[96];
+            char head_id[32];
+            if (list.head != NULL) {
+                snprintf(head_id, sizeof(head_id), "node-%d", list.head->id);
+                format_ptr_json("head", list.head, "tail", list.tail, ptr, sizeof(ptr));
+                trace_add_event(&tc, "VISIT_NODE", head_id, "{\"desc\":\"displaying_dll_state\"}", ptr);
+            } else {
+                trace_add_event(&tc, "VISIT_NODE", NULL, "{\"desc\":\"displaying_dll_state\"}", "{\"head\":null,\"tail\":null}");
+            }
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"displayed\"}", "{}");
             break;
         }

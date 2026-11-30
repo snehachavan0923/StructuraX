@@ -98,6 +98,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
             ),
             "expected_event": "SET_PREVIOUS",
         },
+        "pred_dll_insert_back": {
+            "correct_option": "opt_tail_next_node_prev",
+            "explanation": (
+                "When appending to a DLL, tail->next points to new_node, "
+                "new_node->prev points to tail, and tail updates to new_node."
+            ),
+            "expected_event": "SET_PREVIOUS",
+        },
+        "pred_dll_delete_mid": {
+            "correct_option": "opt_link_neighbors",
+            "explanation": (
+                "Deleting an interior DLL node requires updating both neighbors: "
+                "curr->prev->next = curr->next and curr->next->prev = curr->prev."
+            ),
+            "expected_event": "RELEASE_NODE",
+        },
+        "pred_dll_delete_single": {
+            "correct_option": "opt_both_null",
+            "explanation": (
+                "Deleting the only node in a Doubly Linked List leaves both "
+                "head and tail pointing to NULL."
+            ),
+            "expected_event": "UPDATE_TAIL",
+        },
+        "pred_dll_reverse": {
+            "correct_option": "opt_swap_all_pointers",
+            "explanation": (
+                "Reversing a DLL requires swapping prev and next for each node, "
+                "then swapping head and tail pointers."
+            ),
+            "expected_event": "UPDATE_POINTER",
+        },
+        "pred_dll_backward_traversal": {
+            "correct_option": "opt_start_tail",
+            "explanation": (
+                "Backward traversal begins at the tail node and follows prev pointers "
+                "until reaching NULL."
+            ),
+            "expected_event": "TRAVERSE_COMPLETE",
+        },
         "pred_cll_insert_front": {
             "correct_option": "opt_tail_next",
             "explanation": (
@@ -161,6 +201,110 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[10, 20, 30],
         )
 
+    if request.challenge_id == "debug_dll_missing_prev":
+        if request.action == "link_prev":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Previous pointer attached! Head predecessor properly connected.",
+                fixed_state=[5, 10, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Previous pointer remains NULL or detached.",
+            fixed_state=[5, 10, 20],
+        )
+
+    if request.challenge_id == "debug_dll_missing_next":
+        if request.action == "link_next":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Next pointer connected! Forward traversal unbroken.",
+                fixed_state=[10, 15, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Next pointer not connected to successor node.",
+            fixed_state=[10, 15, 20],
+        )
+
+    if request.challenge_id == "debug_dll_incorrect_head":
+        if request.action == "update_head":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Head pointer updated to the newly prepended node!",
+                fixed_state=[5, 10, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Head pointer still points to the old head node.",
+            fixed_state=[5, 10, 20],
+        )
+
+    if request.challenge_id == "debug_dll_incorrect_tail":
+        if request.action == "update_tail":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Tail pointer updated to the true final node!",
+                fixed_state=[10, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Tail pointer still points to detached node.",
+            fixed_state=[10, 20],
+        )
+
+    if request.challenge_id == "debug_dll_broken_bidirectional":
+        if request.action == "sync_bidirectional":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Bidirectional consistency restored! A->next==B and B->prev==A.",
+                fixed_state=[10, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Asymmetric pointer references detected.",
+            fixed_state=[10, 20, 30],
+        )
+
+    if request.challenge_id == "debug_dll_orphaned_node":
+        if request.action == "unlink_orphaned":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Orphaned node completely decoupled from both neighbors!",
+                fixed_state=[10, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Neighbor still holds a stale pointer to the deleted node.",
+            fixed_state=[10, 30],
+        )
+
+    if request.challenge_id == "debug_dll_use_after_free":
+        if request.action == "reorder_free":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Pointer dereference safely completed before free() call!",
+                fixed_state=[10, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Dangling pointer access after memory release detected.",
+            fixed_state=[10, 30],
+        )
+
+    if request.challenge_id == "debug_dll_missing_null":
+        if request.action == "terminate_null":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Both ends successfully terminated with NULL!",
+                fixed_state=[10, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="List ends are not properly terminated with NULL.",
+            fixed_state=[10, 20, 30],
+        )
+
     if request.challenge_id == "debug_cll_broken_cycle":
         if request.action == "close_circle":
             return DebuggingCheckResponse(
@@ -187,12 +331,22 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
             "q2": "q2_opt_b",  # Deleting node with direct reference is O(1)
             "q3": "q3_opt_a",  # Backward traversal begins at tail
             "q4": "q4_opt_c",  # Reversing swaps prev and next for each node
+            "q5": "q5_opt_c",  # Memory overhead: 2 pointers per node
+            "q6": "q6_opt_a",  # NULL at both head->prev and tail->next
         }
         explanations = {
             "q1": "Each DLL node contains a value, a prev pointer, and a next pointer.",
             "q2": "Because DLL nodes know their predecessor via prev, unlinking is O(1).",
             "q3": "Backward traversal starts at tail and follows prev pointers.",
             "q4": "Reversing a DLL requires swapping prev/next and swapping head/tail.",
+            "q5": (
+                "On a 64-bit architecture, each node stores two 8-byte pointers "
+                "(prev and next) plus data."
+            ),
+            "q6": (
+                "In a linear DLL, the head node's prev pointer and the tail node's "
+                "next pointer are both NULL."
+            ),
         }
     elif topic in ("circular_linked_list", "circular_lists", "circular"):
         correct_answers = {

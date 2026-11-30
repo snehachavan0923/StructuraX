@@ -94,6 +94,14 @@ def test_execution_dll_operations():
     data = response.json()
     assert data["operation"] == "INSERT_FRONT"
     assert data["final_state"]["nodes"] == [10, 20, 30]
+    allocate = next(e for e in data["events"] if e["event_type"] == "ALLOCATE_NODE")
+    assert allocate["payload"]["value"] == 10
+    assert "address" not in allocate["payload"]
+    set_next = next(e for e in data["events"] if e["event_type"] == "SET_NEXT")
+    assert set_next["pointers"]["next"] == "node-0"
+    update_head = next(e for e in data["events"] if e["event_type"] == "UPDATE_HEAD")
+    assert update_head["pointers"]["head"] == "node-2"
+    assert update_head["pointers"]["tail"] == "node-1"
 
     # Reverse DLL
     rev_resp = client.post(
@@ -106,6 +114,13 @@ def test_execution_dll_operations():
     )
     assert rev_resp.status_code == 200
     assert rev_resp.json()["final_state"]["nodes"] == [30, 20, 10]
+    rev_data = rev_resp.json()
+    swap = next(e for e in rev_data["events"] if e["event_type"] == "UPDATE_POINTER")
+    assert "prev" in swap["pointers"]
+    assert "next" in swap["pointers"]
+    completion = next(e for e in rev_data["events"] if e["event_type"] == "OPERATION_COMPLETE")
+    assert completion["pointers"]["head"] == "node-2"
+    assert completion["pointers"]["tail"] == "node-0"
 
 
 def test_execution_cll_operations():
