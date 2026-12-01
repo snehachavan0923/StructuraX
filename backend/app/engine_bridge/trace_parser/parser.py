@@ -253,3 +253,39 @@ def call_heap_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_advanced_tree_operation(
+    handle: EngineHandle,
+    initial_values: list[int],
+    initial_words: str,
+    serialized_state: str,
+    impl_type: int,
+    order: int,
+    operation_type: int,
+    value: int,
+    word: str,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_arr = ffi.new(f"int[{len(initial_values)}]", initial_values) if initial_values else ffi.NULL
+    c_words = ffi.new("char[]", initial_words.encode("utf-8")) if initial_words else ffi.NULL
+    c_ser = ffi.new("char[]", serialized_state.encode("utf-8")) if serialized_state else ffi.NULL
+    c_word = ffi.new("char[]", word.encode("utf-8")) if word else ffi.NULL
+    raw_pointer = handle.library.structurax_advanced_tree_execute(
+        c_arr,
+        len(initial_values),
+        c_words,
+        c_ser,
+        impl_type,
+        order,
+        operation_type,
+        value,
+        c_word,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute advanced tree operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)

@@ -94,6 +94,18 @@ STRUCTURAX_API char *structurax_heap_execute(
     int value
 );
 
+STRUCTURAX_API char *structurax_advanced_tree_execute(
+    const int *initial_values,
+    int initial_count,
+    const char *initial_words,
+    const char *serialized_state,
+    int impl_type,
+    int order,
+    int operation_type,
+    int value,
+    const char *word
+);
+
 #ifdef __cplusplus
 }
 #endif

@@ -698,3 +698,195 @@ def test_execution_heaps() -> None:
         },
     ).json()
     assert quiz["score"] == 6
+
+
+def test_execution_advanced_trees() -> None:
+    # 1. AVL: LL, RR, LR, RL rotations + duplicate + empty/missing + delete rebalance
+    avl_ll = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "avl",
+            "operation": 1,
+            "current_list": [30, 20],
+            "value": 10,
+        },
+    ).json()
+    assert avl_ll["final_state"]["rotation"] == "LL"
+    assert avl_ll["final_state"]["nodes"] == [10, 20, 30]
+    assert "before_rotation_nodes" in avl_ll["final_state"]
+
+    avl_dup = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "avl",
+            "operation": 1,
+            "current_list": [20, 10, 30],
+            "value": 20,
+        },
+    ).json()
+    assert avl_dup["validation"]["valid"] is False
+
+    avl_empty_srch = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "advanced-trees", "impl_mode": "avl", "operation": 2, "value": 99},
+    ).json()
+    assert avl_empty_srch["validation"]["valid"] is False
+
+    # 2. B-Tree Order 3 & 4: insert split + delete
+    bt_split = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "btree",
+            "order": 3,
+            "operation": 1,
+            "current_list": [10, 20],
+            "value": 30,
+        },
+    ).json()
+    assert bt_split["validation"]["valid"] is True
+    assert any(e["event_type"] == "SPLIT_NODE" for e in bt_split["events"])
+
+    bt_o4 = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "btree",
+            "order": 4,
+            "operation": 1,
+            "current_list": [10, 20, 30],
+            "value": 40,
+        },
+    ).json()
+    assert bt_o4["final_state"]["order"] == 4
+    assert any(e["event_type"] == "SPLIT_NODE" for e in bt_o4["events"])
+
+    # 3. B+ Tree: leaf split + range scan along leaf_chain + delete
+    bp_scan = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "bplus",
+            "order": 3,
+            "operation": 5,
+            "current_list": [10, 20, 30, 40, 50],
+            "value": 20,
+        },
+    ).json()
+    assert bp_scan["final_state"]["scan_values"] == [20, 30, 40, 50]
+    assert len(bp_scan["final_state"]["leaf_chain"]) >= 2
+
+    bp_del = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "bplus",
+            "order": 3,
+            "operation": 3,
+            "current_list": [10, 20, 30, 40, 50],
+            "value": 10,
+        },
+    ).json()
+    assert bp_del["validation"]["valid"] is True
+    assert bp_del["final_state"]["nodes"] == [20, 30, 40, 50]
+
+    # 4. Splay Tree: search hit & miss splay + Zig-Zag
+    sp_srch = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "splay",
+            "operation": 2,
+            "current_list": [30, 20, 10],
+            "value": 30,
+        },
+    ).json()
+    assert sp_srch["final_state"]["found"] is True
+    assert sp_srch["final_state"]["tree_nodes"][0]["value"] == 30
+
+    sp_miss = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "splay",
+            "operation": 2,
+            "current_list": [30, 20, 10],
+            "value": 999,
+        },
+    ).json()
+    assert sp_miss["validation"]["valid"] is False
+    assert sp_miss["final_state"]["found"] is False
+
+    # 5. Trie: prefix vs exact + delete prune + invalid/missing word
+    tr_pre = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "trie",
+            "operation": 4,
+            "initial_words": "cat,car",
+            "word": "ca",
+        },
+    ).json()
+    assert tr_pre["final_state"]["prefix_match"] is True
+
+    tr_exact = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "trie",
+            "operation": 2,
+            "initial_words": "cat,car",
+            "word": "ca",
+        },
+    ).json()
+    assert tr_exact["validation"]["valid"] is False
+
+    tr_del = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "advanced-trees",
+            "impl_mode": "trie",
+            "operation": 3,
+            "initial_words": "cat,car",
+            "word": "car",
+        },
+    ).json()
+    assert tr_del["final_state"]["words"] == ["cat"]
+
+    # Predict / Debug / Quiz
+    assert client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "advanced-trees",
+            "scenario_id": "pred_adv_avl_lr_rotation",
+            "selected_option_id": "opt_avl_lr_double",
+        },
+    ).json()["is_correct"]
+
+    assert client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "advanced-trees",
+            "challenge_id": "debug_adv_bplus_broken_leaf_link",
+            "action": "chain_right_next_left_next",
+        },
+    ).json()["resolved"]
+
+    quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "advanced-trees",
+            "answers": {
+                "q1": "q1_opt_b",
+                "q2": "q2_opt_a",
+                "q3": "q3_opt_c",
+                "q4": "q4_opt_b",
+                "q5": "q5_opt_a",
+                "q6": "q6_opt_c",
+            },
+        },
+    ).json()
+    assert quiz["score"] == 6

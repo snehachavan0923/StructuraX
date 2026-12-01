@@ -67,6 +67,13 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("heaps", 2, "max-extract-sift-down").title).toContain("HEAP: Extract Root");
     expect(getAlgorithmForOperation("heaps", 4, "build-max-heap").title).toContain("Bottom-Up Build Heap");
     expect(getAlgorithmForOperation("heaps", 5, "heap-sort-ascending").title).toContain("HEAP SORT");
+
+    // Advanced Trees
+    expect(getAlgorithmForOperation("advanced_trees", "avl_1").title).toContain("AVL: Insert & Rebalance");
+    expect(getAlgorithmForOperation("advanced_trees", "btree_1").title).toContain("B-TREE: Insert & Split Overflowing Node");
+    expect(getAlgorithmForOperation("advanced_trees", "bplus_5").title).toContain("B+ TREE: Range Scan via Leaf Links");
+    expect(getAlgorithmForOperation("advanced_trees", "splay_2").title).toContain("SPLAY TREE: Access & Zig");
+    expect(getAlgorithmForOperation("advanced_trees", "trie_3").title).toContain("TRIE: Unmark Terminal & Prune Unused Suffix");
   });
 });
 

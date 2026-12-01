@@ -105,19 +105,32 @@ class HeapOperationType(IntEnum):
     DISPLAY = 6
 
 
+class AdvancedTreeOperationType(IntEnum):
+    CREATE = 0
+    INSERT = 1
+    SEARCH = 2
+    DELETE = 3
+    PREFIX_SEARCH = 4
+    RANGE_SCAN = 5
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1
     current_list: list[int] = Field(default_factory=list)
     initial_priorities: list[int] = Field(default_factory=list)
+    initial_words: str = ""
+    serialized_state: str = ""
     value: int = 0
     position: int = 0
     target_value: int = 0
     impl_mode: str = "array"
     capacity: int = 5
+    order: int = 3
     front_index: int = 0
     rear_index: int = -1
     priority: int = 1
+    word: str = ""
     coeffs1: list[int] = Field(default_factory=list)
     exps1: list[int] = Field(default_factory=list)
     coeffs2: list[int] = Field(default_factory=list)

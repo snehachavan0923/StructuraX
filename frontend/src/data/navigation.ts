@@ -147,12 +147,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Advanced Trees",
     path: "/learn/advanced-trees",
     icon: Binary,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "avl-trees",
-        title: "AVL & Balanced Trees",
+        title: "AVL, B-Tree, B+ Tree, Splay & Trie",
         path: "/learn/advanced-trees",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },

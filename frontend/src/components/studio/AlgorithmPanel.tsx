@@ -16,7 +16,8 @@ export interface AlgorithmPanelProps {
     | "stacks"
     | "queues"
     | "trees"
-    | "heaps";
+    | "heaps"
+    | "advanced_trees";
   operation: string | number;
   presetId?: string;
   activeLineId?: string | null;

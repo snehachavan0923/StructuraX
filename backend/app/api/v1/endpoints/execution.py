@@ -115,6 +115,30 @@ def run_execution(
                 operation_type=request.operation,
                 value=request.value,
             )
+        if topic in ("advanced-trees", "advanced_trees", "avl-trees", "avl", "advanced_tree"):
+            mode = request.impl_mode.lower()
+            adv_map = {
+                "avl": 0,
+                "btree": 1,
+                "b_tree": 1,
+                "b-tree": 1,
+                "bplus": 2,
+                "b_plus": 2,
+                "b+tree": 2,
+                "splay": 3,
+                "trie": 4,
+            }
+            impl_type = adv_map.get(mode, 0)
+            return service.run_advanced_tree_operation(
+                initial_values=request.current_list,
+                initial_words=request.initial_words,
+                serialized_state=request.serialized_state,
+                impl_type=impl_type,
+                order=request.order,
+                operation_type=request.operation,
+                value=request.value,
+                word=request.word,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -447,6 +471,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "sorts in place in ascending order without allocating a second array."
             ),
             "expected_event": "SORTED_STEP",
+        },
+        "pred_adv_avl_lr_rotation": {
+            "correct_option": "opt_avl_lr_double",
+            "explanation": (
+                "Inserting 20 into [30, 10] gives BF(30) = +2 and BF(10) = -1 (Left-Right case): "
+                "left-rotate 10 first, then right-rotate 30 to settle at root 20."
+            ),
+            "expected_event": "ROTATE_LR",
+        },
+        "pred_adv_btree_split": {
+            "correct_option": "opt_btree_promote_median",
+            "explanation": (
+                "In an Order-3 B-Tree (max 2 keys), inserting a 3rd key [10, 20, 30] promotes "
+                "the median key 20 up to parent and splits [10] and [30] into two children."
+            ),
+            "expected_event": "SPLIT_NODE",
+        },
+        "pred_adv_bplus_leaf_link": {
+            "correct_option": "opt_bplus_copy_up_link",
+            "explanation": (
+                "When a B+ Tree leaf splits, the separator is COPIED (not removed) into the "
+                "parent so leaves retain every key and update leaf->next for range scans."
+            ),
+            "expected_event": "SPLIT_LEAF",
+        },
+        "pred_adv_splay_zigzag": {
+            "correct_option": "opt_splay_zigzag_root",
+            "explanation": (
+                "Accessing 20 (right child of 10, left child of 30) triggers a Zig-Zag double "
+                "rotation that lifts 20 directly to the Splay Tree root."
+            ),
+            "expected_event": "ROTATE_ZIG_ZAG",
+        },
+        "pred_adv_trie_delete_prefix": {
+            "correct_option": "opt_trie_prune_r_only",
+            "explanation": (
+                "Deleting 'car' when 'cat' also exists unmarks 'r' and prunes the 'r' node, "
+                "leaving shared prefix 'c'->'a' and 'cat' completely intact."
+            ),
+            "expected_event": "PRUNE_NODE",
         },
     }
 
@@ -1041,6 +1105,82 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[1, 3, 4, 5, 10],
         )
 
+    if request.challenge_id == "debug_adv_avl_wrong_bf_sign":
+        if request.action == "height_left_minus_right":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! BF = height(left) - height(right) selects LL/LR (+2) vs RR/RL (-2)."
+                ),
+                fixed_state=[20, 10, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Swapping BF signs applies LL when RR is required, leaving the tree skewed.",
+            fixed_state=[20, 10, 30],
+        )
+
+    if request.challenge_id == "debug_adv_btree_unsorted_keys":
+        if request.action == "insert_sorted_and_check_order":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Repaired! B-Tree keys stay sorted inside each node so child ranges partition "
+                    "cleanly."
+                ),
+                fixed_state=[10, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Appending keys unsorted breaks multi-way child range comparisons.",
+            fixed_state=[10, 20, 30],
+        )
+
+    if request.challenge_id == "debug_adv_bplus_broken_leaf_link":
+        if request.action == "chain_right_next_left_next":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Leaf chain preserved! Setting new_leaf->next = leaf->next; leaf->next = "
+                    "new_leaf keeps range scans intact."
+                ),
+                fixed_state=[10, 20, 30, 40],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Missing next link update disconnects right leaves from range scans.",
+            fixed_state=[10, 20, 30, 40],
+        )
+
+    if request.challenge_id == "debug_adv_splay_stops_early":
+        if request.action == "splay_until_root":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Splay loop repaired! Repeated rotations lift accessed node to root.",
+                fixed_state=[20, 10, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Stopping after one rotation leaves accessed node deep instead of at root.",
+            fixed_state=[20, 10, 30],
+        )
+
+    if request.challenge_id == "debug_adv_trie_deletes_shared_prefix":
+        if request.action == "unmark_and_prune_if_leaf":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Trie delete safe! Unmark is_end first and prune only when !is_end and "
+                    "zero children remain."
+                ),
+                fixed_state=[1],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Freeing prefix nodes unconditionally destroys sibling words.",
+            fixed_state=[1],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -1246,6 +1386,35 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
                 "producing an ascending array in O(n log n) time."
             ),
             "q6": "The minimum or maximum element sits directly at index 0, so Peek is O(1).",
+        }
+    elif topic in ("advanced-trees", "advanced_trees", "avl-trees", "avl", "advanced_tree"):
+        correct_answers = {
+            "q1": "q1_opt_b",  # AVL valid BF in {-1, 0, +1}
+            "q2": "q2_opt_a",  # LR imbalance rotates child left then parent right
+            "q3": "q3_opt_c",  # Order-3 B-Tree holds max 2 keys (3 children)
+            "q4": "q4_opt_b",  # B+ Tree stores all data/keys in linked leaves
+            "q5": "q5_opt_a",  # Splay Zig-Zig & Zig-Zag lift accessed node to root
+            "q6": "q6_opt_c",  # Trie search vs prefix search checks is_end flag
+        }
+        explanations = {
+            "q1": "An AVL node is height-balanced iff its balance factor stays in {-1, 0, +1}.",
+            "q2": (
+                "LR imbalance (+2 parent with -1 left child) first rotates the left child left, "
+                "then rotates the parent right."
+            ),
+            "q3": "A B-Tree of Knuth order M has at most M children and at most M - 1 keys.",
+            "q4": (
+                "B+ Trees keep all keys in leaves linked via next pointers, while internal nodes "
+                "hold routing separators for fast search and range scans."
+            ),
+            "q5": (
+                "Splay Trees move every accessed node to the root using Zig, Zig-Zig, and "
+                "Zig-Zag rotations for amortized O(log n) performance."
+            ),
+            "q6": (
+                "Exact search requires path match AND is_end == true, whereas prefix search "
+                "only requires the character path to exist."
+            ),
         }
     else:
         correct_answers = {

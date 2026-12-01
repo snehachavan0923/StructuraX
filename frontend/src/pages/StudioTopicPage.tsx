@@ -38,6 +38,7 @@ import { StacksStudio } from "../components/topics/stacks/StacksStudio";
 import { QueuesStudio } from "../components/topics/queues/QueuesStudio";
 import { TreesStudio } from "../components/topics/trees/TreesStudio";
 import { HeapsStudio } from "../components/topics/heaps/HeapsStudio";
+import { AdvancedTreesStudio } from "../components/topics/advanced-trees/AdvancedTreesStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -199,6 +200,21 @@ export default function StudioTopicPage() {
   ) {
     return (
       <HeapsStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "advanced-trees" ||
+    topicInfo.id === "avl-trees" ||
+    topicInfo.id === "advanced_trees"
+  ) {
+    return (
+      <AdvancedTreesStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

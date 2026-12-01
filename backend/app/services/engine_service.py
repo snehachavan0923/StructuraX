@@ -189,3 +189,29 @@ class EngineService:
             operation_type,
             value,
         )
+
+    def run_advanced_tree_operation(
+        self,
+        initial_values: list[int],
+        initial_words: str,
+        serialized_state: str,
+        impl_type: int,
+        order: int,
+        operation_type: int,
+        value: int = 0,
+        word: str = "",
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_advanced_tree_operation
+
+        return call_advanced_tree_operation(
+            load_engine(),
+            initial_values,
+            initial_words,
+            serialized_state,
+            impl_type,
+            order,
+            operation_type,
+            value,
+            word,
+        )

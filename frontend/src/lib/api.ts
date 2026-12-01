@@ -47,6 +47,32 @@ export interface TreeNodeSnapshot {
   depth: number;
   array_index: number;
   degree: number;
+  height?: number;
+  balance_factor?: number;
+}
+
+export interface MultiWayNodeSnapshot {
+  id: string;
+  keys: number[];
+  child_ids: string[];
+  next_id: string | null;
+  is_leaf: boolean;
+  depth: number;
+  index_in_level: number;
+}
+
+export interface BPlusLeafChainItem {
+  id: string;
+  keys: number[];
+  next_id: string | null;
+}
+
+export interface TrieNodeSnapshot {
+  id: string;
+  label: string;
+  parent_id: string | null;
+  is_end: boolean;
+  depth: number;
 }
 
 export interface ExecutionTrace {
@@ -72,6 +98,16 @@ export interface ExecutionTrace {
     found?: boolean;
     delete_case?: "leaf" | "one_child" | "two_children";
     sorted_from?: number;
+    serialized?: string;
+    order?: number;
+    rotation?: string;
+    before_rotation_nodes?: TreeNodeSnapshot[];
+    multi_nodes?: MultiWayNodeSnapshot[];
+    leaf_chain?: BPlusLeafChainItem[];
+    scan_values?: number[];
+    words?: string[];
+    trie_nodes?: TrieNodeSnapshot[];
+    prefix_match?: boolean;
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -87,7 +123,12 @@ export interface ExecutionTrace {
       | "deque"
       | "priority"
       | "max_heap"
-      | "min_heap";
+      | "min_heap"
+      | "avl"
+      | "btree"
+      | "bplus"
+      | "splay"
+      | "trie";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -111,6 +152,16 @@ export interface ExecutionTrace {
     found?: boolean;
     delete_case?: "leaf" | "one_child" | "two_children";
     sorted_from?: number;
+    serialized?: string;
+    order?: number;
+    rotation?: string;
+    before_rotation_nodes?: TreeNodeSnapshot[];
+    multi_nodes?: MultiWayNodeSnapshot[];
+    leaf_chain?: BPlusLeafChainItem[];
+    scan_values?: number[];
+    words?: string[];
+    trie_nodes?: TrieNodeSnapshot[];
+    prefix_match?: boolean;
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -126,7 +177,12 @@ export interface ExecutionTrace {
       | "deque"
       | "priority"
       | "max_heap"
-      | "min_heap";
+      | "min_heap"
+      | "avl"
+      | "btree"
+      | "bplus"
+      | "splay"
+      | "trie";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -258,11 +314,24 @@ export const HeapOperationType = {
 } as const;
 export type HeapOperationType = (typeof HeapOperationType)[keyof typeof HeapOperationType];
 
+export const AdvancedTreeOperationType = {
+  CREATE: 0,
+  INSERT: 1,
+  SEARCH: 2,
+  DELETE: 3,
+  PREFIX_SEARCH: 4,
+  RANGE_SCAN: 5,
+} as const;
+export type AdvancedTreeOperationType =
+  (typeof AdvancedTreeOperationType)[keyof typeof AdvancedTreeOperationType];
+
 export interface ExecutionRunParams {
   topic?: string;
   operation: number;
   current_list?: number[];
   initial_priorities?: number[];
+  initial_words?: string;
+  serialized_state?: string;
   value?: number;
   position?: number;
   target_value?: number;
@@ -276,11 +345,18 @@ export interface ExecutionRunParams {
     | "max"
     | "min"
     | "max_heap"
-    | "min_heap";
+    | "min_heap"
+    | "avl"
+    | "btree"
+    | "bplus"
+    | "splay"
+    | "trie";
   capacity?: number;
+  order?: number;
   front_index?: number;
   rear_index?: number;
   priority?: number;
+  word?: string;
   coeffs1?: number[];
   exps1?: number[];
   coeffs2?: number[];
@@ -300,14 +376,18 @@ export async function runExecution(params: ExecutionRunParams): Promise<Executio
     operation: params.operation,
     current_list: params.current_list ?? [],
     initial_priorities: params.initial_priorities ?? [],
+    initial_words: params.initial_words ?? "",
+    serialized_state: params.serialized_state ?? "",
     value: params.value ?? 0,
     position: params.position ?? 0,
     target_value: params.target_value ?? 0,
     impl_mode: params.impl_mode ?? "array",
     capacity: params.capacity ?? 5,
+    order: params.order ?? 3,
     front_index: params.front_index ?? 0,
     rear_index: params.rear_index ?? -1,
     priority: params.priority ?? 1,
+    word: params.word ?? "",
     coeffs1,
     exps1,
     coeffs2,

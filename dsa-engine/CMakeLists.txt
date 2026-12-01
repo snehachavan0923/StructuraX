@@ -18,6 +18,7 @@ add_library(structurax_engine SHARED
     src/queue/queue.c
     src/trees/tree.c
     src/heap/heap.c
+    src/trees/advanced_trees.c
 )
 
 target_include_directories(structurax_engine PUBLIC
@@ -72,3 +73,7 @@ add_test(NAME tree_unit_tests COMMAND tree_tests)
 add_executable(heap_tests tests/test_heap.c)
 target_link_libraries(heap_tests PRIVATE structurax_engine)
 add_test(NAME heap_unit_tests COMMAND heap_tests)
+
+add_executable(advanced_trees_tests tests/test_advanced_trees.c)
+target_link_libraries(advanced_trees_tests PRIVATE structurax_engine)
+add_test(NAME advanced_trees_unit_tests COMMAND advanced_trees_tests)

@@ -15,7 +15,8 @@ export interface AlgorithmDefinition {
     | "stacks"
     | "queues"
     | "trees"
-    | "heaps";
+    | "heaps"
+    | "advanced_trees";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -1042,6 +1043,175 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return;", explanation: "Inspection finished without mutating heap." },
     ],
   },
+  // ==========================================
+  // ADVANCED TREES (AVL, B-Tree, B+ Tree, Splay, Trie)
+  // ==========================================
+  "adv_avl_insert": {
+    id: "adv_avl_insert",
+    topic: "advanced_trees",
+    operationName: "AVL_INSERT",
+    title: "AVL: Insert & Rebalance (LL / RR / LR / RL)",
+    lines: [
+      { id: "compare", text: "if (key < n->key) insert(n->left); else insert(n->right);", explanation: "Descend BST path comparing incoming key against each node." },
+      { id: "alloc", text: "node = createAVL(key); height = 1;", explanation: "Allocate leaf node with initial height 1 (balance factor = 0)." },
+      { id: "update_bf", text: "bf = height(left) - height(right);", explanation: "Recompute height & balance factor unwinding back toward root." },
+      { id: "rotate", text: "if (|bf| > 1) apply LL / RR / LR / RL rotation;", explanation: "Execute single (LL/RR) or double (LR/RL) rotation to restore |BF| <= 1." },
+      { id: "done", text: "return root;", explanation: "All ancestors now satisfy AVL height balance." },
+    ],
+  },
+  "adv_avl_delete": {
+    id: "adv_avl_delete",
+    topic: "advanced_trees",
+    operationName: "AVL_DELETE",
+    title: "AVL: Delete & Rebalance",
+    lines: [
+      { id: "compare", text: "locate target node via BST comparisons;", explanation: "Compare target key along BST path." },
+      { id: "release", text: "remove leaf/1-child or swap inorder successor;", explanation: "Delete node safely using BST replacement rule." },
+      { id: "update_bf", text: "bf = height(left) - height(right);", explanation: "Recalculate heights and balance factors moving upward." },
+      { id: "rotate", text: "if (|bf| > 1) rebalance(node);", explanation: "Perform LL/RR/LR/RL rotation if deletion unbalances ancestor." },
+      { id: "done", text: "return root;", explanation: "Deletion & rebalancing complete." },
+    ],
+  },
+  "adv_avl_search": {
+    id: "adv_avl_search",
+    topic: "advanced_trees",
+    operationName: "AVL_SEARCH",
+    title: "AVL: Balanced O(log n) Search",
+    lines: [
+      { id: "compare", text: "if (target == curr->key) return FOUND;", explanation: "Compare target against current node key." },
+      { id: "visit", text: "curr = (target < curr->key) ? left : right;", explanation: "Height guarantee ensures <= 1.44 log2(n) comparisons." },
+      { id: "done", text: "return result;", explanation: "Search finished." },
+    ],
+  },
+  "adv_btree_insert": {
+    id: "adv_btree_insert",
+    topic: "advanced_trees",
+    operationName: "BTREE_INSERT",
+    title: "B-TREE: Insert & Split Overflowing Node",
+    lines: [
+      { id: "visit", text: "descend sorted child range to target leaf;", explanation: "Select child pointer whose key interval brackets incoming key." },
+      { id: "alloc", text: "insertSorted(leaf->keys, key);", explanation: "Place key in ascending order inside the multi-key leaf." },
+      { id: "split", text: "if (node->n == order) promoteMedianAndSplit();", explanation: "Promote median key upward to parent and split keys left/right." },
+      { id: "done", text: "return root;", explanation: "All B-Tree height & multi-key invariants preserved." },
+    ],
+  },
+  "adv_btree_delete": {
+    id: "adv_btree_delete",
+    topic: "advanced_trees",
+    operationName: "BTREE_DELETE",
+    title: "B-TREE: Delete (Borrow / Merge)",
+    lines: [
+      { id: "release", text: "remove key from leaf (or replace internal w/ pred);", explanation: "Remove key from leaf or swap with inorder predecessor first." },
+      { id: "redistribute", text: "if (sibling->n > minKeys) borrowViaParent();", explanation: "Redistribute a key from richer adjacent sibling through parent separator." },
+      { id: "merge", text: "else merge(left, parentSep, right);", explanation: "Combine underfull child, parent separator, and sibling into one node." },
+      { id: "done", text: "return root;", explanation: "Minimum key count preserved across tree." },
+    ],
+  },
+  "adv_btree_search": {
+    id: "adv_btree_search",
+    topic: "advanced_trees",
+    operationName: "BTREE_SEARCH",
+    title: "B-TREE: Multi-Key Search",
+    lines: [
+      { id: "compare", text: "scan sorted keys[] inside node;", explanation: "Compare target against sorted keys inside current disk block/node." },
+      { id: "visit", text: "descend child[i] if not found in node;", explanation: "Follow child pointer bracketing target key." },
+      { id: "done", text: "return found;", explanation: "Multi-way search completed." },
+    ],
+  },
+  "adv_bplus_insert": {
+    id: "adv_bplus_insert",
+    topic: "advanced_trees",
+    operationName: "BPLUS_INSERT",
+    title: "B+ TREE: Insert & Linked-Leaf Split",
+    lines: [
+      { id: "visit", text: "route via internal separators (key >= sep -> right);", explanation: "Traverse internal routing nodes down to leaf layer." },
+      { id: "alloc", text: "insertSorted(leaf->keys, key);", explanation: "Store actual key inside linked leaf node." },
+      { id: "split", text: "if (leaf->n == order) copyUp(newLeaf[0]); link next;", explanation: "Split leaf, chain left->next = right->next link, and copy separator up." },
+      { id: "done", text: "return root;", explanation: "All leaves remain linked in ascending order." },
+    ],
+  },
+  "adv_bplus_scan": {
+    id: "adv_bplus_scan",
+    topic: "advanced_trees",
+    operationName: "BPLUS_SCAN",
+    title: "B+ TREE: Range Scan via Leaf Links",
+    lines: [
+      { id: "visit", text: "locate first leaf >= startKey;", explanation: "Drop down to starting leaf holding lower-bound key." },
+      { id: "leaf_step", text: "while (leaf != NULL) { emit keys; leaf = leaf->next; }", explanation: "Walk linked leaf->next pointers sequentially without re-descending root." },
+      { id: "done", text: "return scanResults;", explanation: "Range scan complete in O(log n + k) steps." },
+    ],
+  },
+  "adv_bplus_delete": {
+    id: "adv_bplus_delete",
+    topic: "advanced_trees",
+    operationName: "BPLUS_DELETE",
+    title: "B+ TREE: Delete & Maintain Leaf Links",
+    lines: [
+      { id: "release", text: "delete key from target leaf;", explanation: "Remove target key directly from leaf block." },
+      { id: "redistribute", text: "if (underflow && sibling rich) borrowLeafKey();", explanation: "Borrow adjacent leaf key & update parent routing separator." },
+      { id: "merge", text: "else mergeLeaves(); left->next = right->next;", explanation: "Merge underfull leaves while keeping next pointer chain unbroken." },
+      { id: "done", text: "return root;", explanation: "B+ leaf chain invariant intact." },
+    ],
+  },
+  "adv_splay_ops": {
+    id: "adv_splay_ops",
+    topic: "advanced_trees",
+    operationName: "SPLAY_OPS",
+    title: "SPLAY TREE: Access & Zig / Zig-Zig / Zig-Zag",
+    lines: [
+      { id: "compare", text: "descend BST to target (or last visited node);", explanation: "Walk BST path tracking deepest visited node." },
+      { id: "zig", text: "if (parent == root) rotateZig(parent);", explanation: "Single rotation when target is a direct child of root." },
+      { id: "zig_zig", text: "if (sameSide) rotate(grandparent); rotate(parent);", explanation: "Double top-down Zig-Zig rotation when node & parent align left-left or right-right." },
+      { id: "zig_zag", text: "if (oppositeSides) rotate(parent); rotate(grandparent);", explanation: "Double Zig-Zag rotation when node & parent bend left-right or right-left." },
+      { id: "done", text: "return newRoot; // Accessed node now at root", explanation: "Splaying moved accessed key to root." },
+    ],
+  },
+  "adv_splay_delete": {
+    id: "adv_splay_delete",
+    topic: "advanced_trees",
+    operationName: "SPLAY_DELETE",
+    title: "SPLAY TREE: Splay & Split-Join Delete",
+    lines: [
+      { id: "compare", text: "splay target to root;", explanation: "Bring target (or closest node) up to root via Zig/Zig-Zig/Zig-Zag." },
+      { id: "release", text: "L = root->left; R = root->right; free(root);", explanation: "Split into left and right subtrees and release target node." },
+      { id: "zig", text: "splay max(L) to root of L; L->right = R;", explanation: "Lift maximum key of left subtree and attach right subtree." },
+      { id: "done", text: "return L;", explanation: "Splay deletion finished." },
+    ],
+  },
+  "adv_trie_insert": {
+    id: "adv_trie_insert",
+    topic: "advanced_trees",
+    operationName: "TRIE_INSERT",
+    title: "TRIE: Insert Word Character-by-Character",
+    lines: [
+      { id: "visit", text: "if (curr->child[ch]) reuse existing branch;", explanation: "Share common prefix nodes already allocated in Trie." },
+      { id: "alloc", text: "else curr->child[ch] = createNode(ch);", explanation: "Allocate missing child node for next character." },
+      { id: "mark", text: "curr->is_end = true;", explanation: "Mark terminal character node so exact search succeeds." },
+      { id: "done", text: "return;", explanation: "Word inserted in O(length) time." },
+    ],
+  },
+  "adv_trie_search": {
+    id: "adv_trie_search",
+    topic: "advanced_trees",
+    operationName: "TRIE_SEARCH",
+    title: "TRIE: Exact Word vs Prefix Check",
+    lines: [
+      { id: "visit", text: "for (ch in word) follow curr->child[ch];", explanation: "Step down character edges from root." },
+      { id: "mark", text: "return curr != NULL && (isPrefix || curr->is_end);", explanation: "Exact search requires is_end == true; prefix search accepts any existing path." },
+      { id: "done", text: "return result;", explanation: "Lookup finished in O(length) time." },
+    ],
+  },
+  "adv_trie_delete": {
+    id: "adv_trie_delete",
+    topic: "advanced_trees",
+    operationName: "TRIE_DELETE",
+    title: "TRIE: Unmark Terminal & Prune Unused Suffix",
+    lines: [
+      { id: "unmark", text: "curr->is_end = false;", explanation: "Clear terminal word marker at end of deleted word." },
+      { id: "prune", text: "if (!curr->is_end && noChildren(curr)) free(curr);", explanation: "Unwind bottom-up freeing unshared nodes without touching sibling prefixes." },
+      { id: "done", text: "return;", explanation: "Word deleted cleanly while preserving shared prefixes." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -1053,7 +1223,8 @@ export function getAlgorithmForOperation(
     | "stacks"
     | "queues"
     | "trees"
-    | "heaps",
+    | "heaps"
+    | "advanced_trees",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -1234,6 +1405,34 @@ export function getAlgorithmForOperation(
     if (pid.includes("build") || opStr === "4" || opStr === "build") return ALGORITHM_DEFINITIONS.heap_build;
     if (pid.includes("sort") || opStr === "5" || opStr === "heapsort") return ALGORITHM_DEFINITIONS.heap_heapsort;
     return ALGORITHM_DEFINITIONS.heap_insert;
+  }
+
+  if (topic === "advanced_trees") {
+    if (pid.includes("trie") || opStr.includes("trie")) {
+      if (pid.includes("delete") || opStr.endsWith("_3") || opStr === "trie_3") return ALGORITHM_DEFINITIONS.adv_trie_delete;
+      if (pid.includes("prefix") || opStr.endsWith("_4") || opStr === "trie_4") return ALGORITHM_DEFINITIONS.adv_trie_search;
+      if (pid.includes("search") || opStr.endsWith("_2") || opStr === "trie_2") return ALGORITHM_DEFINITIONS.adv_trie_search;
+      return ALGORITHM_DEFINITIONS.adv_trie_insert;
+    }
+    if (pid.includes("bplus") || opStr.includes("bplus")) {
+      if (pid.includes("scan") || opStr.endsWith("_5")) return ALGORITHM_DEFINITIONS.adv_bplus_scan;
+      if (pid.includes("delete") || opStr.endsWith("_3")) return ALGORITHM_DEFINITIONS.adv_bplus_delete;
+      if (pid.includes("search") || opStr.endsWith("_2")) return ALGORITHM_DEFINITIONS.adv_btree_search;
+      return ALGORITHM_DEFINITIONS.adv_bplus_insert;
+    }
+    if (pid.includes("btree") || opStr.includes("btree")) {
+      if (pid.includes("delete") || opStr.endsWith("_3")) return ALGORITHM_DEFINITIONS.adv_btree_delete;
+      if (pid.includes("search") || opStr.endsWith("_2")) return ALGORITHM_DEFINITIONS.adv_btree_search;
+      return ALGORITHM_DEFINITIONS.adv_btree_insert;
+    }
+    if (pid.includes("splay") || opStr.includes("splay")) {
+      if (pid.includes("delete") || opStr.endsWith("_3")) return ALGORITHM_DEFINITIONS.adv_splay_delete;
+      return ALGORITHM_DEFINITIONS.adv_splay_ops;
+    }
+    // AVL default
+    if (pid.includes("delete") || opStr.endsWith("_3") || opStr === "3") return ALGORITHM_DEFINITIONS.adv_avl_delete;
+    if (pid.includes("search") || opStr.endsWith("_2") || opStr === "2") return ALGORITHM_DEFINITIONS.adv_avl_search;
+    return ALGORITHM_DEFINITIONS.adv_avl_insert;
   }
 
   // Circular Linked List
