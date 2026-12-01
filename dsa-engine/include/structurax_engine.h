@@ -56,6 +56,15 @@ STRUCTURAX_API char *structurax_poly_execute(
     int operation_type
 );
 
+STRUCTURAX_API char *structurax_stack_execute(
+    const int *initial_values,
+    int initial_count,
+    int impl_type,
+    int capacity,
+    int operation_type,
+    int value
+);
+
 #ifdef __cplusplus
 }
 #endif

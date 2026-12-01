@@ -87,12 +87,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Stacks",
     path: "/learn/stacks",
     icon: Layers,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "stack-operations",
         title: "Array & Linked Stacks",
         path: "/learn/stacks",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },

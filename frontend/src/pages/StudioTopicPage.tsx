@@ -34,6 +34,7 @@ import { SinglyLinkedListStudio } from "../components/topics/singly-linked-list/
 import { DoublyLinkedListStudio } from "../components/topics/doubly-linked-list/DoublyLinkedListStudio";
 import { CircularLinkedListStudio } from "../components/topics/circular-linked-list/CircularLinkedListStudio";
 import { PolynomialApplicationsStudio } from "../components/topics/polynomial-applications/PolynomialApplicationsStudio";
+import { StacksStudio } from "../components/topics/stacks/StacksStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -135,6 +136,21 @@ export default function StudioTopicPage() {
   ) {
     return (
       <PolynomialApplicationsStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "stacks" ||
+    topicInfo.id === "stack-operations" ||
+    topicInfo.id === "stack"
+  ) {
+    return (
+      <StacksStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

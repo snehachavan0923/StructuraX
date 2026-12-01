@@ -273,3 +273,97 @@ def test_predict_and_debug_checks():
     assert res_poly_quiz.status_code == 200
     assert res_poly_quiz.json()["score"] == 6
     assert res_poly_quiz.json()["passed"] is True
+
+
+def test_execution_stacks():
+    # Array push within capacity
+    arr_push = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "stacks",
+            "impl_mode": "array",
+            "capacity": 3,
+            "operation": 1,  # PUSH
+            "current_list": [10, 20],
+            "value": 30,
+        },
+    )
+    assert arr_push.status_code == 200
+    data = arr_push.json()
+    assert data["operation"] == "PUSH"
+    assert data["final_state"]["impl"] == "array"
+    assert data["final_state"]["nodes"] == [10, 20, 30]
+    assert data["final_state"]["top_index"] == 2
+    assert data["final_state"]["is_full"] is True
+
+    # Array push overflow
+    arr_overflow = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "stacks",
+            "impl_mode": "array",
+            "capacity": 3,
+            "operation": 1,
+            "current_list": [10, 20, 30],
+            "value": 40,
+        },
+    )
+    assert arr_overflow.status_code == 200
+    assert arr_overflow.json()["validation"]["valid"] is False
+
+    # Linked-list pop
+    ll_pop = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "stacks",
+            "impl_mode": "linked_list",
+            "operation": 2,  # POP
+            "current_list": [10, 20, 30],
+        },
+    )
+    assert ll_pop.status_code == 200
+    ll_data = ll_pop.json()
+    assert ll_data["final_state"]["impl"] == "linked_list"
+    assert ll_data["final_state"]["nodes"] == [10, 20]
+    assert ll_data["final_state"]["result_value"] == 30
+    assert any(e["event_type"] == "RELEASE_NODE" for e in ll_data["events"])
+
+    # Stack predict / debug / quiz
+    res_stack_pred = client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "stacks",
+            "scenario_id": "pred_stack_push_top",
+            "selected_option_id": "opt_top_becomes_2",
+        },
+    )
+    assert res_stack_pred.status_code == 200
+    assert res_stack_pred.json()["is_correct"] is True
+
+    res_stack_dbg = client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "stacks",
+            "challenge_id": "debug_stack_wrong_init",
+            "action": "init_top_minus_one",
+        },
+    )
+    assert res_stack_dbg.status_code == 200
+    assert res_stack_dbg.json()["resolved"] is True
+
+    res_stack_quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "stacks",
+            "answers": {
+                "q1": "q1_opt_a",
+                "q2": "q2_opt_c",
+                "q3": "q3_opt_b",
+                "q4": "q4_opt_b",
+                "q5": "q5_opt_a",
+                "q6": "q6_opt_c",
+            },
+        },
+    )
+    assert res_stack_quiz.status_code == 200
+    assert res_stack_quiz.json()["score"] == 6

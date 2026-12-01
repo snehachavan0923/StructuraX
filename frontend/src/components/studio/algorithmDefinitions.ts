@@ -11,7 +11,8 @@ export interface AlgorithmDefinition {
     | "singly_linked_list"
     | "doubly_linked_list"
     | "circular_linked_list"
-    | "polynomial_applications";
+    | "polynomial_applications"
+    | "stacks";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -507,6 +508,205 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return result;", explanation: "Polynomial multiplication complete in O(m * n + D)." },
     ],
   },
+
+  // ==========================================
+  // STACK ALGORITHMS (ARRAY & LINKED LIST + APPS)
+  // ==========================================
+  "stack_array_create": {
+    id: "stack_array_create",
+    topic: "stacks",
+    operationName: "CREATE",
+    title: "STACK (Array): Initialize",
+    lines: [
+      { id: "init", text: "int stack[MAX];", explanation: "Allocate fixed-capacity contiguous array buffer." },
+      { id: "update_top", text: "int top = -1;", explanation: "Set top = -1 to represent an empty stack." },
+      { id: "done", text: "return;", explanation: "Array stack initialized in O(1)." },
+    ],
+  },
+  "stack_array_push": {
+    id: "stack_array_push",
+    topic: "stacks",
+    operationName: "PUSH",
+    title: "STACK (Array): Push Element",
+    lines: [
+      { id: "check_full", text: "if (top == MAX - 1)", explanation: "Check whether top has already reached the final slot index." },
+      { id: "overflow", text: "    return STACK_OVERFLOW;", indent: 1, explanation: "Buffer is full; reject push cleanly with Stack Overflow error." },
+      { id: "else_branch", text: "else {", explanation: "Space is available inside the fixed array." },
+      { id: "top_inc", text: "    top++;", indent: 1, explanation: "Advance TOP index upward to the next free array slot." },
+      { id: "store_item", text: "    stack[top] = item;", indent: 1, explanation: "Store the new item at stack[top]." },
+      { id: "done", text: "}", explanation: "Push complete in O(1) time." },
+    ],
+  },
+  "stack_array_pop": {
+    id: "stack_array_pop",
+    topic: "stacks",
+    operationName: "POP",
+    title: "STACK (Array): Pop Element",
+    lines: [
+      { id: "check_empty", text: "if (top == -1)", explanation: "Check whether stack is empty before reading." },
+      { id: "underflow", text: "    return STACK_UNDERFLOW;", indent: 1, explanation: "No elements present; report Stack Underflow." },
+      { id: "read_top", text: "item = stack[top];", explanation: "Read current top element before removing." },
+      { id: "top_dec", text: "top--;", explanation: "Move TOP index downward by 1, shrinking active stack." },
+      { id: "done", text: "return item;", explanation: "Return popped LIFO element in O(1)." },
+    ],
+  },
+  "stack_array_peek": {
+    id: "stack_array_peek",
+    topic: "stacks",
+    operationName: "PEEK",
+    title: "STACK (Array): Peek Top",
+    lines: [
+      { id: "check_empty", text: "if (top == -1) return UNDERFLOW;", explanation: "Verify at least one item is on the stack." },
+      { id: "peek_val", text: "return stack[top];", explanation: "Inspect top element without modifying top index." },
+    ],
+  },
+  "stack_array_status": {
+    id: "stack_array_status",
+    topic: "stacks",
+    operationName: "STATUS",
+    title: "STACK (Array): isEmpty / isFull / Display",
+    lines: [
+      { id: "init", text: "// Check boundary state or traverse top -> 0", explanation: "Examine array top index against -1 and capacity - 1." },
+      { id: "check_status", text: "isEmpty = (top == -1); isFull = (top == MAX - 1);", explanation: "Compare top index against empty (-1) and full (MAX - 1) limits." },
+      { id: "visit_slot", text: "for (i = top; i >= 0; i--) visit(stack[i]);", explanation: "Scan downward from top to index 0 to display LIFO order." },
+      { id: "done", text: "return;", explanation: "Inspection complete." },
+    ],
+  },
+  "stack_linked_create": {
+    id: "stack_linked_create",
+    topic: "stacks",
+    operationName: "CREATE",
+    title: "STACK (Linked List): Initialize",
+    lines: [
+      { id: "init", text: "node_t *top = NULL;", explanation: "Initialize top pointer to NULL representing an empty linked stack." },
+      { id: "done", text: "return top;", explanation: "Linked stack ready to grow dynamically." },
+    ],
+  },
+  "stack_linked_push": {
+    id: "stack_linked_push",
+    topic: "stacks",
+    operationName: "PUSH",
+    title: "STACK (Linked List): Push Node",
+    lines: [
+      { id: "alloc", text: "newNode = (node_t *)malloc(sizeof(node_t));", explanation: "Allocate heap memory for a new stack node." },
+      { id: "set_data", text: "newNode->data = item;", explanation: "Store payload value in newly allocated node." },
+      { id: "set_next", text: "newNode->next = top;", explanation: "Point new node downward to the current top node." },
+      { id: "update_top", text: "top = newNode;", explanation: "Update top pointer to reference the new node." },
+      { id: "done", text: "return top;", explanation: "Dynamic O(1) push complete (no fixed capacity limit)." },
+    ],
+  },
+  "stack_linked_pop": {
+    id: "stack_linked_pop",
+    topic: "stacks",
+    operationName: "POP",
+    title: "STACK (Linked List): Pop Node",
+    lines: [
+      { id: "check_empty", text: "if (top == NULL)", explanation: "Check whether linked stack top pointer is NULL." },
+      { id: "underflow", text: "    return STACK_UNDERFLOW;", indent: 1, explanation: "Stack is empty; trigger Stack Underflow error." },
+      { id: "temp", text: "temp = top; val = temp->data;", explanation: "Save pointer to top node so we can free() it safely." },
+      { id: "update_top", text: "top = top->next;", explanation: "Advance top pointer down to the second node." },
+      { id: "free", text: "free(temp);", explanation: "Deallocate heap memory of popped node." },
+      { id: "done", text: "return val;", explanation: "Popped LIFO value in O(1)." },
+    ],
+  },
+  "stack_linked_peek": {
+    id: "stack_linked_peek",
+    topic: "stacks",
+    operationName: "PEEK",
+    title: "STACK (Linked List): Peek Top",
+    lines: [
+      { id: "check_empty", text: "if (top == NULL) return UNDERFLOW;", explanation: "Guard against dereferencing NULL top pointer." },
+      { id: "peek_val", text: "return top->data;", explanation: "Read top node's value without unlinking or freeing it." },
+    ],
+  },
+  "stack_linked_status": {
+    id: "stack_linked_status",
+    topic: "stacks",
+    operationName: "STATUS",
+    title: "STACK (Linked List): Status & Display",
+    lines: [
+      { id: "init", text: "curr = top;", explanation: "Start status check or top-to-bottom traversal at top pointer." },
+      { id: "check_status", text: "isEmpty = (top == NULL); isFull = false;", explanation: "Linked stack is empty when top == NULL and grows via malloc()." },
+      { id: "visit_slot", text: "while (curr != NULL) { visit(curr->data); curr = curr->next; }", explanation: "Traverse downward from top through next pointers to NULL." },
+      { id: "done", text: "return;", explanation: "Inspection complete." },
+    ],
+  },
+  "stack_app_infix_postfix": {
+    id: "stack_app_infix_postfix",
+    topic: "stacks",
+    operationName: "INFIX_POSTFIX",
+    title: "APP: Infix to Postfix (Shunting-Yard)",
+    lines: [
+      { id: "init", text: "opStack = []; postfix = \"\";", explanation: "Initialize empty operator stack and output string." },
+      { id: "operand", text: "if (isOperand(ch)) append(postfix, ch);", explanation: "Operands preserve relative order and go directly to output." },
+      { id: "lparen", text: "else if (ch == '(') push(opStack, ch);", explanation: "Push '(' to fence off a sub-expression scope." },
+      { id: "rparen", text: "else if (ch == ')') popUntil('(');", explanation: "Pop operators to output until matching '(' is removed." },
+      { id: "operator", text: "else { while (prec(top) >= prec(ch)) popToOut(); push(ch); }", explanation: "Pop higher/equal precedence operators, then push incoming operator." },
+      { id: "flush", text: "while (!empty(opStack)) popToOut();", explanation: "Flush all remaining operators onto postfix output." },
+    ],
+  },
+  "stack_app_infix_prefix": {
+    id: "stack_app_infix_prefix",
+    topic: "stacks",
+    operationName: "INFIX_PREFIX",
+    title: "APP: Infix to Prefix Conversion",
+    lines: [
+      { id: "init", text: "rev = reverseAndSwapParens(infix);", explanation: "Reverse expression and swap '(' <-> ')' so prefix reduces to postfix." },
+      { id: "operand", text: "if (isOperand(ch)) append(tempOut, ch);", explanation: "Send operands directly to intermediate output." },
+      { id: "operator", text: "else processOperatorStack(opStack, ch);", explanation: "Handle parentheses and operator precedence on opStack." },
+      { id: "flush", text: "while (!empty(opStack)) popToOut();", explanation: "Flush remaining operators to tempOut." },
+      { id: "reverse_out", text: "prefix = reverse(tempOut);", explanation: "Reverse intermediate output to obtain final Prefix expression." },
+    ],
+  },
+  "stack_app_eval_postfix": {
+    id: "stack_app_eval_postfix",
+    topic: "stacks",
+    operationName: "EVAL_POSTFIX",
+    title: "APP: Postfix Expression Evaluation",
+    lines: [
+      { id: "init", text: "valStack = [];", explanation: "Initialize operand value stack." },
+      { id: "push_num", text: "if (isNumber(tok)) push(valStack, number(tok));", explanation: "Push numeric operand onto operand stack." },
+      { id: "eval_op", text: "else { right = pop(); left = pop(); push(left op right); }", explanation: "Pop right then left operand, compute result, and push it back." },
+      { id: "done", text: "return pop(valStack);", explanation: "Final value remaining on stack is the expression result." },
+    ],
+  },
+  "stack_app_eval_prefix": {
+    id: "stack_app_eval_prefix",
+    topic: "stacks",
+    operationName: "EVAL_PREFIX",
+    title: "APP: Prefix Expression Evaluation",
+    lines: [
+      { id: "init", text: "valStack = []; scanRightToLeft(tokens);", explanation: "Scan prefix tokens from right to left." },
+      { id: "push_num", text: "if (isNumber(tok)) push(valStack, number(tok));", explanation: "Push operand onto stack." },
+      { id: "eval_op", text: "else { left = pop(); right = pop(); push(left op right); }", explanation: "Notice right-to-left scan: first popped is LEFT operand!" },
+      { id: "done", text: "return pop(valStack);", explanation: "Final item on operand stack is the evaluated answer." },
+    ],
+  },
+  "stack_app_parentheses": {
+    id: "stack_app_parentheses",
+    topic: "stacks",
+    operationName: "PARENTHESES",
+    title: "APP: Parenthesis & Bracket Balancing",
+    lines: [
+      { id: "init", text: "symStack = [];", explanation: "Initialize empty symbol stack." },
+      { id: "open", text: "if (ch in '({[') push(symStack, ch);", explanation: "Push opening bracket awaiting a matching closer." },
+      { id: "close", text: "else if (ch in ')}]') { if (empty || !match(pop(), ch)) return FALSE; }", explanation: "Pop last opener and verify types match (e.g. '(' matches ')')." },
+      { id: "done", text: "return isEmpty(symStack);", explanation: "Balanced if and only if stack ends completely empty." },
+    ],
+  },
+  "stack_app_hanoi": {
+    id: "stack_app_hanoi",
+    topic: "stacks",
+    operationName: "TOWER_OF_HANOI",
+    title: "APP: Tower of Hanoi (Call Stack)",
+    lines: [
+      { id: "init", text: "pushFrame(callStack, Hanoi(n, src, aux, dst));", explanation: "Push initial recursive problem onto the execution call stack." },
+      { id: "sub_left", text: "if (n > 1) solve(n - 1, src, dst, aux);", explanation: "Recursively move top n - 1 smaller disks out of the way to auxiliary rod." },
+      { id: "move_disk", text: "moveDisk(src -> dst); // Largest exposed disk", explanation: "Pop/push single disk directly from source rod stack to target rod stack." },
+      { id: "sub_right", text: "if (n > 1) solve(n - 1, aux, src, dst);", explanation: "Move the n - 1 disks from auxiliary rod onto destination rod." },
+      { id: "done", text: "return; // Frame popped (2^N - 1 moves total)", explanation: "All recursive call frames unwound cleanly." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -514,7 +714,8 @@ export function getAlgorithmForOperation(
     | "singly_linked_list"
     | "doubly_linked_list"
     | "circular_linked_list"
-    | "polynomial_applications",
+    | "polynomial_applications"
+    | "stacks",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -574,6 +775,37 @@ export function getAlgorithmForOperation(
       return ALGORITHM_DEFINITIONS.poly_multiply;
     }
     return ALGORITHM_DEFINITIONS.poly_add;
+  }
+
+  if (topic === "stacks") {
+    if (pid.includes("infix-postfix") || opStr === "infix_postfix") return ALGORITHM_DEFINITIONS.stack_app_infix_postfix;
+    if (pid.includes("infix-prefix") || opStr === "infix_prefix") return ALGORITHM_DEFINITIONS.stack_app_infix_prefix;
+    if (pid.includes("eval-postfix") || opStr === "eval_postfix") return ALGORITHM_DEFINITIONS.stack_app_eval_postfix;
+    if (pid.includes("eval-prefix") || opStr === "eval_prefix") return ALGORITHM_DEFINITIONS.stack_app_eval_prefix;
+    if (pid.includes("parentheses") || opStr === "parentheses") return ALGORITHM_DEFINITIONS.stack_app_parentheses;
+    if (pid.includes("hanoi") || opStr === "tower_of_hanoi") return ALGORITHM_DEFINITIONS.stack_app_hanoi;
+
+    const isLinked = pid.includes("linked") || opStr.includes("linked");
+    if (pid.includes("create") || opStr === "0" || opStr === "create") {
+      return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_create : ALGORITHM_DEFINITIONS.stack_array_create;
+    }
+    if (pid.includes("pop") || opStr === "2" || opStr === "pop") {
+      return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_pop : ALGORITHM_DEFINITIONS.stack_array_pop;
+    }
+    if (pid.includes("peek") || opStr === "3" || opStr === "peek") {
+      return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_peek : ALGORITHM_DEFINITIONS.stack_array_peek;
+    }
+    if (
+      pid.includes("empty") ||
+      pid.includes("full") ||
+      pid.includes("display") ||
+      opStr === "4" ||
+      opStr === "5" ||
+      opStr === "6"
+    ) {
+      return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_status : ALGORITHM_DEFINITIONS.stack_array_status;
+    }
+    return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_push : ALGORITHM_DEFINITIONS.stack_array_push;
   }
 
   // Circular Linked List

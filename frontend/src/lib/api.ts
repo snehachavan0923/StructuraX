@@ -50,6 +50,12 @@ export interface ExecutionTrace {
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
+    capacity?: number;
+    top_index?: number;
+    impl?: "array" | "linked_list";
+    is_empty?: boolean;
+    is_full?: boolean;
+    result_value?: number;
   };
   final_state: {
     size: number;
@@ -59,6 +65,12 @@ export interface ExecutionTrace {
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
+    capacity?: number;
+    top_index?: number;
+    impl?: "array" | "linked_list";
+    is_empty?: boolean;
+    is_full?: boolean;
+    result_value?: number;
   };
   events: TraceEvent[];
   validation: {
@@ -139,6 +151,17 @@ export const PolyOperationType = {
 } as const;
 export type PolyOperationType = (typeof PolyOperationType)[keyof typeof PolyOperationType];
 
+export const StackOperationType = {
+  CREATE: 0,
+  PUSH: 1,
+  POP: 2,
+  PEEK: 3,
+  IS_EMPTY: 4,
+  IS_FULL: 5,
+  DISPLAY: 6,
+} as const;
+export type StackOperationType = (typeof StackOperationType)[keyof typeof StackOperationType];
+
 export interface ExecutionRunParams {
   topic?: string;
   operation: number;
@@ -146,6 +169,8 @@ export interface ExecutionRunParams {
   value?: number;
   position?: number;
   target_value?: number;
+  impl_mode?: "array" | "linked_list";
+  capacity?: number;
   coeffs1?: number[];
   exps1?: number[];
   coeffs2?: number[];
@@ -167,6 +192,8 @@ export async function runExecution(params: ExecutionRunParams): Promise<Executio
     value: params.value ?? 0,
     position: params.position ?? 0,
     target_value: params.target_value ?? 0,
+    impl_mode: params.impl_mode ?? "array",
+    capacity: params.capacity ?? 5,
     coeffs1,
     exps1,
     coeffs2,

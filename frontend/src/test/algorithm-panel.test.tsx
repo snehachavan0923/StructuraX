@@ -37,6 +37,12 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("polynomial_applications", "ADD").title).toContain("Add Two Polynomials");
     expect(getAlgorithmForOperation("polynomial_applications", "SUBTRACT").title).toContain("Subtract");
     expect(getAlgorithmForOperation("polynomial_applications", "MULTIPLY").title).toContain("Multiply");
+
+    // Stacks
+    expect(getAlgorithmForOperation("stacks", 1, "array").title).toContain("STACK (Array): Push");
+    expect(getAlgorithmForOperation("stacks", 1, "linked").title).toContain("STACK (Linked List): Push");
+    expect(getAlgorithmForOperation("stacks", "INFIX_POSTFIX").title).toContain("Infix to Postfix");
+    expect(getAlgorithmForOperation("stacks", "TOWER_OF_HANOI").title).toContain("Tower of Hanoi");
   });
 });
 

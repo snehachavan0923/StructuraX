@@ -14,6 +14,7 @@ add_library(structurax_engine SHARED
     src/linked_list/doubly_linked_list.c
     src/linked_list/circular_linked_list.c
     src/linked_list/polynomial_linked_list.c
+    src/stack/stack.c
 )
 
 target_include_directories(structurax_engine PUBLIC
@@ -52,3 +53,7 @@ add_test(NAME cll_unit_tests COMMAND cll_tests)
 add_executable(poly_tests tests/test_polynomial_linked_list.c)
 target_link_libraries(poly_tests PRIVATE structurax_engine)
 add_test(NAME poly_unit_tests COMMAND poly_tests)
+
+add_executable(stack_tests tests/test_stack.c)
+target_link_libraries(stack_tests PRIVATE structurax_engine)
+add_test(NAME stack_unit_tests COMMAND stack_tests)

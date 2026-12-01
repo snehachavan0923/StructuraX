@@ -40,6 +40,14 @@ ffi.cdef(
         int count2,
         int operation_type
     );
+    char *structurax_stack_execute(
+        const int *initial_values,
+        int initial_count,
+        int impl_type,
+        int capacity,
+        int operation_type,
+        int value
+    );
     """
 )
 

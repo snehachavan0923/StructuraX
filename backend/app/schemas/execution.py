@@ -61,6 +61,16 @@ class PolyOperationType(IntEnum):
     MULTIPLY = 4
 
 
+class StackOperationType(IntEnum):
+    CREATE = 0
+    PUSH = 1
+    POP = 2
+    PEEK = 3
+    IS_EMPTY = 4
+    IS_FULL = 5
+    DISPLAY = 6
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1
@@ -68,6 +78,8 @@ class ExecutionRunRequest(BaseModel):
     value: int = 0
     position: int = 0
     target_value: int = 0
+    impl_mode: str = "array"
+    capacity: int = 5
     coeffs1: list[int] = Field(default_factory=list)
     exps1: list[int] = Field(default_factory=list)
     coeffs2: list[int] = Field(default_factory=list)

@@ -63,6 +63,15 @@ def run_execution(
                 exps2=request.exps2,
                 operation_type=request.operation,
             )
+        if topic in ("stacks", "stack", "stack_operations"):
+            impl_type = 1 if request.impl_mode.lower() in ("linked", "linked_list") else 0
+            return service.run_stack_operation(
+                initial_values=request.current_list,
+                impl_type=impl_type,
+                capacity=request.capacity,
+                operation_type=request.operation,
+                value=request.value,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -235,6 +244,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "adds their exponents (2 + 3 = 5) to form 6x^5."
             ),
             "expected_event": "VISIT_NODE",
+        },
+        "pred_stack_push_top": {
+            "correct_option": "opt_top_becomes_2",
+            "explanation": (
+                "With 2 items at indices 0 and 1 (top == 1), pushing 30 increments "
+                "top first to 2 and stores 30 at stack[2]."
+            ),
+            "expected_event": "UPDATE_TOP",
+        },
+        "pred_stack_pop_lifo": {
+            "correct_option": "opt_pop_30",
+            "explanation": (
+                "Stacks follow LIFO (Last-In, First-Out): the most recently pushed "
+                "top element (30) is always popped first, moving top from 2 down to 1."
+            ),
+            "expected_event": "UPDATE_TOP",
+        },
+        "pred_stack_overflow": {
+            "correct_option": "opt_overflow_blocked",
+            "explanation": (
+                "Because top == capacity - 1 (2 == 3 - 1), the array stack is full "
+                "and pushing another item triggers Stack Overflow."
+            ),
+            "expected_event": "OPERATION_ERROR",
+        },
+        "pred_stack_postfix_eval": {
+            "correct_option": "opt_eval_6",
+            "explanation": (
+                "Scanning '*' pops 3 (right operand) and 2 (left operand) from the "
+                "operand stack, evaluates 2 * 3 = 6, and pushes 6 back."
+            ),
+            "expected_event": "OPERATION_COMPLETE",
+        },
+        "pred_stack_infix_postfix": {
+            "correct_option": "opt_mul_higher_prec",
+            "explanation": (
+                "Because '*' has higher precedence than '+', '*' is pushed onto the "
+                "operator stack above '+' instead of popping '+'."
+            ),
+            "expected_event": "OPERATION_COMPLETE",
         },
     }
 
@@ -529,6 +578,84 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[5, 4, 2],
         )
 
+    if request.challenge_id == "debug_stack_wrong_init":
+        if request.action == "init_top_minus_one":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Fixed! Initializing top = -1 places the first pushed item at index 0.",
+                fixed_state=[10],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Initializing top = 0 skips index 0 and misreports empty stacks.",
+            fixed_state=[10],
+        )
+
+    if request.challenge_id == "debug_stack_push_order":
+        if request.action == "increment_before_store":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Repaired! Increment top++ before writing stack[top] = item.",
+                fixed_state=[10, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Writing before incrementing overwrites the existing top element.",
+            fixed_state=[10, 20],
+        )
+
+    if request.challenge_id == "debug_stack_missing_overflow":
+        if request.action == "add_overflow_guard":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Overflow guard active! Push safely blocks when top == capacity - 1.",
+                fixed_state=[10, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Missing boundary check still allows out-of-bounds array writes.",
+            fixed_state=[10, 20, 30],
+        )
+
+    if request.challenge_id == "debug_stack_missing_underflow":
+        if request.action == "add_underflow_guard":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Underflow guard added! Pop safely stops when top == -1 / top == NULL.",
+                fixed_state=[],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Popping an empty stack still decrements top to invalid negative indices.",
+            fixed_state=[],
+        )
+
+    if request.challenge_id == "debug_stack_linked_top_update":
+        if request.action == "link_before_move_top":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Linked stack repaired! new_node->next = top precedes top = new_node.",
+                fixed_state=[10, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Overwriting top first detached the rest of the stack.",
+            fixed_state=[10, 20, 30],
+        )
+
+    if request.challenge_id == "debug_stack_precedence_bug":
+        if request.action == "pop_ge_precedence":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Fixed! Popping operators with >= precedence preserves standard order.",
+                fixed_state=[1, 2, 3],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Operator stack failed to pop higher/equal precedence operators first.",
+            fixed_state=[1, 2, 3],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -612,6 +739,32 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
                 "Multiplying ax^m by bx^n gives (a * b)x^(m + n) — coefficients "
                 "multiply and exponents add."
             ),
+        }
+    elif topic in ("stacks", "stack", "stack_operations"):
+        correct_answers = {
+            "q1": "q1_opt_a",  # LIFO principle
+            "q2": "q2_opt_c",  # top = -1 for empty array stack
+            "q3": "q3_opt_b",  # O(1) push and pop
+            "q4": "q4_opt_b",  # Overflow when top == capacity - 1
+            "q5": "q5_opt_a",  # Postfix evaluation uses operand stack
+            "q6": "q6_opt_c",  # Tower of Hanoi moves = 2^n - 1
+        }
+        explanations = {
+            "q1": "A stack obeys LIFO (Last-In, First-Out): insertions and removals occur at TOP.",
+            "q2": (
+                "An empty array stack starts with top = -1 so the first push increments "
+                "top to 0."
+            ),
+            "q3": "Both array and linked-list stacks execute push, pop, and peek in O(1) time.",
+            "q4": (
+                "When top reaches capacity - 1, no slots remain, so pushing triggers "
+                "Stack Overflow."
+            ),
+            "q5": (
+                "Postfix evaluation pushes operands onto a stack and pops two operands "
+                "whenever an operator arrives."
+            ),
+            "q6": "Solving Tower of Hanoi for N disks takes 2^N - 1 recursive disk moves.",
         }
     else:
         correct_answers = {
