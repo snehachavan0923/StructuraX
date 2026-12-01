@@ -71,6 +71,7 @@ export interface ExecutionTrace {
     tree_nodes?: TreeNodeSnapshot[];
     found?: boolean;
     delete_case?: "leaf" | "one_child" | "two_children";
+    sorted_from?: number;
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -84,7 +85,9 @@ export interface ExecutionTrace {
       | "linked_list"
       | "circular"
       | "deque"
-      | "priority";
+      | "priority"
+      | "max_heap"
+      | "min_heap";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -107,6 +110,7 @@ export interface ExecutionTrace {
     tree_nodes?: TreeNodeSnapshot[];
     found?: boolean;
     delete_case?: "leaf" | "one_child" | "two_children";
+    sorted_from?: number;
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -120,7 +124,9 @@ export interface ExecutionTrace {
       | "linked_list"
       | "circular"
       | "deque"
-      | "priority";
+      | "priority"
+      | "max_heap"
+      | "min_heap";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -241,6 +247,17 @@ export const TreeOperationType = {
 } as const;
 export type TreeOperationType = (typeof TreeOperationType)[keyof typeof TreeOperationType];
 
+export const HeapOperationType = {
+  CREATE: 0,
+  INSERT: 1,
+  EXTRACT: 2,
+  PEEK: 3,
+  BUILD: 4,
+  HEAPSORT: 5,
+  DISPLAY: 6,
+} as const;
+export type HeapOperationType = (typeof HeapOperationType)[keyof typeof HeapOperationType];
+
 export interface ExecutionRunParams {
   topic?: string;
   operation: number;
@@ -255,7 +272,11 @@ export interface ExecutionRunParams {
     | "linked_list"
     | "circular"
     | "deque"
-    | "priority";
+    | "priority"
+    | "max"
+    | "min"
+    | "max_heap"
+    | "min_heap";
   capacity?: number;
   front_index?: number;
   rear_index?: number;

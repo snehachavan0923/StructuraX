@@ -595,3 +595,106 @@ def test_execution_trees() -> None:
         },
     ).json()
     assert quiz["score"] == 6
+
+
+def test_execution_heaps() -> None:
+    # Empty underflow extract
+    res_empty = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "heaps", "impl_mode": "max", "operation": 2, "current_list": []},
+    )
+    assert res_empty.status_code == 200
+    assert res_empty.json()["validation"]["valid"] is False
+
+    # Max-Heap insert sift up
+    res_ins = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "heaps",
+            "impl_mode": "max",
+            "capacity": 7,
+            "operation": 1,
+            "current_list": [50, 30, 40, 10, 20],
+            "value": 60,
+        },
+    )
+    assert res_ins.status_code == 200
+    assert res_ins.json()["final_state"]["nodes"] == [60, 30, 50, 10, 20, 40]
+
+    # Capacity overflow guard
+    res_ovf = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "heaps",
+            "impl_mode": "max",
+            "capacity": 3,
+            "operation": 1,
+            "current_list": [50, 30, 40],
+            "value": 99,
+        },
+    )
+    assert res_ovf.status_code == 200
+    assert res_ovf.json()["validation"]["valid"] is False
+
+    # Min-Heap bottom-up build with duplicates
+    res_bld = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "heaps",
+            "impl_mode": "min",
+            "capacity": 10,
+            "operation": 4,
+            "current_list": [30, 10, 20, 10, 5],
+        },
+    )
+    assert res_bld.status_code == 200
+    assert res_bld.json()["final_state"]["nodes"] == [5, 10, 20, 30, 10]
+
+    # Heap Sort (Max-Heap -> ascending)
+    res_sort = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "heaps",
+            "impl_mode": "max",
+            "capacity": 10,
+            "operation": 5,
+            "current_list": [4, 10, 3, 5, 1],
+        },
+    )
+    assert res_sort.status_code == 200
+    assert res_sort.json()["final_state"]["nodes"] == [1, 3, 4, 5, 10]
+
+    # Predict / Debug / Quiz
+    assert client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "heaps",
+            "scenario_id": "pred_heap_insert_sift_up",
+            "selected_option_id": "opt_sift_to_root",
+        },
+    ).json()["is_correct"]
+
+    assert client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "heaps",
+            "challenge_id": "debug_heap_wrong_parent_formula",
+            "action": "use_i_minus_1_div_2",
+        },
+    ).json()["resolved"]
+
+    quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "heaps",
+            "answers": {
+                "q1": "q1_opt_a",
+                "q2": "q2_opt_c",
+                "q3": "q3_opt_b",
+                "q4": "q4_opt_b",
+                "q5": "q5_opt_a",
+                "q6": "q6_opt_c",
+            },
+        },
+    ).json()
+    assert quiz["score"] == 6

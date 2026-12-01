@@ -95,6 +95,16 @@ class TreeOperationType(IntEnum):
     LEVELORDER = 7
 
 
+class HeapOperationType(IntEnum):
+    CREATE = 0
+    INSERT = 1
+    EXTRACT = 2
+    PEEK = 3
+    BUILD = 4
+    HEAPSORT = 5
+    DISPLAY = 6
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1

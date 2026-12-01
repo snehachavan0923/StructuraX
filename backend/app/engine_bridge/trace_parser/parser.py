@@ -226,3 +226,30 @@ def call_tree_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_heap_operation(
+    handle: EngineHandle,
+    initial_values: list[int],
+    impl_type: int,
+    capacity: int,
+    operation_type: int,
+    value: int,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_arr = ffi.new(f"int[{len(initial_values)}]", initial_values) if initial_values else ffi.NULL
+    raw_pointer = handle.library.structurax_heap_execute(
+        c_arr,
+        len(initial_values),
+        impl_type,
+        capacity,
+        operation_type,
+        value,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute heap operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)

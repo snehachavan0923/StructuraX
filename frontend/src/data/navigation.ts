@@ -132,12 +132,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Heaps",
     path: "/learn/heaps",
     icon: Boxes,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "min-max-heap",
         title: "Binary & Priority Heaps",
         path: "/learn/heaps",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },

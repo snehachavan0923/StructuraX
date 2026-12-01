@@ -106,6 +106,15 @@ def run_execution(
                 operation_type=request.operation,
                 value=request.value,
             )
+        if topic in ("heaps", "heap", "min-max-heap", "min_max_heap"):
+            impl_type = 1 if request.impl_mode.lower() in ("min", "min_heap") else 0
+            return service.run_heap_operation(
+                initial_values=request.current_list,
+                impl_type=impl_type,
+                capacity=request.capacity,
+                operation_type=request.operation,
+                value=request.value,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -398,6 +407,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "at 2*i + 1 (index 3) and right child at 2*i + 2 (index 4)."
             ),
             "expected_event": "VISIT_NODE",
+        },
+        "pred_heap_insert_sift_up": {
+            "correct_option": "opt_sift_to_root",
+            "explanation": (
+                "Inserting 60 into Max Heap [50, 30, 40, 10, 20] appends at index 5, then "
+                "swaps with parent 40 (idx 2) and parent 50 (idx 0) to become the new root."
+            ),
+            "expected_event": "SWAP_NODES",
+        },
+        "pred_heap_extract_min": {
+            "correct_option": "opt_promote_last_sift_down",
+            "explanation": (
+                "Extracting Min Heap root (5) moves the last leaf to index 0, then swaps "
+                "downward with the smaller child until the Min Heap invariant is restored."
+            ),
+            "expected_event": "SWAP_NODES",
+        },
+        "pred_heap_parent_index": {
+            "correct_option": "opt_parent_index_2",
+            "explanation": (
+                "For a 0-indexed heap array, parent(i) = (i - 1) // 2. When i = 6, "
+                "(6 - 1) // 2 = index 2."
+            ),
+            "expected_event": "COMPARE",
+        },
+        "pred_heap_build_bottom_up": {
+            "correct_option": "opt_start_n_half_minus_1",
+            "explanation": (
+                "Leaves already satisfy the heap property, so Floyd's O(n) bottom-up Build "
+                "Heap starts heapifying down from the last internal node index (n // 2) - 1."
+            ),
+            "expected_event": "COMPARE",
+        },
+        "pred_heap_sort_order": {
+            "correct_option": "opt_heapsort_ascending",
+            "explanation": (
+                "Extracting the maximum element repeatedly to the shrinking end of the array "
+                "sorts in place in ascending order without allocating a second array."
+            ),
+            "expected_event": "SORTED_STEP",
         },
     }
 
@@ -915,6 +964,83 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[],
         )
 
+    if request.challenge_id == "debug_heap_wrong_parent_formula":
+        if request.action == "use_i_minus_1_div_2":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! 0-indexed heap uses (i - 1) / 2 so indices 1 and 2 both map to "
+                    "parent 0."
+                ),
+                fixed_state=[50, 30, 40],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Using i / 2 maps index 2 to wrong parent 1 in 0-indexed arrays.",
+            fixed_state=[50, 30, 40],
+        )
+
+    if request.challenge_id == "debug_heap_sift_down_smaller_child":
+        if request.action == "pick_max_of_children":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Max Heap invariant restored! Heapify-down always swaps with the LARGER "
+                    "of the two children."
+                ),
+                fixed_state=[50, 30, 40, 10],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Swapping with left child unconditionally violates parent >= right child.",
+            fixed_state=[50, 30, 40, 10],
+        )
+
+    if request.challenge_id == "debug_heap_extract_shifts_array":
+        if request.action == "swap_last_then_heapify_down":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Complete tree shape preserved! Placing arr[size - 1] at index 0 maintains "
+                    "O(log n) extraction."
+                ),
+                fixed_state=[40, 30, 20, 10],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Shifting elements left breaks parent-child 2i+1 / 2i+2 heap invariants.",
+            fixed_state=[40, 30, 20, 10],
+        )
+
+    if request.challenge_id == "debug_heap_min_vs_max_sign":
+        if request.action == "compare_child_less_than_parent":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Fixed! Min Heap sifts upward when arr[idx] < arr[parent].",
+                fixed_state=[5, 10, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Reversed comparison built a Max Heap instead of a Min Heap.",
+            fixed_state=[5, 10, 20],
+        )
+
+    if request.challenge_id == "debug_heap_sort_includes_sorted_tail":
+        if request.action == "pass_shrunk_heap_size":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Heap Sort fixed! Passing decreased heap_size keeps sorted suffix elements "
+                    "untouched."
+                ),
+                fixed_state=[1, 3, 4, 5, 10],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Heapifying over total length pulls sorted elements back into the heap.",
+            fixed_state=[1, 3, 4, 5, 10],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -1088,6 +1214,38 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
                 "Postorder visits left and right subtrees before the parent, making it safe to "
                 "free() nodes without losing child pointers."
             ),
+        }
+    elif topic in ("heaps", "heap", "min-max-heap", "min_max_heap"):
+        correct_answers = {
+            "q1": "q1_opt_a",  # Complete binary tree + heap order property
+            "q2": "q2_opt_c",  # 0-indexed parent=(i-1)//2, left=2i+1, right=2i+2
+            "q3": "q3_opt_b",  # Bottom-up Floyd buildHeap runs in O(n)
+            "q4": "q4_opt_b",  # Extract moves last leaf to root and heapifies down O(log n)
+            "q5": "q5_opt_a",  # Max heap sort produces ascending order in place O(n log n)
+            "q6": "q6_opt_c",  # Peek root runs in O(1) at index 0
+        }
+        explanations = {
+            "q1": (
+                "A Binary Heap is a complete binary tree satisfying either Max-Heap "
+                "(parent >= children) or Min-Heap (parent <= children)."
+            ),
+            "q2": (
+                "In a 0-indexed array heap, parent(i) = (i - 1) // 2, left(i) = 2i + 1, "
+                "and right(i) = 2i + 2."
+            ),
+            "q3": (
+                "Bottom-up heap construction starting from (n // 2) - 1 down to 0 runs "
+                "in O(n) total work."
+            ),
+            "q4": (
+                "Extract root moves the last array item to index 0 and sifts down along "
+                "the tree height in O(log n) time."
+            ),
+            "q5": (
+                "Max-Heap Sort places each extracted maximum into the sorted suffix, "
+                "producing an ascending array in O(n log n) time."
+            ),
+            "q6": "The minimum or maximum element sits directly at index 0, so Peek is O(1).",
         }
     else:
         correct_answers = {

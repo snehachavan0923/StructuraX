@@ -14,7 +14,8 @@ export interface AlgorithmDefinition {
     | "polynomial_applications"
     | "stacks"
     | "queues"
-    | "trees";
+    | "trees"
+    | "heaps";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -964,6 +965,83 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return; // Repeat while !empty(q)", explanation: "All levels visited left-to-right." },
     ],
   },
+  // ==========================================
+  // BINARY HEAP & HEAP SORT ALGORITHMS
+  // ==========================================
+  "heap_create": {
+    id: "heap_create",
+    topic: "heaps",
+    operationName: "HEAP_CREATE",
+    title: "HEAP: Initialize Empty Heap",
+    lines: [
+      { id: "init", text: "heap.size = 0; heap.capacity = cap;", explanation: "Create an empty complete binary tree backed by a 0-indexed array." },
+      { id: "done", text: "return heap;", explanation: "Heap ready for insertion or bottom-up build." },
+    ],
+  },
+  "heap_insert": {
+    id: "heap_insert",
+    topic: "heaps",
+    operationName: "HEAP_INSERT",
+    title: "HEAP: Insert & Sift-Up (Heapify-Up)",
+    lines: [
+      { id: "check_full", text: "if (size == capacity) return OVERFLOW;", explanation: "Verify array space remains before appending." },
+      { id: "append", text: "i = size++; heap[i] = value;", explanation: "Place incoming value at next complete-tree leaf slot heap[size - 1]." },
+      { id: "compare_up", text: "while (i > 0 && violates(heap[(i - 1)/2], heap[i]))", explanation: "Compare child at index i with parent at (i - 1) / 2." },
+      { id: "swap_up", text: "swap(heap[i], heap[parent]); i = parent;", explanation: "Bubble element upward until heap order property is restored." },
+      { id: "done", text: "return SUCCESS;", explanation: "Insertion completed in O(log n) worst-case swaps." },
+    ],
+  },
+  "heap_extract": {
+    id: "heap_extract",
+    topic: "heaps",
+    operationName: "HEAP_EXTRACT",
+    title: "HEAP: Extract Root & Sift-Down (Heapify-Down)",
+    lines: [
+      { id: "check_empty", text: "if (size == 0) return UNDERFLOW;", explanation: "Reject extraction when heap has zero elements." },
+      { id: "read_root", text: "rootVal = heap[0]; // Capture min or max root", explanation: "Read highest/lowest key sitting at root index 0." },
+      { id: "move_last", text: "heap[0] = heap[--size];", explanation: "Move last complete-tree leaf to index 0 to preserve complete shape." },
+      { id: "compare_down", text: "pick best of (curr, 2*curr + 1, 2*curr + 2);", explanation: "Compare current node with its left (2i+1) and right (2i+2) children." },
+      { id: "swap_down", text: "if (best != curr) { swap(heap[curr], heap[best]); curr = best; }", explanation: "Sift downward toward the stronger child until heap order holds." },
+      { id: "done", text: "return rootVal;", explanation: "Extraction finished in O(log n) time." },
+    ],
+  },
+  "heap_build": {
+    id: "heap_build",
+    topic: "heaps",
+    operationName: "BUILD_HEAP",
+    title: "HEAP: Bottom-Up Build Heap (Floyd O(n))",
+    lines: [
+      { id: "start_internal", text: "for (i = (n / 2) - 1; i >= 0; i--)", explanation: "Skip leaves — start at the last internal node (n / 2) - 1." },
+      { id: "compare_down", text: "compare heap[i] with children 2i+1 and 2i+2;", explanation: "Check if subtree rooted at index i violates heap order." },
+      { id: "swap_down", text: "swap(heap[i], heap[best]); heapifyDown(best);", explanation: "Sift down to turn subtree into a valid Max/Min Heap." },
+      { id: "done", text: "return heap; // O(n) total work", explanation: "Entire array satisfies the heap invariant." },
+    ],
+  },
+  "heap_heapsort": {
+    id: "heap_heapsort",
+    topic: "heaps",
+    operationName: "HEAPSORT",
+    title: "HEAP SORT: Build + Repeated Root Extraction",
+    lines: [
+      { id: "build_phase", text: "buildHeap(arr, n); // Phase 1: bottom-up O(n)", explanation: "Organize unsorted array into a valid binary heap." },
+      { id: "extract_swap", text: "swap(arr[0], arr[--heapSize]);", explanation: "Move heap root into next slot of the growing sorted suffix." },
+      { id: "compare_down", text: "compare arr[curr] with children < heapSize;", explanation: "Heapify down ONLY within active heap [0 .. heapSize - 1]." },
+      { id: "swap_down", text: "swap(arr[curr], arr[best]);", explanation: "Restore root invariant before next extraction." },
+      { id: "done", text: "return arr; // In-place O(n log n)", explanation: "All elements placed into final sorted array order." },
+    ],
+  },
+  "heap_status": {
+    id: "heap_status",
+    topic: "heaps",
+    operationName: "HEAP_PEEK_DISPLAY",
+    title: "HEAP: Peek Root & Level-Order Display",
+    lines: [
+      { id: "check_empty", text: "if (size == 0) return UNDERFLOW;", explanation: "Verify heap is non-empty before inspecting root." },
+      { id: "peek_root", text: "return heap[0]; // O(1) root inspection", explanation: "Read Max/Min root at index 0 without modifying heap." },
+      { id: "visit_item", text: "for (i = 0; i < size; i++) visit(heap[i]);", explanation: "Inspect complete binary tree level by level across array slots." },
+      { id: "done", text: "return;", explanation: "Inspection finished without mutating heap." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -974,7 +1052,8 @@ export function getAlgorithmForOperation(
     | "polynomial_applications"
     | "stacks"
     | "queues"
-    | "trees",
+    | "trees"
+    | "heaps",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -1146,6 +1225,15 @@ export function getAlgorithmForOperation(
     if (pid.includes("postorder") || opStr === "6" || opStr === "postorder") return ALGORITHM_DEFINITIONS.tree_postorder;
     if (pid.includes("level") || opStr === "7" || opStr === "levelorder") return ALGORITHM_DEFINITIONS.tree_levelorder;
     return ALGORITHM_DEFINITIONS.tree_insert;
+  }
+
+  if (topic === "heaps") {
+    if (pid.includes("create") || opStr === "0" || opStr === "create") return ALGORITHM_DEFINITIONS.heap_create;
+    if (pid.includes("extract") || opStr === "2" || opStr === "extract") return ALGORITHM_DEFINITIONS.heap_extract;
+    if (pid.includes("peek") || pid.includes("display") || opStr === "3" || opStr === "6") return ALGORITHM_DEFINITIONS.heap_status;
+    if (pid.includes("build") || opStr === "4" || opStr === "build") return ALGORITHM_DEFINITIONS.heap_build;
+    if (pid.includes("sort") || opStr === "5" || opStr === "heapsort") return ALGORITHM_DEFINITIONS.heap_heapsort;
+    return ALGORITHM_DEFINITIONS.heap_insert;
   }
 
   // Circular Linked List

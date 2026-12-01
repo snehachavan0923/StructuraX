@@ -169,3 +169,23 @@ class EngineService:
             operation_type,
             value,
         )
+
+    def run_heap_operation(
+        self,
+        initial_values: list[int],
+        impl_type: int,
+        capacity: int,
+        operation_type: int,
+        value: int = 0,
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_heap_operation
+
+        return call_heap_operation(
+            load_engine(),
+            initial_values,
+            impl_type,
+            capacity,
+            operation_type,
+            value,
+        )

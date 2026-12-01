@@ -37,6 +37,7 @@ import { PolynomialApplicationsStudio } from "../components/topics/polynomial-ap
 import { StacksStudio } from "../components/topics/stacks/StacksStudio";
 import { QueuesStudio } from "../components/topics/queues/QueuesStudio";
 import { TreesStudio } from "../components/topics/trees/TreesStudio";
+import { HeapsStudio } from "../components/topics/heaps/HeapsStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -183,6 +184,21 @@ export default function StudioTopicPage() {
   ) {
     return (
       <TreesStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "heaps" ||
+    topicInfo.id === "min-max-heap" ||
+    topicInfo.id === "heap"
+  ) {
+    return (
+      <HeapsStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

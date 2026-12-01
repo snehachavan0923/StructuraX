@@ -15,7 +15,8 @@ export interface AlgorithmPanelProps {
     | "polynomial_applications"
     | "stacks"
     | "queues"
-    | "trees";
+    | "trees"
+    | "heaps";
   operation: string | number;
   presetId?: string;
   activeLineId?: string | null;

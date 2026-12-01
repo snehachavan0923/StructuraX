@@ -60,6 +60,13 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("trees", 5, "tree-inorder").title).toContain("Inorder");
     expect(getAlgorithmForOperation("trees", 6, "tree-postorder").title).toContain("Postorder");
     expect(getAlgorithmForOperation("trees", 7, "tree-levelorder").title).toContain("Level-Order");
+
+    // Heaps
+    expect(getAlgorithmForOperation("heaps", 0, "create").title).toContain("HEAP: Initialize Empty Heap");
+    expect(getAlgorithmForOperation("heaps", 1, "max-insert-sift-up").title).toContain("HEAP: Insert & Sift-Up");
+    expect(getAlgorithmForOperation("heaps", 2, "max-extract-sift-down").title).toContain("HEAP: Extract Root");
+    expect(getAlgorithmForOperation("heaps", 4, "build-max-heap").title).toContain("Bottom-Up Build Heap");
+    expect(getAlgorithmForOperation("heaps", 5, "heap-sort-ascending").title).toContain("HEAP SORT");
   });
 });
 
