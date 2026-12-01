@@ -78,6 +78,13 @@ STRUCTURAX_API char *structurax_queue_execute(
     int priority
 );
 
+STRUCTURAX_API char *structurax_tree_execute(
+    const int *initial_values,
+    int initial_count,
+    int operation_type,
+    int value
+);
+
 #ifdef __cplusplus
 }
 #endif

@@ -50,6 +50,16 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("queues", 1, "circular-wraparound").title).toContain("CIRCULAR QUEUE: Modulo Enqueue");
     expect(getAlgorithmForOperation("queues", 8, "deque-insert-front").title).toContain("DEQUE: Insert Front");
     expect(getAlgorithmForOperation("queues", 1, "priority-insert-urgent").title).toContain("PRIORITY QUEUE: Sorted Insert");
+
+    // Trees
+    expect(getAlgorithmForOperation("trees", 0, "bst-create-empty").title).toContain("BST: Initialize Empty Tree");
+    expect(getAlgorithmForOperation("trees", 1, "bst-insert-node").title).toContain("BST: Insert Node");
+    expect(getAlgorithmForOperation("trees", 2, "bst-search-found").title).toContain("BST: Search Key");
+    expect(getAlgorithmForOperation("trees", 3, "bst-delete-two-children").title).toContain("BST: Delete Node");
+    expect(getAlgorithmForOperation("trees", 4, "tree-preorder").title).toContain("Preorder");
+    expect(getAlgorithmForOperation("trees", 5, "tree-inorder").title).toContain("Inorder");
+    expect(getAlgorithmForOperation("trees", 6, "tree-postorder").title).toContain("Postorder");
+    expect(getAlgorithmForOperation("trees", 7, "tree-levelorder").title).toContain("Level-Order");
   });
 });
 

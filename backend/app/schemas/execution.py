@@ -84,6 +84,17 @@ class QueueOperationType(IntEnum):
     DELETE_REAR = 9
 
 
+class TreeOperationType(IntEnum):
+    CREATE = 0
+    INSERT = 1
+    SEARCH = 2
+    DELETE = 3
+    PREORDER = 4
+    INORDER = 5
+    POSTORDER = 6
+    LEVELORDER = 7
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1

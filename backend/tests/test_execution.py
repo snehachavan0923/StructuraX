@@ -499,3 +499,99 @@ def test_execution_queues() -> None:
     )
     assert res_q_quiz.status_code == 200
     assert res_q_quiz.json()["score"] == 6
+
+
+def test_execution_trees() -> None:
+    base = [50, 30, 70, 20, 40, 60, 80]
+
+    # Insert new node
+    res_ins = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "trees", "operation": 1, "current_list": [50, 30, 70], "value": 20},
+    )
+    assert res_ins.status_code == 200
+    ins_data = res_ins.json()
+    assert ins_data["validation"]["valid"] is True
+    assert ins_data["final_state"]["inorder"] == [20, 30, 50, 70]
+
+    # Duplicate rejected
+    res_dup = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "trees", "operation": 1, "current_list": base, "value": 40},
+    )
+    assert res_dup.status_code == 200
+    assert res_dup.json()["validation"]["valid"] is False
+
+    # Search found & missing
+    res_search = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "trees", "operation": 2, "current_list": base, "value": 60},
+    )
+    assert res_search.status_code == 200
+    assert res_search.json()["final_state"]["found"] is True
+
+    res_miss = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "trees", "operation": 2, "current_list": base, "value": 99},
+    )
+    assert res_miss.status_code == 200
+    assert res_miss.json()["validation"]["valid"] is False
+
+    # Delete two-children root (50 -> 60)
+    res_del = client.post(
+        "/api/v1/execution/run",
+        json={"topic": "trees", "operation": 3, "current_list": base, "value": 50},
+    )
+    assert res_del.status_code == 200
+    del_data = res_del.json()
+    assert del_data["final_state"]["delete_case"] == "two_children"
+    assert del_data["final_state"]["inorder"] == [20, 30, 40, 60, 70, 80]
+
+    # Traversals: Preorder, Inorder, Postorder, Level-order
+    for op, expected in [
+        (4, [50, 30, 20, 40, 70, 60, 80]),
+        (5, [20, 30, 40, 50, 60, 70, 80]),
+        (6, [20, 40, 30, 60, 80, 70, 50]),
+        (7, [50, 30, 70, 20, 40, 60, 80]),
+    ]:
+        res_tr = client.post(
+            "/api/v1/execution/run",
+            json={"topic": "trees", "operation": op, "current_list": base},
+        )
+        assert res_tr.status_code == 200
+        assert res_tr.json()["final_state"]["traversal_order"] == expected
+
+    # Predict / Debug / Quiz
+    assert client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "trees",
+            "scenario_id": "pred_tree_bst_delete_two_children",
+            "selected_option_id": "opt_inorder_successor_60",
+        },
+    ).json()["is_correct"]
+
+    assert client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "trees",
+            "challenge_id": "debug_tree_bst_wrong_branch",
+            "action": "go_left_when_smaller",
+        },
+    ).json()["resolved"]
+
+    quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "trees",
+            "answers": {
+                "q1": "q1_opt_c",
+                "q2": "q2_opt_a",
+                "q3": "q3_opt_b",
+                "q4": "q4_opt_b",
+                "q5": "q5_opt_c",
+                "q6": "q6_opt_a",
+            },
+        },
+    ).json()
+    assert quiz["score"] == 6

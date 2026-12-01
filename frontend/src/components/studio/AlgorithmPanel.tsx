@@ -14,7 +14,8 @@ export interface AlgorithmPanelProps {
     | "circular_linked_list"
     | "polynomial_applications"
     | "stacks"
-    | "queues";
+    | "queues"
+    | "trees";
   operation: string | number;
   presetId?: string;
   activeLineId?: string | null;

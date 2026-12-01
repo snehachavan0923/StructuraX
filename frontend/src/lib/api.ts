@@ -38,6 +38,17 @@ export interface TraceEvent {
   counters: Record<string, number>;
 }
 
+export interface TreeNodeSnapshot {
+  id: string;
+  value: number;
+  left_id: string | null;
+  right_id: string | null;
+  parent_id: string | null;
+  depth: number;
+  array_index: number;
+  degree: number;
+}
+
 export interface ExecutionTrace {
   schema_version: "1.0.0";
   operation_id: string;
@@ -49,6 +60,17 @@ export interface ExecutionTrace {
     slots?: (number | null)[];
     head?: string | null;
     tail?: string | null;
+    root?: string | null;
+    height?: number;
+    levels?: number;
+    preorder?: number[];
+    inorder?: number[];
+    postorder?: number[];
+    levelorder?: number[];
+    traversal_order?: number[];
+    tree_nodes?: TreeNodeSnapshot[];
+    found?: boolean;
+    delete_case?: "leaf" | "one_child" | "two_children";
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -74,6 +96,17 @@ export interface ExecutionTrace {
     slots?: (number | null)[];
     head?: string | null;
     tail?: string | null;
+    root?: string | null;
+    height?: number;
+    levels?: number;
+    preorder?: number[];
+    inorder?: number[];
+    postorder?: number[];
+    levelorder?: number[];
+    traversal_order?: number[];
+    tree_nodes?: TreeNodeSnapshot[];
+    found?: boolean;
+    delete_case?: "leaf" | "one_child" | "two_children";
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -195,6 +228,18 @@ export const QueueOperationType = {
   DELETE_REAR: 9,
 } as const;
 export type QueueOperationType = (typeof QueueOperationType)[keyof typeof QueueOperationType];
+
+export const TreeOperationType = {
+  CREATE: 0,
+  INSERT: 1,
+  SEARCH: 2,
+  DELETE: 3,
+  PREORDER: 4,
+  INORDER: 5,
+  POSTORDER: 6,
+  LEVELORDER: 7,
+} as const;
+export type TreeOperationType = (typeof TreeOperationType)[keyof typeof TreeOperationType];
 
 export interface ExecutionRunParams {
   topic?: string;

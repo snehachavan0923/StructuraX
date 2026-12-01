@@ -13,7 +13,8 @@ export interface AlgorithmDefinition {
     | "circular_linked_list"
     | "polynomial_applications"
     | "stacks"
-    | "queues";
+    | "queues"
+    | "trees";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -860,6 +861,109 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return top.value;", explanation: "Served highest-priority element." },
     ],
   },
+  // ==========================================
+  // BINARY SEARCH TREE & TRAVERSAL ALGORITHMS
+  // ==========================================
+  "tree_create": {
+    id: "tree_create",
+    topic: "trees",
+    operationName: "TREE_CREATE",
+    title: "BST: Initialize Empty Tree",
+    lines: [
+      { id: "init", text: "TreeNode* root = NULL;", explanation: "Start with an empty Binary Search Tree whose root pointer is NULL." },
+      { id: "done", text: "return root; // height = -1, size = 0", explanation: "Tree ready for root insertion." },
+    ],
+  },
+  "tree_insert": {
+    id: "tree_insert",
+    topic: "trees",
+    operationName: "BST_INSERT",
+    title: "BST: Insert Node",
+    lines: [
+      { id: "check_null", text: "if (root == NULL) return createNode(value);", explanation: "If tree or branch is NULL, create and attach the new node here." },
+      { id: "compare", text: "if (value == curr->data) return DUPLICATE_ERROR;", explanation: "Compare target key with current node (duplicates are rejected)." },
+      { id: "branch", text: "curr = (value < curr->data) ? curr->left : curr->right;", explanation: "Descend left for smaller keys, right for larger keys." },
+      { id: "alloc_link", text: "parent->child = createNode(value);", explanation: "Allocate new heap node and attach parent's left or right pointer." },
+      { id: "done", text: "return root;", explanation: "Insertion preserved BST sorted invariant." },
+    ],
+  },
+  "tree_search": {
+    id: "tree_search",
+    topic: "trees",
+    operationName: "BST_SEARCH",
+    title: "BST: Search Key",
+    lines: [
+      { id: "check_null", text: "if (curr == NULL) return NOT_FOUND;", explanation: "Reaching NULL means the key is absent from the BST." },
+      { id: "compare", text: "if (target == curr->data) return FOUND;", explanation: "Compare target key against current node value." },
+      { id: "branch", text: "curr = (target < curr->data) ? curr->left : curr->right;", explanation: "Eliminate half the tree by taking left or right branch." },
+      { id: "found_node", text: "return curr; // Match located", explanation: "Target node found cleanly in O(h) comparisons." },
+      { id: "done", text: "return;", explanation: "Search finished." },
+    ],
+  },
+  "tree_delete": {
+    id: "tree_delete",
+    topic: "trees",
+    operationName: "BST_DELETE",
+    title: "BST: Delete Node (Leaf / 1-Child / 2-Children)",
+    lines: [
+      { id: "compare", text: "findNode(root, target); // Descend left or right", explanation: "Compare target key down the BST until locating the target node." },
+      { id: "leaf_case", text: "if (!left && !right) { free(node); return NULL; }", explanation: "Case 1 (Leaf): node has 0 children — unlink and free safely." },
+      { id: "one_child", text: "if (!left || !right) { child = left ? left : right; free(node); return child; }", explanation: "Case 2 (One Child): promote sole non-NULL child before freeing node." },
+      { id: "find_succ", text: "succ = minNode(node->right); // Leftmost in right subtree", explanation: "Case 3 (Two Children): locate smallest key in right subtree (inorder successor)." },
+      { id: "replace_val", text: "node->data = succ->data; node->right = delete(node->right, succ->data);", explanation: "Copy successor key into target node, then delete successor node." },
+      { id: "done", text: "return root;", explanation: "BST invariant preserved after deletion." },
+    ],
+  },
+  "tree_preorder": {
+    id: "tree_preorder",
+    topic: "trees",
+    operationName: "PREORDER",
+    title: "TREE: Preorder Traversal (Root -> L -> R)",
+    lines: [
+      { id: "check_empty", text: "if (node == NULL) return;", explanation: "Base case: return on empty subtree." },
+      { id: "visit_step", text: "visit(node->data); // Emit node first", explanation: "Process/print current node BEFORE descending into children." },
+      { id: "recurse_l", text: "preorder(node->left);", explanation: "Traverse left subtree recursively." },
+      { id: "recurse_r", text: "preorder(node->right);", explanation: "Traverse right subtree recursively." },
+      { id: "done", text: "return;", explanation: "Preorder sequence complete (useful to clone BST shape)." },
+    ],
+  },
+  "tree_inorder": {
+    id: "tree_inorder",
+    topic: "trees",
+    operationName: "INORDER",
+    title: "TREE: Inorder Traversal (L -> Root -> R)",
+    lines: [
+      { id: "check_empty", text: "if (node == NULL) return;", explanation: "Base case: return when child is NULL." },
+      { id: "go_left", text: "inorder(node->left); // Descend left first", explanation: "Explore entire left subtree (smaller keys) first." },
+      { id: "visit_step", text: "visit(node->data); // Emit sorted node", explanation: "Visit node in between left and right subtrees -> ascending order!" },
+      { id: "go_right", text: "inorder(node->right);", explanation: "Explore right subtree (larger keys)." },
+      { id: "done", text: "return;", explanation: "Inorder traversal yields sorted BST keys." },
+    ],
+  },
+  "tree_postorder": {
+    id: "tree_postorder",
+    topic: "trees",
+    operationName: "POSTORDER",
+    title: "TREE: Postorder Traversal (L -> R -> Root)",
+    lines: [
+      { id: "check_empty", text: "if (node == NULL) return;", explanation: "Base case: stop at NULL leaf edges." },
+      { id: "go_children", text: "postorder(node->left); postorder(node->right);", explanation: "Visit BOTH left and right subtrees before parent." },
+      { id: "visit_step", text: "visit(node->data); // Parent visited last", explanation: "Emit parent only after all descendants finish (ideal for tree free())." },
+      { id: "done", text: "return;", explanation: "Postorder traversal complete." },
+    ],
+  },
+  "tree_levelorder": {
+    id: "tree_levelorder",
+    topic: "trees",
+    operationName: "LEVELORDER",
+    title: "TREE: Level-Order Traversal (BFS Queue)",
+    lines: [
+      { id: "check_empty", text: "if (root == NULL) return; enqueue(q, root);", explanation: "Seed FIFO queue with root node at level 0." },
+      { id: "visit_step", text: "curr = dequeue(q); visit(curr->data);", explanation: "Dequeue front node and emit in breadth-first top-to-bottom order." },
+      { id: "enqueue_kids", text: "if (curr->left) enqueue(curr->left); if (curr->right) enqueue(curr->right);", explanation: "Push non-NULL left and right children onto queue rear." },
+      { id: "done", text: "return; // Repeat while !empty(q)", explanation: "All levels visited left-to-right." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -869,7 +973,8 @@ export function getAlgorithmForOperation(
     | "circular_linked_list"
     | "polynomial_applications"
     | "stacks"
-    | "queues",
+    | "queues"
+    | "trees",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -1030,6 +1135,17 @@ export function getAlgorithmForOperation(
       return ALGORITHM_DEFINITIONS.queue_linear_status;
     }
     return ALGORITHM_DEFINITIONS.queue_linear_enqueue;
+  }
+
+  if (topic === "trees") {
+    if (pid.includes("create") || opStr === "0" || opStr === "create") return ALGORITHM_DEFINITIONS.tree_create;
+    if (pid.includes("search") || opStr === "2" || opStr === "search") return ALGORITHM_DEFINITIONS.tree_search;
+    if (pid.includes("delete") || opStr === "3" || opStr === "delete") return ALGORITHM_DEFINITIONS.tree_delete;
+    if (pid.includes("preorder") || opStr === "4" || opStr === "preorder") return ALGORITHM_DEFINITIONS.tree_preorder;
+    if (pid.includes("inorder") || opStr === "5" || opStr === "inorder") return ALGORITHM_DEFINITIONS.tree_inorder;
+    if (pid.includes("postorder") || opStr === "6" || opStr === "postorder") return ALGORITHM_DEFINITIONS.tree_postorder;
+    if (pid.includes("level") || opStr === "7" || opStr === "levelorder") return ALGORITHM_DEFINITIONS.tree_levelorder;
+    return ALGORITHM_DEFINITIONS.tree_insert;
   }
 
   // Circular Linked List

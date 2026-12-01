@@ -61,6 +61,13 @@ ffi.cdef(
         int value,
         int priority
     );
+
+    char *structurax_tree_execute(
+        const int *initial_values,
+        int initial_count,
+        int operation_type,
+        int value
+    );
     """
 )
 

@@ -153,3 +153,19 @@ class EngineService:
             value,
             priority,
         )
+
+    def run_tree_operation(
+        self,
+        initial_values: list[int],
+        operation_type: int,
+        value: int = 0,
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_tree_operation
+
+        return call_tree_operation(
+            load_engine(),
+            initial_values,
+            operation_type,
+            value,
+        )

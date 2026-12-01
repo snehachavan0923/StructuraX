@@ -100,6 +100,12 @@ def run_execution(
                 value=request.value,
                 priority=request.priority,
             )
+        if topic in ("trees", "tree", "binary-search-tree", "binary_search_tree"):
+            return service.run_tree_operation(
+                initial_values=request.current_list,
+                operation_type=request.operation,
+                value=request.value,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -352,6 +358,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "lower-priority nodes so Dequeue serves it first."
             ),
             "expected_event": "COMPARE",
+        },
+        "pred_tree_bst_search_path": {
+            "correct_option": "opt_bst_left_then_right",
+            "explanation": (
+                "Searching 40 from root 50 compares 40 < 50 (go left to 30), then "
+                "40 > 30 (go right to 40) without visiting 70's subtree."
+            ),
+            "expected_event": "COMPARE",
+        },
+        "pred_tree_bst_delete_two_children": {
+            "correct_option": "opt_inorder_successor_60",
+            "explanation": (
+                "When deleting a node with two children (50), replace it with its inorder "
+                "successor — the smallest key in its right subtree (60) — to preserve BST order."
+            ),
+            "expected_event": "REPLACE_VALUE",
+        },
+        "pred_tree_inorder_sorted": {
+            "correct_option": "opt_inorder_20_30_40_50_70",
+            "explanation": (
+                "Inorder traversal (Left -> Root -> Right) visits every BST key in "
+                "strictly ascending sorted order: [20, 30, 40, 50, 70]."
+            ),
+            "expected_event": "TRAVERSE_STEP",
+        },
+        "pred_tree_postorder_root_last": {
+            "correct_option": "opt_postorder_root_last",
+            "explanation": (
+                "Postorder (Left -> Right -> Root) visits children before their parent, "
+                "so the root 50 is always emitted last — ideal for bottom-up tree freeing."
+            ),
+            "expected_event": "TRAVERSE_STEP",
+        },
+        "pred_tree_array_children": {
+            "correct_option": "opt_array_2i_plus_1_2",
+            "explanation": (
+                "In a 0-indexed binary tree array, node at index i stores its left child "
+                "at 2*i + 1 (index 3) and right child at 2*i + 2 (index 4)."
+            ),
+            "expected_event": "VISIT_NODE",
         },
     }
 
@@ -795,6 +841,80 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[30, 10, 20],
         )
 
+    if request.challenge_id == "debug_tree_bst_wrong_branch":
+        if request.action == "go_left_when_smaller":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "BST invariant restored! Keys < node->value go left, keys > node->value go "
+                    "right."
+                ),
+                fixed_state=[50, 30, 70],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Reversed branch comparison still breaks BST sorted ordering.",
+            fixed_state=[50, 30, 70],
+        )
+
+    if request.challenge_id == "debug_tree_delete_drops_subtree":
+        if request.action == "promote_existing_child":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Safe deletion! Promoting the single non-NULL child before free(node) "
+                    "preserves the whole subtree."
+                ),
+                fixed_state=[50, 20, 70],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Setting parent link directly to NULL orphaned the surviving child subtree.",
+            fixed_state=[50, 20, 70],
+        )
+
+    if request.challenge_id == "debug_tree_two_child_successor_bug":
+        if request.action == "pick_right_subtree_min":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Walking succ->left down root->right finds the true inorder "
+                    "successor."
+                ),
+                fixed_state=[60, 30, 70, 20, 40, 80],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Using root->right directly without descending left violates BST ordering.",
+            fixed_state=[60, 30, 70, 20, 40, 80],
+        )
+
+    if request.challenge_id == "debug_tree_traversal_wrong_order":
+        if request.action == "recurse_left_print_right":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Inorder fixed! Left -> Visit -> Right prints BST values sorted.",
+                fixed_state=[20, 30, 40, 50, 70],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Visiting Root before Left produces Preorder instead of sorted Inorder.",
+            fixed_state=[20, 30, 40, 50, 70],
+        )
+
+    if request.challenge_id == "debug_tree_free_parent_first":
+        if request.action == "use_postorder_free":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Memory-safe! Postorder frees left and right children before freeing root.",
+                fixed_state=[],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Freeing node before reading node->left / node->right causes use-after-free.",
+            fixed_state=[],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -938,6 +1058,35 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
             "q6": (
                 "A Priority Queue orders elements by priority (here lower number = higher "
                 "priority), breaking ties using FIFO order."
+            ),
+        }
+    elif topic in ("trees", "tree", "binary-search-tree", "binary_search_tree"):
+        correct_answers = {
+            "q1": "q1_opt_c",  # Leaf node has degree 0 (no children)
+            "q2": "q2_opt_a",  # Inorder traversal yields ascending sorted BST keys
+            "q3": "q3_opt_b",  # Two-child delete replaces with inorder successor / predecessor
+            "q4": "q4_opt_b",  # 0-indexed array left=2i+1, right=2i+2
+            "q5": "q5_opt_c",  # Level-order traversal uses a FIFO queue
+            "q6": "q6_opt_a",  # Postorder (Left, Right, Root) safely frees tree nodes
+        }
+        explanations = {
+            "q1": "A leaf node has 0 children (degree 0), whereas internal nodes have degree >= 1.",
+            "q2": "Inorder (Left -> Root -> Right) visits any Binary Search Tree in sorted order.",
+            "q3": (
+                "Deleting a two-child BST node replaces its key with its inorder successor "
+                "(smallest node in right subtree) or inorder predecessor, then removes that node."
+            ),
+            "q4": (
+                "In a 0-indexed binary tree array, node i has left child 2i + 1 and right child "
+                "2i + 2."
+            ),
+            "q5": (
+                "Level-order (Breadth-First) traversal uses a FIFO queue to visit "
+                "level by level."
+            ),
+            "q6": (
+                "Postorder visits left and right subtrees before the parent, making it safe to "
+                "free() nodes without losing child pointers."
             ),
         }
     else:

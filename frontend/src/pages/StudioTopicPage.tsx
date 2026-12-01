@@ -36,6 +36,7 @@ import { CircularLinkedListStudio } from "../components/topics/circular-linked-l
 import { PolynomialApplicationsStudio } from "../components/topics/polynomial-applications/PolynomialApplicationsStudio";
 import { StacksStudio } from "../components/topics/stacks/StacksStudio";
 import { QueuesStudio } from "../components/topics/queues/QueuesStudio";
+import { TreesStudio } from "../components/topics/trees/TreesStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -167,6 +168,21 @@ export default function StudioTopicPage() {
   ) {
     return (
       <QueuesStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "trees" ||
+    topicInfo.id === "binary-search-tree" ||
+    topicInfo.id === "tree"
+  ) {
+    return (
+      <TreesStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

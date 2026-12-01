@@ -203,3 +203,26 @@ def call_queue_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_tree_operation(
+    handle: EngineHandle,
+    initial_values: list[int],
+    operation_type: int,
+    value: int,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_arr = ffi.new(f"int[{len(initial_values)}]", initial_values) if initial_values else ffi.NULL
+    raw_pointer = handle.library.structurax_tree_execute(
+        c_arr,
+        len(initial_values),
+        operation_type,
+        value,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute tree operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)

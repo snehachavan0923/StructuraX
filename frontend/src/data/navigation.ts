@@ -117,12 +117,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Trees",
     path: "/learn/trees",
     icon: GitFork,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "binary-search-tree",
         title: "Binary Search Trees",
         path: "/learn/trees",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },
