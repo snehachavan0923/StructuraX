@@ -7,7 +7,11 @@ export interface AlgorithmLine {
 
 export interface AlgorithmDefinition {
   id: string;
-  topic: "singly_linked_list" | "doubly_linked_list" | "circular_linked_list";
+  topic:
+    | "singly_linked_list"
+    | "doubly_linked_list"
+    | "circular_linked_list"
+    | "polynomial_applications";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -442,10 +446,75 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "swap_ends", text: "head = tail; tail = old_head;", explanation: "Swap head and tail to restore circular invariants in reverse." },
     ],
   },
+
+  // ==========================================
+  // POLYNOMIAL LINKED LIST ALGORITHMS
+  // ==========================================
+  "poly_display": {
+    id: "poly_display",
+    topic: "polynomial_applications",
+    operationName: "DISPLAY",
+    title: "POLY: Build & Traverse Terms",
+    lines: [
+      { id: "init", text: "head = NULL; curr = poly1.head;", explanation: "Skip any 0-coefficient terms and initialize traversal at the highest-degree term." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Iterate sequentially through each term node in the linked list." },
+      { id: "visit", text: "    visit(curr->coeff, curr->exp);", indent: 1, explanation: "Read node's coefficient and exponent and clone term into result list." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Follow next pointer toward lower-exponent terms until NULL." },
+      { id: "done", text: "return result.head;", explanation: "All non-zero terms traversed and displayed." },
+    ],
+  },
+  "poly_add": {
+    id: "poly_add",
+    topic: "polynomial_applications",
+    operationName: "ADD",
+    title: "POLY: Add Two Polynomials",
+    lines: [
+      { id: "init", text: "p1 = poly1.head; p2 = poly2.head; result = NULL;", explanation: "Position pointers at the highest-degree terms of P(x) and Q(x)." },
+      { id: "loop", text: "while (p1 != NULL || p2 != NULL) {", explanation: "Continue until every term from both polynomials is processed." },
+      { id: "match_exp", text: "    if (p1 && p2 && p1->exp == p2->exp) {", indent: 1, explanation: "Exponents match! Combine coefficients: sum = p1->coeff + p2->coeff." },
+      { id: "insert_sum", text: "        if (sum != 0) append(result, sum, p1->exp);", indent: 2, explanation: "Append combined term unless sum == 0; advance both p1 and p2." },
+      { id: "take_p1", text: "    } else if (!p2 || (p1 && p1->exp > p2->exp)) {", indent: 1, explanation: "P(x) has the larger exponent: append p1->coeff * x^(p1->exp) and advance p1." },
+      { id: "take_p2", text: "    } else { append(result, p2->coeff, p2->exp); p2 = p2->next; }", indent: 1, explanation: "Q(x) has the larger exponent: append p2->coeff * x^(p2->exp) and advance p2." },
+      { id: "done", text: "return result;", explanation: "Addition complete in O(m + n) linear time." },
+    ],
+  },
+  "poly_subtract": {
+    id: "poly_subtract",
+    topic: "polynomial_applications",
+    operationName: "SUBTRACT",
+    title: "POLY: Subtract P(x) - Q(x)",
+    lines: [
+      { id: "init", text: "p1 = poly1.head; p2 = poly2.head; result = NULL;", explanation: "Start two pointers at the highest-degree terms of P(x) and Q(x)." },
+      { id: "loop", text: "while (p1 != NULL || p2 != NULL) {", explanation: "Walk both sorted lists while any terms remain." },
+      { id: "match_exp", text: "    if (p1 && p2 && p1->exp == p2->exp) {", indent: 1, explanation: "Exponents match! Compute difference: diff = p1->coeff - p2->coeff." },
+      { id: "insert_diff", text: "        if (diff != 0) append(result, diff, p1->exp);", indent: 2, explanation: "Append difference term unless diff == 0; advance both p1 and p2." },
+      { id: "take_p1", text: "    } else if (!p2 || (p1 && p1->exp > p2->exp)) {", indent: 1, explanation: "P(x) exponent is larger: copy p1 term unchanged and advance p1." },
+      { id: "take_p2_neg", text: "    } else { append(result, -p2->coeff, p2->exp); p2 = p2->next; }", indent: 1, explanation: "Q(x) exponent is larger: negate -p2->coeff, append, and advance p2." },
+      { id: "done", text: "return result;", explanation: "Subtraction complete in O(m + n) linear time." },
+    ],
+  },
+  "poly_multiply": {
+    id: "poly_multiply",
+    topic: "polynomial_applications",
+    operationName: "MULTIPLY",
+    title: "POLY: Multiply P(x) * Q(x)",
+    lines: [
+      { id: "init", text: "int accum[101] = {0};", explanation: "Initialize degree accumulator array for products up to degree 100." },
+      { id: "outer_loop", text: "for (p1 = poly1.head; p1 != NULL; p1 = p1->next)", explanation: "Select one term from P(x) to distribute across Q(x)." },
+      { id: "mul_term", text: "    for (p2 = poly2.head; p2 != NULL; p2 = p2->next)", indent: 1, explanation: "Multiply coefficients and add exponents into accum[e1 + e2]." },
+      { id: "accum", text: "        accum[p1->exp + p2->exp] += p1->coeff * p2->coeff;", indent: 2, explanation: "Accumulate like-exponent products in descending degree table." },
+      { id: "emit_term", text: "for (e = 100; e >= 0; e--) if (accum[e] != 0) append(accum[e], e);", explanation: "Build sorted result linked list skipping any zero-sum terms." },
+      { id: "done", text: "return result;", explanation: "Polynomial multiplication complete in O(m * n + D)." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
-  topic: "singly_linked_list" | "doubly_linked_list" | "circular_linked_list",
+  topic:
+    | "singly_linked_list"
+    | "doubly_linked_list"
+    | "circular_linked_list"
+    | "polynomial_applications",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -492,6 +561,19 @@ export function getAlgorithmForOperation(
     if (pid.includes("reverse") || opStr === "14" || opStr.includes("reverse")) return ALGORITHM_DEFINITIONS.dll_reverse;
 
     return ALGORITHM_DEFINITIONS.dll_insert_front;
+  }
+
+  if (topic === "polynomial_applications") {
+    if (pid.includes("display") || pid.includes("create") || opStr === "0" || opStr === "1" || opStr === "display" || opStr === "create") {
+      return ALGORITHM_DEFINITIONS.poly_display;
+    }
+    if (pid.includes("sub") || opStr === "3" || opStr === "subtract") {
+      return ALGORITHM_DEFINITIONS.poly_subtract;
+    }
+    if (pid.includes("mul") || opStr === "4" || opStr === "multiply") {
+      return ALGORITHM_DEFINITIONS.poly_multiply;
+    }
+    return ALGORITHM_DEFINITIONS.poly_add;
   }
 
   // Circular Linked List

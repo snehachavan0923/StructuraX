@@ -45,7 +45,17 @@ def run_execution(
                 value=request.value,
                 position=request.position,
             )
-        if topic in ("polynomial", "polynomial_arithmetic", "polynomial_linked_list"):
+        if topic in (
+            "polynomial",
+            "polynomial_arithmetic",
+            "polynomial_linked_list",
+            "polynomial_applications",
+            "polynomial_linked_lists",
+        ):
+            if len(request.coeffs1) != len(request.exps1):
+                raise ValueError("coeffs1 and exps1 must have the same length")
+            if len(request.coeffs2) != len(request.exps2):
+                raise ValueError("coeffs2 and exps2 must have the same length")
             return service.run_poly_operation(
                 coeffs1=request.coeffs1,
                 exps1=request.exps1,
@@ -185,6 +195,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "tail to NULL, representing an empty list."
             ),
             "expected_event": "UPDATE_HEAD",
+        },
+        "pred_poly_larger_exp": {
+            "correct_option": "opt_take_p1",
+            "explanation": (
+                "Because exponents are ordered descending (3 > 2), the larger exponent "
+                "from P(x) is copied into the result and p1 advances while p2 waits."
+            ),
+            "expected_event": "VISIT_NODE",
+        },
+        "pred_poly_match_exp": {
+            "correct_option": "opt_combine_coeffs",
+            "explanation": (
+                "When p1->exp == p2->exp, we add their coefficients (5 + 3 = 8) while "
+                "keeping the shared exponent x^3, then advance both pointers."
+            ),
+            "expected_event": "COMPARE",
+        },
+        "pred_poly_zero_cancel": {
+            "correct_option": "opt_cancel_zero",
+            "explanation": (
+                "When combined coefficients sum to 0 (4 + (-4) = 0), the C engine "
+                "skips allocating a result node so zero terms never clutter the list."
+            ),
+            "expected_event": "COMPARE",
+        },
+        "pred_poly_remaining_tail": {
+            "correct_option": "opt_append_q",
+            "explanation": (
+                "Once p1 reaches NULL, every remaining node in Q(x) is appended directly "
+                "to the result list in descending order."
+            ),
+            "expected_event": "VISIT_NODE",
+        },
+        "pred_poly_multiply_exp": {
+            "correct_option": "opt_mul_add_exp",
+            "explanation": (
+                "Multiplying two terms multiplies their coefficients (2 * 3 = 6) and "
+                "adds their exponents (2 + 3 = 5) to form 6x^5."
+            ),
+            "expected_event": "VISIT_NODE",
         },
     }
 
@@ -410,6 +460,75 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[20, 30],
         )
 
+    if request.challenge_id == "debug_poly_wrong_exp_add":
+        if request.action == "keep_common_exponent":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Fixed! Adding 5x^3 + 3x^3 keeps the shared exponent x^3 -> 8x^3.",
+                fixed_state=[8, 3],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Exponents are still being summed during addition.",
+            fixed_state=[8, 3],
+        )
+
+    if request.challenge_id == "debug_poly_duplicate_exp":
+        if request.action == "combine_like_terms":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Like terms merged! Duplicate x^2 nodes combined into 6x^2.",
+                fixed_state=[6, 2],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Duplicate exponents still appear in separate nodes.",
+            fixed_state=[6, 2],
+        )
+
+    if request.challenge_id == "debug_poly_unsorted_order":
+        if request.action == "sort_descending":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Sorted descending by exponent! Two-pointer merge now aligns terms cleanly."
+                ),
+                fixed_state=[5, 4, 2],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Terms remain unsorted, causing missed exponent matches.",
+            fixed_state=[5, 4, 2],
+        )
+
+    if request.challenge_id == "debug_poly_zero_coeff_leak":
+        if request.action == "skip_zero_term":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Zero-coefficient guard applied! Cancelled term 0x^2 is omitted cleanly.",
+                fixed_state=[5, 2],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Zero-coefficient node is still allocated in the result list.",
+            fixed_state=[5, 2],
+        )
+
+    if request.challenge_id == "debug_poly_lost_tail_pointer":
+        if request.action == "relink_result_tail":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Pointer connection repaired! res_tail->next now links to the new term node."
+                ),
+                fixed_state=[5, 4, 2],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Newly created term node was lost because res_tail->next was not updated.",
+            fixed_state=[5, 4, 2],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -456,6 +575,43 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
             "q4": "A single-node circular list has its next pointer pointing back to itself.",
             "q5": "With a tail pointer, tail->next is head, so inserting at head or tail is O(1).",
             "q6": "Deleting the only node leaves zero nodes, so both head and tail become NULL.",
+        }
+    elif topic in (
+        "polynomial",
+        "polynomial_applications",
+        "polynomial_arithmetic",
+        "polynomial_linked_list",
+    ):
+        correct_answers = {
+            "q1": "q1_opt_b",  # coeff, exp, next pointer
+            "q2": "q2_opt_a",  # descending exponent order allows O(m + n) merge
+            "q3": "q3_opt_c",  # zero-coefficient terms are omitted
+            "q4": "q4_opt_b",  # sparse representation saves memory vs huge array
+            "q5": "q5_opt_a",  # match exponents: add coeffs, keep exp
+            "q6": "q6_opt_c",  # multiply terms: multiply coeffs, add exponents
+        }
+        explanations = {
+            "q1": "Each polynomial linked-list node stores three fields: coeff, exp, and next.",
+            "q2": (
+                "Descending exponent ordering lets addition and subtraction use a "
+                "single O(m + n) pass."
+            ),
+            "q3": (
+                "Zero-coefficient terms evaluate to 0, so skipping them preserves "
+                "sparse memory efficiency."
+            ),
+            "q4": (
+                "A dense array for 3x^1000 + 2 wastes 999 zero slots, whereas a "
+                "linked list uses only 2 nodes."
+            ),
+            "q5": (
+                "When exponents match during addition, add coefficients and retain "
+                "the shared exponent."
+            ),
+            "q6": (
+                "Multiplying ax^m by bx^n gives (a * b)x^(m + n) — coefficients "
+                "multiply and exponents add."
+            ),
         }
     else:
         correct_answers = {

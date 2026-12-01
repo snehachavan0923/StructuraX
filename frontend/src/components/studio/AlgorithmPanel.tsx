@@ -8,7 +8,11 @@ import {
 } from "./algorithmDefinitions";
 
 export interface AlgorithmPanelProps {
-  topic: "singly_linked_list" | "doubly_linked_list" | "circular_linked_list";
+  topic:
+    | "singly_linked_list"
+    | "doubly_linked_list"
+    | "circular_linked_list"
+    | "polynomial_applications";
   operation: string | number;
   presetId?: string;
   activeLineId?: string | null;

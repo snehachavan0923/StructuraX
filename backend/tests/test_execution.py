@@ -166,6 +166,47 @@ def test_execution_polynomial():
     assert data["operation"] == "ADD"
     assert "6x^2 + 5x + 4" in data["final_state"]["expression"]
 
+    # Subtract with polynomial_applications topic slug
+    sub_resp = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "polynomial_applications",
+            "operation": 3,  # SUBTRACT
+            "coeffs1": [5, 4, 2],
+            "exps1": [3, 2, 0],
+            "coeffs2": [3, 2, 1],
+            "exps2": [3, 1, 0],
+        },
+    )
+    assert sub_resp.status_code == 200
+    sub_data = sub_resp.json()
+    assert sub_data["operation"] == "SUBTRACT"
+    assert sub_data["final_state"]["terms"] == [
+        {"coeff": 2, "exp": 3},
+        {"coeff": 4, "exp": 2},
+        {"coeff": -2, "exp": 1},
+        {"coeff": 1, "exp": 0},
+    ]
+
+    # Multiply with step events
+    mul_resp = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "polynomial_applications",
+            "operation": 4,  # MULTIPLY
+            "coeffs1": [2, 1],
+            "exps1": [1, 0],
+            "coeffs2": [3, 2],
+            "exps2": [1, 0],
+        },
+    )
+    assert mul_resp.status_code == 200
+    mul_data = mul_resp.json()
+    assert mul_data["operation"] == "MULTIPLY"
+    assert "6x^2 + 7x + 2" in mul_data["final_state"]["expression"]
+    assert any(e["event_type"] == "VISIT_NODE" for e in mul_data["events"])
+    assert any(e["event_type"] == "COMPARE" for e in mul_data["events"])
+
 
 def test_predict_and_debug_checks():
     # SLL predict
@@ -191,3 +232,44 @@ def test_predict_and_debug_checks():
     )
     assert res_cll.status_code == 200
     assert res_cll.json()["resolved"] is True
+
+    # Polynomial predict, debug, quiz
+    res_poly_pred = client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "polynomial_applications",
+            "scenario_id": "pred_poly_match_exp",
+            "selected_option_id": "opt_combine_coeffs",
+        },
+    )
+    assert res_poly_pred.status_code == 200
+    assert res_poly_pred.json()["is_correct"] is True
+
+    res_poly_dbg = client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "polynomial_applications",
+            "challenge_id": "debug_poly_wrong_exp_add",
+            "action": "keep_common_exponent",
+        },
+    )
+    assert res_poly_dbg.status_code == 200
+    assert res_poly_dbg.json()["resolved"] is True
+
+    res_poly_quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "polynomial_applications",
+            "answers": {
+                "q1": "q1_opt_b",
+                "q2": "q2_opt_a",
+                "q3": "q3_opt_c",
+                "q4": "q4_opt_b",
+                "q5": "q5_opt_a",
+                "q6": "q6_opt_c",
+            },
+        },
+    )
+    assert res_poly_quiz.status_code == 200
+    assert res_poly_quiz.json()["score"] == 6
+    assert res_poly_quiz.json()["passed"] is True

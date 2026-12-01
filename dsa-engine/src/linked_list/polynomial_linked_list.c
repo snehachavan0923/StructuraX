@@ -180,17 +180,27 @@ char *structurax_poly_execute(
         case POLY_OP_CREATE:
         case POLY_OP_DISPLAY: {
             op_name = "DISPLAY";
-            trace_add_event(&tc, "VISIT_NODE", poly1.head ? "node-0" : NULL, "{\"desc\":\"displaying_polynomial_terms\"}", "{}");
-            trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"displayed\"}", "{}");
-            // Result is same as poly1
             poly_node_t *c = poly1.head;
+            if (c == NULL) {
+                trace_add_event(&tc, "VISIT_NODE", NULL, "{\"desc\":\"displaying_empty_polynomial\"}", "{}");
+            }
+            int idx = 0;
             while (c != NULL) {
+                char nid[32];
+                char pl[128];
+                snprintf(nid, sizeof(nid), "p1-%d", idx++);
+                snprintf(pl, sizeof(pl), "{\"action\":\"display_term\",\"coeff\":%d,\"exp\":%d}", c->coeff, c->exp);
+                tc.visits++;
+                trace_add_event(&tc, "VISIT_NODE", nid, pl, "{}");
+
                 poly_node_t *n = poly_create_node(result.next_node_id++, c->coeff, c->exp);
+                tc.allocations++;
                 if (result.head == NULL) { result.head = n; res_tail = n; }
                 else { res_tail->next = n; res_tail = n; }
                 result.size++;
                 c = c->next;
             }
+            trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"displayed\"}", "{}");
             break;
         }
 
@@ -198,14 +208,18 @@ char *structurax_poly_execute(
             op_name = "ADD";
             poly_node_t *p1 = poly1.head;
             poly_node_t *p2 = poly2.head;
+            int idx1 = 0;
+            int idx2 = 0;
 
             while (p1 != NULL || p2 != NULL) {
                 tc.visits++;
                 if (p1 != NULL && p2 != NULL && p1->exp == p2->exp) {
                     int sum_c = p1->coeff + p2->coeff;
-                    char cmp[128];
-                    snprintf(cmp, sizeof(cmp), "{\"action\":\"match_exp\",\"exp\":%d,\"sum_coeff\":%d}", p1->exp, sum_c);
-                    trace_add_event(&tc, "COMPARE", NULL, cmp, "{\"combined\":true}");
+                    char nid[32];
+                    char cmp[160];
+                    snprintf(nid, sizeof(nid), "p1-%d", idx1);
+                    snprintf(cmp, sizeof(cmp), "{\"action\":\"match_exp\",\"exp\":%d,\"c1\":%d,\"c2\":%d,\"sum_coeff\":%d,\"idx1\":%d,\"idx2\":%d}", p1->exp, p1->coeff, p2->coeff, sum_c, idx1, idx2);
+                    trace_add_event(&tc, "COMPARE", nid, cmp, "{\"combined\":true}");
                     if (sum_c != 0) {
                         poly_node_t *n = poly_create_node(result.next_node_id++, sum_c, p1->exp);
                         tc.allocations++;
@@ -215,26 +229,34 @@ char *structurax_poly_execute(
                     }
                     p1 = p1->next;
                     p2 = p2->next;
+                    idx1++;
+                    idx2++;
                 } else if (p2 == NULL || (p1 != NULL && p1->exp > p2->exp)) {
                     poly_node_t *n = poly_create_node(result.next_node_id++, p1->coeff, p1->exp);
                     tc.allocations++;
+                    char nid[32];
                     char pl[128];
-                    snprintf(pl, sizeof(pl), "{\"action\":\"take_p1\",\"coeff\":%d,\"exp\":%d}", p1->coeff, p1->exp);
-                    trace_add_event(&tc, "VISIT_NODE", NULL, pl, "{}");
+                    snprintf(nid, sizeof(nid), "p1-%d", idx1);
+                    snprintf(pl, sizeof(pl), "{\"action\":\"take_p1\",\"coeff\":%d,\"exp\":%d,\"idx1\":%d,\"idx2\":%d}", p1->coeff, p1->exp, idx1, idx2);
+                    trace_add_event(&tc, "VISIT_NODE", nid, pl, "{}");
                     if (result.head == NULL) { result.head = n; res_tail = n; }
                     else { res_tail->next = n; res_tail = n; }
                     result.size++;
                     p1 = p1->next;
+                    idx1++;
                 } else {
                     poly_node_t *n = poly_create_node(result.next_node_id++, p2->coeff, p2->exp);
                     tc.allocations++;
+                    char nid[32];
                     char pl[128];
-                    snprintf(pl, sizeof(pl), "{\"action\":\"take_p2\",\"coeff\":%d,\"exp\":%d}", p2->coeff, p2->exp);
-                    trace_add_event(&tc, "VISIT_NODE", NULL, pl, "{}");
+                    snprintf(nid, sizeof(nid), "p2-%d", idx2);
+                    snprintf(pl, sizeof(pl), "{\"action\":\"take_p2\",\"coeff\":%d,\"exp\":%d,\"idx1\":%d,\"idx2\":%d}", p2->coeff, p2->exp, idx1, idx2);
+                    trace_add_event(&tc, "VISIT_NODE", nid, pl, "{}");
                     if (result.head == NULL) { result.head = n; res_tail = n; }
                     else { res_tail->next = n; res_tail = n; }
                     result.size++;
                     p2 = p2->next;
+                    idx2++;
                 }
             }
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"polynomials_added\"}", "{}");
@@ -245,14 +267,18 @@ char *structurax_poly_execute(
             op_name = "SUBTRACT";
             poly_node_t *p1 = poly1.head;
             poly_node_t *p2 = poly2.head;
+            int idx1 = 0;
+            int idx2 = 0;
 
             while (p1 != NULL || p2 != NULL) {
                 tc.visits++;
                 if (p1 != NULL && p2 != NULL && p1->exp == p2->exp) {
                     int diff_c = p1->coeff - p2->coeff;
-                    char cmp[128];
-                    snprintf(cmp, sizeof(cmp), "{\"action\":\"match_exp\",\"exp\":%d,\"diff_coeff\":%d}", p1->exp, diff_c);
-                    trace_add_event(&tc, "COMPARE", NULL, cmp, "{\"combined\":true}");
+                    char nid[32];
+                    char cmp[160];
+                    snprintf(nid, sizeof(nid), "p1-%d", idx1);
+                    snprintf(cmp, sizeof(cmp), "{\"action\":\"match_exp\",\"exp\":%d,\"c1\":%d,\"c2\":%d,\"diff_coeff\":%d,\"idx1\":%d,\"idx2\":%d}", p1->exp, p1->coeff, p2->coeff, diff_c, idx1, idx2);
+                    trace_add_event(&tc, "COMPARE", nid, cmp, "{\"combined\":true}");
                     if (diff_c != 0) {
                         poly_node_t *n = poly_create_node(result.next_node_id++, diff_c, p1->exp);
                         tc.allocations++;
@@ -262,20 +288,34 @@ char *structurax_poly_execute(
                     }
                     p1 = p1->next;
                     p2 = p2->next;
+                    idx1++;
+                    idx2++;
                 } else if (p2 == NULL || (p1 != NULL && p1->exp > p2->exp)) {
                     poly_node_t *n = poly_create_node(result.next_node_id++, p1->coeff, p1->exp);
                     tc.allocations++;
+                    char nid[32];
+                    char pl[128];
+                    snprintf(nid, sizeof(nid), "p1-%d", idx1);
+                    snprintf(pl, sizeof(pl), "{\"action\":\"take_p1\",\"coeff\":%d,\"exp\":%d,\"idx1\":%d,\"idx2\":%d}", p1->coeff, p1->exp, idx1, idx2);
+                    trace_add_event(&tc, "VISIT_NODE", nid, pl, "{}");
                     if (result.head == NULL) { result.head = n; res_tail = n; }
                     else { res_tail->next = n; res_tail = n; }
                     result.size++;
                     p1 = p1->next;
+                    idx1++;
                 } else {
                     poly_node_t *n = poly_create_node(result.next_node_id++, -p2->coeff, p2->exp);
                     tc.allocations++;
+                    char nid[32];
+                    char pl[128];
+                    snprintf(nid, sizeof(nid), "p2-%d", idx2);
+                    snprintf(pl, sizeof(pl), "{\"action\":\"take_p2_neg\",\"coeff\":%d,\"orig_coeff\":%d,\"exp\":%d,\"idx1\":%d,\"idx2\":%d}", -p2->coeff, p2->coeff, p2->exp, idx1, idx2);
+                    trace_add_event(&tc, "VISIT_NODE", nid, pl, "{}");
                     if (result.head == NULL) { result.head = n; res_tail = n; }
                     else { res_tail->next = n; res_tail = n; }
                     result.size++;
                     p2 = p2->next;
+                    idx2++;
                 }
             }
             trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"polynomials_subtracted\"}", "{}");
@@ -284,31 +324,57 @@ char *structurax_poly_execute(
 
         case POLY_OP_MULTIPLY: {
             op_name = "MULTIPLY";
-            // Accumulate in an exponent array up to degree 100
+            // Accumulate in an exponent array up to degree 100 (non-negative exponents)
             int max_deg = 100;
             int accum[101] = {0};
+            int out_of_range = 0;
 
-            for (poly_node_t *p1 = poly1.head; p1 != NULL; p1 = p1->next) {
-                for (poly_node_t *p2 = poly2.head; p2 != NULL; p2 = p2->next) {
+            int idx1 = 0;
+            for (poly_node_t *p1 = poly1.head; p1 != NULL; p1 = p1->next, idx1++) {
+                int idx2 = 0;
+                for (poly_node_t *p2 = poly2.head; p2 != NULL; p2 = p2->next, idx2++) {
                     tc.visits++;
                     int new_e = p1->exp + p2->exp;
                     int new_c = p1->coeff * p2->coeff;
-                    if (new_e <= max_deg) {
-                        accum[new_e] += new_c;
+                    if (new_e < 0 || new_e > max_deg) {
+                        out_of_range = 1;
+                        is_valid = 0;
+                        snprintf(validation_msg, sizeof(validation_msg), "Product exponent %d exceeds native engine [0, 100] degree range", new_e);
+                        char err_pl[160];
+                        snprintf(err_pl, sizeof(err_pl), "{\"error\":\"exp_out_of_range\",\"prod_exp\":%d}", new_e);
+                        trace_add_event(&tc, "OPERATION_ERROR", NULL, err_pl, "{}");
+                        break;
                     }
+                    accum[new_e] += new_c;
+                    char nid[32];
+                    char pl[192];
+                    snprintf(nid, sizeof(nid), "p1-%d", idx1);
+                    snprintf(
+                        pl,
+                        sizeof(pl),
+                        "{\"action\":\"mul_term\",\"c1\":%d,\"e1\":%d,\"c2\":%d,\"e2\":%d,\"prod_coeff\":%d,\"prod_exp\":%d,\"accum_coeff\":%d,\"idx1\":%d,\"idx2\":%d}",
+                        p1->coeff, p1->exp, p2->coeff, p2->exp, new_c, new_e, accum[new_e], idx1, idx2
+                    );
+                    trace_add_event(&tc, "VISIT_NODE", nid, pl, "{}");
                 }
+                if (out_of_range) break;
             }
 
-            for (int e = max_deg; e >= 0; e--) {
-                if (accum[e] != 0) {
-                    poly_node_t *n = poly_create_node(result.next_node_id++, accum[e], e);
-                    tc.allocations++;
-                    if (result.head == NULL) { result.head = n; res_tail = n; }
-                    else { res_tail->next = n; res_tail = n; }
-                    result.size++;
+            if (!out_of_range) {
+                for (int e = max_deg; e >= 0; e--) {
+                    if (accum[e] != 0) {
+                        poly_node_t *n = poly_create_node(result.next_node_id++, accum[e], e);
+                        tc.allocations++;
+                        char pl[128];
+                        snprintf(pl, sizeof(pl), "{\"action\":\"emit_term\",\"coeff\":%d,\"exp\":%d}", accum[e], e);
+                        trace_add_event(&tc, "COMPARE", NULL, pl, "{\"combined\":true}");
+                        if (result.head == NULL) { result.head = n; res_tail = n; }
+                        else { res_tail->next = n; res_tail = n; }
+                        result.size++;
+                    }
                 }
+                trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"polynomials_multiplied\"}", "{}");
             }
-            trace_add_event(&tc, "OPERATION_COMPLETE", NULL, "{\"status\":\"polynomials_multiplied\"}", "{}");
             break;
         }
     }

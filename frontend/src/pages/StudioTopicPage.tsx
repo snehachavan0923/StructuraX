@@ -33,6 +33,7 @@ import { MemoryAllocationStudio } from "../components/topics/memory-allocation/M
 import { SinglyLinkedListStudio } from "../components/topics/singly-linked-list/SinglyLinkedListStudio";
 import { DoublyLinkedListStudio } from "../components/topics/doubly-linked-list/DoublyLinkedListStudio";
 import { CircularLinkedListStudio } from "../components/topics/circular-linked-list/CircularLinkedListStudio";
+import { PolynomialApplicationsStudio } from "../components/topics/polynomial-applications/PolynomialApplicationsStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -118,6 +119,22 @@ export default function StudioTopicPage() {
   ) {
     return (
       <CircularLinkedListStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "polynomial-applications" ||
+    topicInfo.id === "polynomial" ||
+    topicInfo.id === "polynomial-arithmetic" ||
+    topicInfo.id === "polynomial-linked-list"
+  ) {
+    return (
+      <PolynomialApplicationsStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

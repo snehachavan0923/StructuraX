@@ -31,6 +31,12 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("circular_linked_list", "DELETE_BACK").title).toContain("Delete from End");
     expect(getAlgorithmForOperation("circular_linked_list", "TRAVERSE").title).toContain("Circular Traversal");
     expect(getAlgorithmForOperation("circular_linked_list", "REVERSE").title).toContain("Reverse Circular List");
+
+    // Polynomial
+    expect(getAlgorithmForOperation("polynomial_applications", "DISPLAY").title).toContain("POLY");
+    expect(getAlgorithmForOperation("polynomial_applications", "ADD").title).toContain("Add Two Polynomials");
+    expect(getAlgorithmForOperation("polynomial_applications", "SUBTRACT").title).toContain("Subtract");
+    expect(getAlgorithmForOperation("polynomial_applications", "MULTIPLY").title).toContain("Multiply");
   });
 });
 

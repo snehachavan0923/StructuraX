@@ -50,7 +50,49 @@ static void test_poly_operations(void) {
     printf("All polynomial linked list C engine tests passed!\n");
 }
 
+static void test_poly_edge_cases(void) {
+    // 1. Zero-coefficient skipping & empty polynomial
+    int zc1[] = {0, 5, 0};
+    int ze1[] = {3, 2, 0};
+    char *trace = structurax_poly_execute(zc1, ze1, 3, NULL, NULL, 0, POLY_OP_DISPLAY);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"size\":1") != NULL);
+    assert(strstr(trace, "5x^2") != NULL);
+    structurax_free_string(trace);
+
+    // Empty polynomials add -> 0
+    trace = structurax_poly_execute(NULL, NULL, 0, NULL, NULL, 0, POLY_OP_ADD);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"expression\":\"0\"") != NULL);
+    structurax_free_string(trace);
+
+    // 2. Cancellation when summing opposite coefficients: (3x^2 + 2) + (-3x^2 + 1) = 3
+    int cc1[] = {3, 2};
+    int ce1[] = {2, 0};
+    int cc2[] = {-3, 1};
+    int ce2[] = {2, 0};
+    trace = structurax_poly_execute(cc1, ce1, 2, cc2, ce2, 2, POLY_OP_ADD);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"expression\":\"3\"") != NULL);
+    assert(strstr(trace, "\"sum_coeff\":0") != NULL);
+    structurax_free_string(trace);
+
+    // 3. Negative exponent safety check in multiply
+    int nec1[] = {2};
+    int nee1[] = {-1};
+    int nec2[] = {3};
+    int nee2[] = {0};
+    trace = structurax_poly_execute(nec1, nee1, 1, nec2, nee2, 1, POLY_OP_MULTIPLY);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"valid\":false") != NULL);
+    assert(strstr(trace, "OPERATION_ERROR") != NULL);
+    structurax_free_string(trace);
+
+    printf("All polynomial edge-case C engine tests passed!\n");
+}
+
 int main(void) {
     test_poly_operations();
+    test_poly_edge_cases();
     return 0;
 }
