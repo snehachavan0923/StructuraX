@@ -5,6 +5,7 @@ import { cn } from "../../../lib/utils";
 import { DLL_ANIMATION_PRESETS, type DllAnimationPreset } from "./dllData";
 import { DllVisualizer } from "./DllVisualizer";
 import type { DllAnimationFrame } from "./dllTracePlayer";
+import { AlgorithmPanel } from "../../studio/AlgorithmPanel";
 
 export interface DllAnimationStageProps {
   preset: DllAnimationPreset;
@@ -33,7 +34,7 @@ export function DllAnimationStage({
   const currentFrame = safeFrames[safeIdx] ?? null;
 
   return (
-    <div className="flex flex-col items-center w-full max-w-5xl space-y-4">
+    <div className="flex flex-col items-center w-full max-w-7xl space-y-4">
       {/* Native C11 animation scenarios */}
       <div
         role="tablist"
@@ -99,10 +100,26 @@ export function DllAnimationStage({
           </p>
         </div>
       ) : (
-        <DllVisualizer
-          frame={currentFrame}
-          engineLabel={`Native C11 Engine • Step ${safeIdx + 1}/${safeFrames.length}`}
-        />
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="w-full lg:col-span-7">
+            <DllVisualizer
+              frame={currentFrame}
+              engineLabel={`Native C11 Engine • Step ${safeIdx + 1}/${safeFrames.length}`}
+            />
+          </div>
+          <div className="w-full lg:col-span-5">
+            <AlgorithmPanel
+              topic="doubly_linked_list"
+              operation={preset.operation}
+              presetId={preset.id}
+              activeLineId={currentFrame.activeLineId}
+              stepNumber={safeIdx + 1}
+              totalSteps={safeFrames.length}
+              stepExplanation={currentFrame.explanation}
+              pointerSummary={currentFrame.pointerSummary}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

@@ -33,6 +33,7 @@ export interface CllAnimationFrame {
     tail?: string | null;
   };
   highlightedEdgeFromId: string | null;
+  activeLineId?: string | null;
   isSelfLoop?: boolean;
   cycleClosed?: boolean;
   isReversedPreview?: boolean;
@@ -128,6 +129,7 @@ export function buildCllTraceFrames(
     nodes: cloneNodes(orderNodesFromHead(nodes, headId)),
     pointers: { tail: tailId },
     highlightedEdgeFromId: null,
+    activeLineId: "init",
     isSelfLoop: nodes.length === 1,
     cycleClosed,
   });
@@ -151,10 +153,12 @@ export function buildCllTraceFrames(
     let currentLabel = eventType;
     let explanation = desc || `Executed ${eventType} on native C engine.`;
     let highlightedEdge: string | null = null;
+    let activeLineId: string | null = null;
     let isError = false;
 
     switch (eventType) {
       case "ALLOCATE_NODE": {
+        activeLineId = "alloc";
         const val = context.requestedValue ?? (ev.payload?.value as number) ?? 42;
         const newId = targetNodeId ?? `node-${nodes.length}`;
         allocatedId = newId;
@@ -174,6 +178,18 @@ export function buildCllTraceFrames(
       }
 
       case "SET_NEXT": {
+        if (trace.operation.includes("FRONT")) {
+          activeLineId = "link_new";
+        } else if (trace.operation.includes("BACK")) {
+          activeLineId = "link_new";
+        } else if (trace.operation.includes("REVERSE")) {
+          activeLineId = "reverse_ptr";
+        } else if (trace.operation.includes("DELETE")) {
+          activeLineId = "link_curr";
+        } else {
+          activeLineId = "link_new";
+        }
+
         if (targetNodeId) {
           highlightedEdge = targetNodeId;
           currentLabel = "Rewire Pointer (next)";
@@ -198,6 +214,7 @@ export function buildCllTraceFrames(
       }
 
       case "UPDATE_HEAD": {
+        activeLineId = "update_head";
         headId = targetNodeId;
         currentLabel = "Update Head Pointer";
         if (headId === null) {
@@ -213,6 +230,7 @@ export function buildCllTraceFrames(
       }
 
       case "UPDATE_TAIL": {
+        activeLineId = "update_tail";
         tailId = targetNodeId;
         currentLabel = "Update Tail Pointer";
         if (tailId === null) {
@@ -227,6 +245,16 @@ export function buildCllTraceFrames(
       }
 
       case "VISIT_NODE": {
+        if (trace.operation.includes("SEARCH")) {
+          activeLineId = "advance";
+        } else if (trace.operation.includes("TRAVERSE")) {
+          activeLineId = "visit";
+        } else if (trace.operation.includes("REVERSE")) {
+          activeLineId = "advance";
+        } else {
+          activeLineId = "find_pos";
+        }
+
         lastVisitedId = targetNodeId;
         currentLabel = "Visit Node";
         if (targetNodeId) {
@@ -241,6 +269,7 @@ export function buildCllTraceFrames(
       }
 
       case "COMPARE": {
+        activeLineId = "compare";
         lastVisitedId = targetNodeId;
         currentLabel = "Compare Value";
         if (targetNodeId) {
@@ -253,6 +282,7 @@ export function buildCllTraceFrames(
       }
 
       case "RELEASE_NODE": {
+        activeLineId = "free";
         currentLabel = "Free Memory (free)";
         if (targetNodeId) {
           nodes = nodes.map((n) => (n.id === targetNodeId ? { ...n, role: "freed" } : n));
@@ -262,6 +292,7 @@ export function buildCllTraceFrames(
       }
 
       case "TRAVERSE_COMPLETE": {
+        activeLineId = "done";
         currentLabel = "Circular Traversal Complete";
         explanation = "Full circular cycle traversed. Stop condition (curr == head) satisfied without infinite looping.";
         break;
@@ -277,6 +308,12 @@ export function buildCllTraceFrames(
       case "OPERATION_COMPLETE": {
         currentLabel = "Operation Complete";
         const found = ev.payload?.found;
+        if (trace.operation.includes("SEARCH")) {
+          activeLineId = found ? "compare" : "not_found";
+        } else {
+          activeLineId = "done";
+        }
+
         if (found === true && targetNodeId) {
           foundNodeId = targetNodeId;
           nodes = nodes.map((n) => (n.id === targetNodeId ? { ...n, role: "found" } : n));
@@ -318,6 +355,7 @@ export function buildCllTraceFrames(
         tail: tailId,
       },
       highlightedEdgeFromId: highlightedEdge,
+      activeLineId,
       isSelfLoop,
       cycleClosed,
       isError,

@@ -1,0 +1,509 @@
+export interface AlgorithmLine {
+  id: string;
+  text: string;
+  explanation: string;
+  indent?: number;
+}
+
+export interface AlgorithmDefinition {
+  id: string;
+  topic: "singly_linked_list" | "doubly_linked_list" | "circular_linked_list";
+  operationName: string;
+  title: string;
+  lines: AlgorithmLine[];
+}
+
+export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
+  // ==========================================
+  // SINGLY LINKED LIST ALGORITHMS
+  // ==========================================
+  "sll_create": {
+    id: "sll_create",
+    topic: "singly_linked_list",
+    operationName: "CREATE",
+    title: "SLL: Create Empty List",
+    lines: [
+      { id: "init", text: "head = NULL;", explanation: "Initialize head pointer to NULL representing an empty list." },
+      { id: "done", text: "return head;", explanation: "Empty list successfully initialized." },
+    ],
+  },
+  "sll_insert_front": {
+    id: "sll_insert_front",
+    topic: "singly_linked_list",
+    operationName: "INSERT_FRONT",
+    title: "SLL: Insert at Beginning",
+    lines: [
+      { id: "alloc", text: "newNode = (node_t *)malloc(sizeof(node_t));", explanation: "Allocate memory on the heap for the new node." },
+      { id: "set_data", text: "newNode->data = value;", explanation: "Assign payload value into the allocated node." },
+      { id: "set_next", text: "newNode->next = head;", explanation: "Connect new node's next pointer to the current head." },
+      { id: "update_head", text: "head = newNode;", explanation: "Redirect head pointer to anchor at the new node." },
+      { id: "done", text: "return head;", explanation: "Front insertion complete in O(1) time." },
+    ],
+  },
+  "sll_insert_back": {
+    id: "sll_insert_back",
+    topic: "singly_linked_list",
+    operationName: "INSERT_BACK",
+    title: "SLL: Insert at End",
+    lines: [
+      { id: "alloc", text: "newNode = (node_t *)malloc(sizeof(node_t));", explanation: "Allocate heap memory for the new node." },
+      { id: "set_data", text: "newNode->data = value; newNode->next = NULL;", explanation: "Initialize payload value and set next to NULL." },
+      { id: "check_empty", text: "if (head == NULL) { head = newNode; return head; }", explanation: "If list is empty, new node becomes the head." },
+      { id: "find_tail", text: "curr = head; while (curr->next != NULL) curr = curr->next;", explanation: "Traverse list to reach the final node." },
+      { id: "link_tail", text: "curr->next = newNode;", explanation: "Link the final node's next pointer to the new node." },
+      { id: "done", text: "return head;", explanation: "Back insertion complete." },
+    ],
+  },
+  "sll_insert_at": {
+    id: "sll_insert_at",
+    topic: "singly_linked_list",
+    operationName: "INSERT_AT",
+    title: "SLL: Insert at Position",
+    lines: [
+      { id: "alloc", text: "newNode = (node_t *)malloc(sizeof(node_t));", explanation: "Allocate memory for the new node." },
+      { id: "set_data", text: "newNode->data = value;", explanation: "Set value in the newly allocated node." },
+      { id: "find_pos", text: "curr = head; for (i = 0; i < pos - 1; i++) curr = curr->next;", explanation: "Advance pointer to predecessor at position - 1." },
+      { id: "link_new", text: "newNode->next = curr->next;", explanation: "Link new node's next pointer to predecessor's successor." },
+      { id: "link_curr", text: "curr->next = newNode;", explanation: "Connect predecessor's next pointer to the new node." },
+      { id: "done", text: "return head;", explanation: "Node spliced into position." },
+    ],
+  },
+  "sll_delete_front": {
+    id: "sll_delete_front",
+    topic: "singly_linked_list",
+    operationName: "DELETE_FRONT",
+    title: "SLL: Delete from Beginning",
+    lines: [
+      { id: "check_empty", text: "if (head == NULL) return NULL;", explanation: "Guard check against deleting from an empty list." },
+      { id: "temp_head", text: "temp = head;", explanation: "Store reference to current head node before advancing." },
+      { id: "advance_head", text: "head = head->next;", explanation: "Advance head pointer to the second node." },
+      { id: "free", text: "free(temp);", explanation: "Deallocate heap memory of the deleted node." },
+      { id: "done", text: "return head;", explanation: "Head node successfully removed." },
+    ],
+  },
+  "sll_delete_back": {
+    id: "sll_delete_back",
+    topic: "singly_linked_list",
+    operationName: "DELETE_BACK",
+    title: "SLL: Delete from End",
+    lines: [
+      { id: "check_empty", text: "if (head == NULL) return NULL;", explanation: "Cannot delete from an empty list." },
+      { id: "find_tail", text: "while (curr->next != NULL) { prev = curr; curr = curr->next; }", explanation: "Scan to locate last node and its predecessor." },
+      { id: "unlink_tail", text: "prev->next = NULL;", explanation: "Terminate list before the last node with NULL." },
+      { id: "free", text: "free(curr);", explanation: "Release memory of the removed tail node." },
+      { id: "done", text: "return head;", explanation: "Tail node successfully removed." },
+    ],
+  },
+  "sll_delete_at": {
+    id: "sll_delete_at",
+    topic: "singly_linked_list",
+    operationName: "DELETE_AT",
+    title: "SLL: Delete at Position",
+    lines: [
+      { id: "find_pos", text: "for (i = 0; i < pos - 1; i++) prev = prev->next;", explanation: "Navigate to the node immediately before the target." },
+      { id: "temp", text: "target = prev->next;", explanation: "Hold pointer to the target node to be removed." },
+      { id: "unlink", text: "prev->next = target->next;", explanation: "Bypass target node by linking predecessor directly to successor." },
+      { id: "free", text: "free(target);", explanation: "Free memory occupied by the target node." },
+      { id: "done", text: "return head;", explanation: "Node successfully removed at position." },
+    ],
+  },
+  "sll_search": {
+    id: "sll_search",
+    topic: "singly_linked_list",
+    operationName: "SEARCH",
+    title: "SLL: Search for Value",
+    lines: [
+      { id: "init", text: "curr = head;", explanation: "Initialize scan pointer at the head node." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Iterate through nodes until reaching list termination." },
+      { id: "compare", text: "    if (curr->data == key) return FOUND;", indent: 1, explanation: "Compare node payload against target search key." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Advance to the next node in the sequence." },
+      { id: "not_found", text: "return NOT_FOUND;", explanation: "Reached end of list without detecting the target value." },
+    ],
+  },
+  "sll_traverse": {
+    id: "sll_traverse",
+    topic: "singly_linked_list",
+    operationName: "TRAVERSE",
+    title: "SLL: Sequential Traversal",
+    lines: [
+      { id: "init", text: "curr = head;", explanation: "Start traversal at the head of the list." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Continue while current pointer references a valid node." },
+      { id: "visit", text: "    visit(curr->data);", indent: 1, explanation: "Process or print data in the current node." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Step forward using node's next pointer." },
+      { id: "done", text: "return;", explanation: "Finished traversing all nodes in the list." },
+    ],
+  },
+  "sll_reverse": {
+    id: "sll_reverse",
+    topic: "singly_linked_list",
+    operationName: "REVERSE",
+    title: "SLL: Reverse Iterative",
+    lines: [
+      { id: "init", text: "prev = NULL; curr = head;", explanation: "Initialize pointers: prev starts at NULL, curr at head." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Iterate through each node in the list." },
+      { id: "save_next", text: "    next = curr->next;", indent: 1, explanation: "Store next node before breaking the forward pointer." },
+      { id: "reverse_ptr", text: "    curr->next = prev;", indent: 1, explanation: "Reverse link: make current node point backward to prev." },
+      { id: "advance", text: "    prev = curr; curr = next;", indent: 1, explanation: "Advance sliding window forward by one position." },
+      { id: "update_head", text: "head = prev;", explanation: "Re-anchor head to the new front (former tail)." },
+    ],
+  },
+
+  // ==========================================
+  // DOUBLY LINKED LIST ALGORITHMS
+  // ==========================================
+  "dll_create": {
+    id: "dll_create",
+    topic: "doubly_linked_list",
+    operationName: "CREATE",
+    title: "DLL: Create Empty List",
+    lines: [
+      { id: "init", text: "head = NULL; tail = NULL;", explanation: "Initialize both head and tail pointers to NULL." },
+      { id: "done", text: "return;", explanation: "Empty doubly linked list created." },
+    ],
+  },
+  "dll_insert_front": {
+    id: "dll_insert_front",
+    topic: "doubly_linked_list",
+    operationName: "INSERT_FRONT",
+    title: "DLL: Insert at Beginning",
+    lines: [
+      { id: "alloc", text: "newNode = (dll_node_t *)malloc(sizeof(dll_node_t));", explanation: "Allocate memory for node containing prev, data, and next." },
+      { id: "set_data", text: "newNode->data = value; newNode->prev = NULL;", explanation: "Set value; front node has prev = NULL." },
+      { id: "set_next", text: "newNode->next = head;", explanation: "Link new node's next pointer forward to current head." },
+      { id: "set_prev", text: "if (head != NULL) head->prev = newNode; else tail = newNode;", explanation: "Update old head's prev pointer back to new node." },
+      { id: "update_head", text: "head = newNode;", explanation: "Update head pointer to anchor at new node." },
+      { id: "done", text: "return head;", explanation: "Bidirectional front insertion complete." },
+    ],
+  },
+  "dll_insert_back": {
+    id: "dll_insert_back",
+    topic: "doubly_linked_list",
+    operationName: "INSERT_BACK",
+    title: "DLL: Insert at End",
+    lines: [
+      { id: "alloc", text: "newNode = (dll_node_t *)malloc(sizeof(dll_node_t));", explanation: "Allocate heap memory for the new node." },
+      { id: "set_data", text: "newNode->data = value; newNode->next = NULL;", explanation: "Set value; terminal tail node has next = NULL." },
+      { id: "set_prev", text: "newNode->prev = tail;", explanation: "Link new node's prev pointer backward to current tail." },
+      { id: "set_next", text: "if (tail != NULL) tail->next = newNode; else head = newNode;", explanation: "Link current tail's next pointer forward to new node." },
+      { id: "update_tail", text: "tail = newNode;", explanation: "Update tail pointer to reference new node." },
+      { id: "done", text: "return head;", explanation: "Bidirectional back insertion complete in O(1)." },
+    ],
+  },
+  "dll_insert_at": {
+    id: "dll_insert_at",
+    topic: "doubly_linked_list",
+    operationName: "INSERT_AT",
+    title: "DLL: Insert at Position",
+    lines: [
+      { id: "alloc", text: "newNode = (dll_node_t *)malloc(sizeof(dll_node_t));", explanation: "Allocate heap memory for the interior node." },
+      { id: "find_pos", text: "curr = head; for (i = 0; i < pos - 1; i++) curr = curr->next;", explanation: "Advance pointer to predecessor at position - 1." },
+      { id: "set_next", text: "newNode->next = curr->next; newNode->prev = curr;", explanation: "Link new node to both adjacent neighbors." },
+      { id: "link_succ", text: "if (curr->next != NULL) curr->next->prev = newNode;", explanation: "Update successor's prev pointer backward to new node." },
+      { id: "link_curr", text: "curr->next = newNode;", explanation: "Update predecessor's next pointer forward to new node." },
+      { id: "done", text: "return head;", explanation: "Four bidirectional pointers successfully synchronized." },
+    ],
+  },
+  "dll_delete_front": {
+    id: "dll_delete_front",
+    topic: "doubly_linked_list",
+    operationName: "DELETE_FRONT",
+    title: "DLL: Delete from Beginning",
+    lines: [
+      { id: "check_empty", text: "if (head == NULL) return NULL;", explanation: "Cannot delete from an empty doubly linked list." },
+      { id: "temp_head", text: "temp = head;", explanation: "Store reference to current head node." },
+      { id: "advance_head", text: "head = head->next;", explanation: "Advance head pointer to the successor node." },
+      { id: "unlink_prev", text: "if (head != NULL) head->prev = NULL; else tail = NULL;", explanation: "Sever backward link from new head to NULL." },
+      { id: "free", text: "free(temp);", explanation: "Release memory of deallocated head node." },
+      { id: "done", text: "return head;", explanation: "Front node unlinked and freed in O(1)." },
+    ],
+  },
+  "dll_delete_back": {
+    id: "dll_delete_back",
+    topic: "doubly_linked_list",
+    operationName: "DELETE_BACK",
+    title: "DLL: Delete from End",
+    lines: [
+      { id: "check_empty", text: "if (tail == NULL) return NULL;", explanation: "Cannot delete from empty list." },
+      { id: "temp_tail", text: "temp = tail;", explanation: "Store reference to current tail node." },
+      { id: "retreat_tail", text: "tail = tail->prev;", explanation: "Retreat tail pointer backward using prev reference." },
+      { id: "unlink_next", text: "if (tail != NULL) tail->next = NULL; else head = NULL;", explanation: "Sever forward link on new tail to NULL." },
+      { id: "free", text: "free(temp);", explanation: "Release memory of the removed tail node." },
+      { id: "done", text: "return head;", explanation: "Tail node unlinked in O(1) without scanning." },
+    ],
+  },
+  "dll_delete_at": {
+    id: "dll_delete_at",
+    topic: "doubly_linked_list",
+    operationName: "DELETE_AT",
+    title: "DLL: Delete at Position",
+    lines: [
+      { id: "find_pos", text: "curr = head; for (i = 0; i < pos; i++) curr = curr->next;", explanation: "Traverse directly to target node." },
+      { id: "link_prev", text: "curr->prev->next = curr->next;", explanation: "Link predecessor's next pointer around curr." },
+      { id: "link_next", text: "if (curr->next != NULL) curr->next->prev = curr->prev;", explanation: "Link successor's prev pointer back around curr." },
+      { id: "free", text: "free(curr);", explanation: "Deallocate memory of unlinked node." },
+      { id: "done", text: "return head;", explanation: "Node excised from both directions." },
+    ],
+  },
+  "dll_traverse_forward": {
+    id: "dll_traverse_forward",
+    topic: "doubly_linked_list",
+    operationName: "TRAVERSE_FORWARD",
+    title: "DLL: Forward Traversal",
+    lines: [
+      { id: "init", text: "curr = head;", explanation: "Start forward traversal at head node." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Loop until advancing past terminal NULL." },
+      { id: "visit", text: "    visit(curr->data);", indent: 1, explanation: "Process data at current node." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Follow next pointer forward." },
+      { id: "done", text: "return;", explanation: "Forward traversal complete." },
+    ],
+  },
+  "dll_traverse_backward": {
+    id: "dll_traverse_backward",
+    topic: "doubly_linked_list",
+    operationName: "TRAVERSE_BACKWARD",
+    title: "DLL: Backward Traversal",
+    lines: [
+      { id: "init", text: "curr = tail;", explanation: "Start backward traversal at tail node." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Loop backward until reaching NULL boundary before head." },
+      { id: "visit", text: "    visit(curr->data);", indent: 1, explanation: "Process data at current node." },
+      { id: "retreat", text: "    curr = curr->prev;", indent: 1, explanation: "Follow prev pointer backward." },
+      { id: "done", text: "return;", explanation: "Backward traversal complete." },
+    ],
+  },
+  "dll_search": {
+    id: "dll_search",
+    topic: "doubly_linked_list",
+    operationName: "SEARCH",
+    title: "DLL: Search for Value",
+    lines: [
+      { id: "init", text: "curr = head;", explanation: "Begin search at head node." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Scan through nodes in forward sequence." },
+      { id: "compare", text: "    if (curr->data == key) return FOUND;", indent: 1, explanation: "Compare node value with target key." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Advance to next node." },
+      { id: "not_found", text: "return NOT_FOUND;", explanation: "Search finished without finding value." },
+    ],
+  },
+  "dll_reverse": {
+    id: "dll_reverse",
+    topic: "doubly_linked_list",
+    operationName: "REVERSE",
+    title: "DLL: Reverse List",
+    lines: [
+      { id: "init", text: "curr = head;", explanation: "Initialize traversal at head node." },
+      { id: "loop", text: "while (curr != NULL) {", explanation: "Iterate across all nodes in the list." },
+      { id: "swap", text: "    temp = curr->prev; curr->prev = curr->next; curr->next = temp;", indent: 1, explanation: "Swap prev and next pointers for current node." },
+      { id: "advance", text: "    curr = curr->prev; // advances along swapped pointer", indent: 1, explanation: "Advance to next node via swapped pointer." },
+      { id: "swap_ends", text: "temp = head; head = tail; tail = temp;", explanation: "Swap head and tail pointers to finalize reversal." },
+      { id: "done", text: "return head;", explanation: "Doubly linked list fully inverted." },
+    ],
+  },
+
+  // ==========================================
+  // CIRCULAR LINKED LIST ALGORITHMS
+  // ==========================================
+  "cll_create": {
+    id: "cll_create",
+    topic: "circular_linked_list",
+    operationName: "CREATE",
+    title: "CLL: Create Empty List",
+    lines: [
+      { id: "init", text: "head = NULL; tail = NULL;", explanation: "Initialize empty circular list with NULL head and tail." },
+      { id: "done", text: "return;", explanation: "Empty circular list ready." },
+    ],
+  },
+  "cll_insert_front": {
+    id: "cll_insert_front",
+    topic: "circular_linked_list",
+    operationName: "INSERT_FRONT",
+    title: "CLL: Insert at Beginning",
+    lines: [
+      { id: "alloc", text: "newNode = (cll_node_t *)malloc(sizeof(cll_node_t));", explanation: "Allocate memory on the heap for the new node." },
+      { id: "set_data", text: "newNode->data = value;", explanation: "Store payload value in newly allocated node." },
+      { id: "check_empty", text: "if (head == NULL) { head = newNode; tail = newNode; newNode->next = newNode; }", explanation: "If list is empty, node forms a self-loop pointing to itself." },
+      { id: "link_new", text: "newNode->next = head;", explanation: "Connect new node's next pointer to current head." },
+      { id: "link_tail", text: "tail->next = newNode; // preserves circular loop", explanation: "Redirect tail->next to new node so ring remains closed." },
+      { id: "update_head", text: "head = newNode;", explanation: "Update head pointer to anchor at new node." },
+      { id: "done", text: "return head;", explanation: "Circular front insertion complete in O(1)." },
+    ],
+  },
+  "cll_insert_back": {
+    id: "cll_insert_back",
+    topic: "circular_linked_list",
+    operationName: "INSERT_BACK",
+    title: "CLL: Insert at End",
+    lines: [
+      { id: "alloc", text: "newNode = (cll_node_t *)malloc(sizeof(cll_node_t));", explanation: "Allocate heap memory for the new node." },
+      { id: "set_data", text: "newNode->data = value;", explanation: "Assign payload value." },
+      { id: "check_empty", text: "if (head == NULL) { head = newNode; tail = newNode; newNode->next = newNode; }", explanation: "Single node loops to itself." },
+      { id: "link_tail", text: "tail->next = newNode;", explanation: "Link old tail's next pointer to new node." },
+      { id: "link_new", text: "newNode->next = head; // closes circular loop", explanation: "Link new node's next pointer back to head to close the ring." },
+      { id: "update_tail", text: "tail = newNode;", explanation: "Update tail pointer to reference new node." },
+      { id: "done", text: "return head;", explanation: "Circular back insertion complete in O(1)." },
+    ],
+  },
+  "cll_insert_at": {
+    id: "cll_insert_at",
+    topic: "circular_linked_list",
+    operationName: "INSERT_AT",
+    title: "CLL: Insert at Position",
+    lines: [
+      { id: "alloc", text: "newNode = (cll_node_t *)malloc(sizeof(cll_node_t));", explanation: "Allocate heap memory for the new node." },
+      { id: "find_pos", text: "curr = head; for (i = 0; i < pos - 1; i++) curr = curr->next;", explanation: "Advance to predecessor node before position." },
+      { id: "link_new", text: "newNode->next = curr->next;", explanation: "Link new node to successor." },
+      { id: "link_curr", text: "curr->next = newNode;", explanation: "Link predecessor to new node." },
+      { id: "done", text: "return head;", explanation: "Node inserted into circular sequence." },
+    ],
+  },
+  "cll_delete_front": {
+    id: "cll_delete_front",
+    topic: "circular_linked_list",
+    operationName: "DELETE_FRONT",
+    title: "CLL: Delete from Beginning",
+    lines: [
+      { id: "check_empty", text: "if (head == NULL) return NULL;", explanation: "Cannot delete from empty circular list." },
+      { id: "target", text: "target = head;", explanation: "Store reference to current head node." },
+      { id: "check_single", text: "if (head == tail) { head = NULL; tail = NULL; }", explanation: "Deleting sole remaining node resets head and tail to NULL." },
+      { id: "advance_head", text: "head = target->next;", explanation: "Advance head to next node in the cycle." },
+      { id: "link_tail", text: "tail->next = head; // rewires tail to new head", explanation: "Reconnect tail->next to new head to maintain circular ring." },
+      { id: "free", text: "free(target);", explanation: "Free memory of unlinked head node." },
+      { id: "done", text: "return head;", explanation: "Front node deleted while preserving circular ring." },
+    ],
+  },
+  "cll_delete_back": {
+    id: "cll_delete_back",
+    topic: "circular_linked_list",
+    operationName: "DELETE_BACK",
+    title: "CLL: Delete from End",
+    lines: [
+      { id: "check_empty", text: "if (tail == NULL) return NULL;", explanation: "Cannot delete from empty list." },
+      { id: "target", text: "target = tail;", explanation: "Store reference to current tail node." },
+      { id: "check_single", text: "if (head == tail) { head = NULL; tail = NULL; }", explanation: "Deleting sole node empties the list." },
+      { id: "find_pred", text: "curr = head; while (curr->next != tail) curr = curr->next;", explanation: "Traverse to find predecessor of tail (O(n))." },
+      { id: "link_tail", text: "curr->next = head; tail = curr; // preserves circle", explanation: "Link predecessor to head and update tail." },
+      { id: "free", text: "free(target);", explanation: "Free allocated memory of old tail node." },
+      { id: "done", text: "return head;", explanation: "Tail deleted and circular loop closed." },
+    ],
+  },
+  "cll_delete_at": {
+    id: "cll_delete_at",
+    topic: "circular_linked_list",
+    operationName: "DELETE_AT",
+    title: "CLL: Delete at Position",
+    lines: [
+      { id: "find_pos", text: "curr = head; for (i = 0; i < pos - 1; i++) curr = curr->next;", explanation: "Scan to predecessor of target index." },
+      { id: "target", text: "target = curr->next;", explanation: "Hold reference to target node." },
+      { id: "link_curr", text: "curr->next = target->next; if (target == tail) tail = curr;", explanation: "Bypass target node in circular chain." },
+      { id: "free", text: "free(target);", explanation: "Free memory of deleted node." },
+      { id: "done", text: "return head;", explanation: "Node unlinked from circle." },
+    ],
+  },
+  "cll_search": {
+    id: "cll_search",
+    topic: "circular_linked_list",
+    operationName: "SEARCH",
+    title: "CLL: Search for Value",
+    lines: [
+      { id: "check_empty", text: "if (head == NULL) return NOT_FOUND;", explanation: "Empty list check." },
+      { id: "init", text: "curr = head;", explanation: "Start search at head node." },
+      { id: "do_loop", text: "do {", explanation: "Begin circular do-while loop to visit all nodes." },
+      { id: "compare", text: "    if (curr->data == key) return FOUND;", indent: 1, explanation: "Compare current node value with search key." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Advance to next node in circle." },
+      { id: "while", text: "} while (curr != head);", explanation: "Stop when pointer returns to head to avoid infinite loop." },
+      { id: "not_found", text: "return NOT_FOUND;", explanation: "Full circle traversed without match." },
+    ],
+  },
+  "cll_traverse": {
+    id: "cll_traverse",
+    topic: "circular_linked_list",
+    operationName: "TRAVERSE",
+    title: "CLL: Circular Traversal",
+    lines: [
+      { id: "check_empty", text: "if (head == NULL) return;", explanation: "Check if list is empty before traversing." },
+      { id: "init", text: "curr = head;", explanation: "Initialize current pointer at head." },
+      { id: "do_loop", text: "do {", explanation: "Execute do-while loop body at least once." },
+      { id: "visit", text: "    visit(curr->data);", indent: 1, explanation: "Visit and process current node." },
+      { id: "advance", text: "    curr = curr->next;", indent: 1, explanation: "Advance to next node in the ring." },
+      { id: "while", text: "} while (curr != head); // loop terminates at head", explanation: "Safely terminate traversal when curr circles back to head." },
+      { id: "done", text: "return;", explanation: "One full revolution completed." },
+    ],
+  },
+  "cll_reverse": {
+    id: "cll_reverse",
+    topic: "circular_linked_list",
+    operationName: "REVERSE",
+    title: "CLL: Reverse Circular List",
+    lines: [
+      { id: "init", text: "prev = tail; curr = head; old_head = head;", explanation: "prev starts at tail so old head will point to old tail." },
+      { id: "do_loop", text: "do {", explanation: "Iterate across the circular ring." },
+      { id: "save_next", text: "    next = curr->next;", indent: 1, explanation: "Save forward pointer before reversing." },
+      { id: "reverse_ptr", text: "    curr->next = prev;", indent: 1, explanation: "Reverse pointer to point backward." },
+      { id: "advance", text: "    prev = curr; curr = next;", indent: 1, explanation: "Advance pointers around circle." },
+      { id: "while", text: "} while (curr != old_head);", explanation: "Terminate when full revolution completes." },
+      { id: "swap_ends", text: "head = tail; tail = old_head;", explanation: "Swap head and tail to restore circular invariants in reverse." },
+    ],
+  },
+};
+
+export function getAlgorithmForOperation(
+  topic: "singly_linked_list" | "doubly_linked_list" | "circular_linked_list",
+  operation: string | number,
+  presetId?: string,
+): AlgorithmDefinition {
+  const opStr = String(operation).toLowerCase();
+  const pid = (presetId ?? "").toLowerCase();
+
+  if (topic === "singly_linked_list") {
+    if (pid.includes("create")) return ALGORITHM_DEFINITIONS.sll_create;
+    if (pid.includes("alloc-first") || pid.includes("insert-front")) return ALGORITHM_DEFINITIONS.sll_insert_front;
+    if (pid.includes("connect") || pid.includes("insert-end")) return ALGORITHM_DEFINITIONS.sll_insert_back;
+    if (pid.includes("insert-pos")) return ALGORITHM_DEFINITIONS.sll_insert_at;
+    if (pid.includes("delete-front")) return ALGORITHM_DEFINITIONS.sll_delete_front;
+    if (pid.includes("delete-end")) return ALGORITHM_DEFINITIONS.sll_delete_back;
+    if (pid.includes("delete-pos")) return ALGORITHM_DEFINITIONS.sll_delete_at;
+    if (pid.includes("search")) return ALGORITHM_DEFINITIONS.sll_search;
+    if (pid.includes("traverse")) return ALGORITHM_DEFINITIONS.sll_traverse;
+    if (pid.includes("reverse")) return ALGORITHM_DEFINITIONS.sll_reverse;
+
+    // Fallbacks by operation string or code
+    if (opStr === "1" || opStr === "insert_front") return ALGORITHM_DEFINITIONS.sll_insert_front;
+    if (opStr === "2" || opStr === "insert_back") return ALGORITHM_DEFINITIONS.sll_insert_back;
+    if (opStr === "3" || opStr === "insert_at") return ALGORITHM_DEFINITIONS.sll_insert_at;
+    if (opStr === "4" || opStr === "delete_front") return ALGORITHM_DEFINITIONS.sll_delete_front;
+    if (opStr === "5" || opStr === "delete_back") return ALGORITHM_DEFINITIONS.sll_delete_back;
+    if (opStr === "6" || opStr === "delete_at") return ALGORITHM_DEFINITIONS.sll_delete_at;
+    if (opStr === "7" || opStr === "search") return ALGORITHM_DEFINITIONS.sll_search;
+    if (opStr === "8" || opStr === "traverse") return ALGORITHM_DEFINITIONS.sll_traverse;
+    if (opStr === "10" || opStr.includes("reverse")) return ALGORITHM_DEFINITIONS.sll_reverse;
+
+    return ALGORITHM_DEFINITIONS.sll_insert_front;
+  }
+
+  if (topic === "doubly_linked_list") {
+    if (pid.includes("create-empty") || opStr === "0" || opStr === "create") return ALGORITHM_DEFINITIONS.dll_create;
+    if (pid.includes("first-node") || (pid.includes("beginning") && !pid.includes("delete")) || opStr === "1" || opStr === "insert_front") return ALGORITHM_DEFINITIONS.dll_insert_front;
+    if (pid.includes("connect") || pid.includes("insert-end") || opStr === "2" || opStr === "insert_back") return ALGORITHM_DEFINITIONS.dll_insert_back;
+    if (pid.includes("insert-pos") || opStr === "3" || opStr === "insert_at") return ALGORITHM_DEFINITIONS.dll_insert_at;
+    if (pid.includes("delete-from-beginning") || pid.includes("delete-front") || opStr === "4" || opStr === "delete_front") return ALGORITHM_DEFINITIONS.dll_delete_front;
+    if (pid.includes("delete-from-end") || pid.includes("delete-back") || opStr === "5" || opStr === "delete_back") return ALGORITHM_DEFINITIONS.dll_delete_back;
+    if (pid.includes("delete-at-position") || pid.includes("delete-at") || opStr === "6" || opStr === "delete_at") return ALGORITHM_DEFINITIONS.dll_delete_at;
+    if (pid.includes("forward-traversal") || opStr === "8" || opStr === "traverse_forward") return ALGORITHM_DEFINITIONS.dll_traverse_forward;
+    if (pid.includes("backward-traversal") || opStr === "9" || opStr === "traverse_backward") return ALGORITHM_DEFINITIONS.dll_traverse_backward;
+    if (pid.includes("search") || opStr === "10" || opStr === "search") return ALGORITHM_DEFINITIONS.dll_search;
+    if (pid.includes("reverse") || opStr === "14" || opStr.includes("reverse")) return ALGORITHM_DEFINITIONS.dll_reverse;
+
+    return ALGORITHM_DEFINITIONS.dll_insert_front;
+  }
+
+  // Circular Linked List
+  if (pid.includes("single-node") || pid.includes("insert-front") || opStr === "1" || opStr === "insert_front") return ALGORITHM_DEFINITIONS.cll_insert_front;
+  if (pid.includes("insert-back") || opStr === "2" || opStr === "insert_back") return ALGORITHM_DEFINITIONS.cll_insert_back;
+  if (pid.includes("insert-mid") || pid.includes("position") || opStr === "3" || opStr === "insert_at") return ALGORITHM_DEFINITIONS.cll_insert_at;
+  if (pid.includes("delete-front") || pid.includes("delete-single") || opStr === "4" || opStr === "delete_front") return ALGORITHM_DEFINITIONS.cll_delete_front;
+  if (pid.includes("delete-back") || opStr === "5" || opStr === "delete_back") return ALGORITHM_DEFINITIONS.cll_delete_back;
+  if (pid.includes("delete-pos") || opStr === "6" || opStr === "delete_at") return ALGORITHM_DEFINITIONS.cll_delete_at;
+  if (pid.includes("search") || opStr === "7" || opStr === "search") return ALGORITHM_DEFINITIONS.cll_search;
+  if (pid.includes("traverse") || opStr === "8" || opStr === "traverse") return ALGORITHM_DEFINITIONS.cll_traverse;
+  if (pid.includes("reverse") || opStr === "10" || opStr.includes("reverse")) return ALGORITHM_DEFINITIONS.cll_reverse;
+
+  return ALGORITHM_DEFINITIONS.cll_insert_front;
+}

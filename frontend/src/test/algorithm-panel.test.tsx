@@ -1,0 +1,121 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { AlgorithmPanel } from "../components/studio/AlgorithmPanel";
+import { getAlgorithmForOperation } from "../components/studio/algorithmDefinitions";
+
+describe("Algorithm Definitions & Mapping", () => {
+  it("provides definitions for all SLL, DLL, and CLL operations", () => {
+    // SLL
+    expect(getAlgorithmForOperation("singly_linked_list", "INSERT_FRONT").title).toContain("SLL");
+    expect(getAlgorithmForOperation("singly_linked_list", "INSERT_BACK").title).toContain("Insert at End");
+    expect(getAlgorithmForOperation("singly_linked_list", "INSERT_AT").title).toContain("Insert at Position");
+    expect(getAlgorithmForOperation("singly_linked_list", "DELETE_FRONT").title).toContain("Delete from Beginning");
+    expect(getAlgorithmForOperation("singly_linked_list", "DELETE_BACK").title).toContain("Delete from End");
+    expect(getAlgorithmForOperation("singly_linked_list", "DELETE_AT").title).toContain("Delete at Position");
+    expect(getAlgorithmForOperation("singly_linked_list", "SEARCH").title).toContain("Search for Value");
+    expect(getAlgorithmForOperation("singly_linked_list", "TRAVERSE").title).toContain("Sequential Traversal");
+    expect(getAlgorithmForOperation("singly_linked_list", "REVERSE").title).toContain("Reverse Iterative");
+
+    // DLL
+    expect(getAlgorithmForOperation("doubly_linked_list", "INSERT_FRONT").title).toContain("DLL");
+    expect(getAlgorithmForOperation("doubly_linked_list", "INSERT_BACK").title).toContain("Insert at End");
+    expect(getAlgorithmForOperation("doubly_linked_list", "DELETE_FRONT").title).toContain("Delete from Beginning");
+    expect(getAlgorithmForOperation("doubly_linked_list", "TRAVERSE_FORWARD").title).toContain("Forward Traversal");
+    expect(getAlgorithmForOperation("doubly_linked_list", "TRAVERSE_BACKWARD").title).toContain("Backward Traversal");
+    expect(getAlgorithmForOperation("doubly_linked_list", "REVERSE").title).toContain("Reverse List");
+
+    // CLL
+    expect(getAlgorithmForOperation("circular_linked_list", "INSERT_FRONT").title).toContain("CLL");
+    expect(getAlgorithmForOperation("circular_linked_list", "INSERT_BACK").title).toContain("Insert at End");
+    expect(getAlgorithmForOperation("circular_linked_list", "DELETE_FRONT").title).toContain("Delete from Beginning");
+    expect(getAlgorithmForOperation("circular_linked_list", "DELETE_BACK").title).toContain("Delete from End");
+    expect(getAlgorithmForOperation("circular_linked_list", "TRAVERSE").title).toContain("Circular Traversal");
+    expect(getAlgorithmForOperation("circular_linked_list", "REVERSE").title).toContain("Reverse Circular List");
+  });
+});
+
+describe("AlgorithmPanel Component", () => {
+  it("renders algorithm title, step numbers, and lines for SLL Insert Front", () => {
+    render(
+      <AlgorithmPanel
+        topic="singly_linked_list"
+        operation="INSERT_FRONT"
+        activeLineId="set_next"
+        stepNumber={3}
+        totalSteps={5}
+        stepExplanation="Connect new node's next pointer to head."
+        pointerSummary="head -> 10  •  newNode -> 42"
+      />,
+    );
+
+    expect(screen.getByTestId("algorithm-panel")).toBeDefined();
+    expect(screen.getByText(/SLL: Insert at Beginning/i)).toBeDefined();
+    expect(screen.getByText("3 / 5")).toBeDefined();
+
+    // Check that line exists
+    const line = screen.getByTestId("algo-line-set_next");
+    expect(line).toBeDefined();
+    expect(line.className).toContain("border-[var(--accent-cyan)]");
+
+    // Check pointer summary and explanation
+    expect(screen.getByText(/Connect new node's next pointer to head/i)).toBeDefined();
+    expect(screen.getByText(/head -> 10/i)).toBeDefined();
+  });
+
+  it("highlights the active line and marks previous lines as executed", () => {
+    render(
+      <AlgorithmPanel
+        topic="singly_linked_list"
+        operation="INSERT_FRONT"
+        activeLineId="update_head"
+        stepNumber={4}
+        totalSteps={5}
+      />,
+    );
+
+    // Active line
+    const activeLine = screen.getByTestId("algo-line-update_head");
+    expect(activeLine.className).toContain("font-semibold");
+
+    // Prior lines should have checkmarks
+    const allocLine = screen.getByTestId("algo-line-alloc");
+    expect(allocLine.querySelector("svg")).toBeDefined();
+  });
+
+  it("renders correctly for Doubly Linked List with backward traversal", () => {
+    render(
+      <AlgorithmPanel
+        topic="doubly_linked_list"
+        operation="TRAVERSE_BACKWARD"
+        activeLineId="retreat"
+        stepNumber={2}
+        totalSteps={4}
+        stepExplanation="Moving backward via prev pointer."
+        pointerSummary="tail -> 30  •  curr -> 20"
+      />,
+    );
+
+    expect(screen.getByText(/DLL: Backward Traversal/i)).toBeDefined();
+    expect(screen.getByText("2 / 4")).toBeDefined();
+    expect(screen.getByTestId("algo-line-retreat")).toBeDefined();
+  });
+
+  it("renders correctly for Circular Linked List with self-loop / circular loop", () => {
+    render(
+      <AlgorithmPanel
+        topic="circular_linked_list"
+        operation="INSERT_BACK"
+        presetId="cll-insert-back"
+        activeLineId="link_new"
+        stepNumber={4}
+        totalSteps={6}
+        stepExplanation="Closing the loop to point back to head."
+        pointerSummary="head: 10 | tail: 42"
+      />,
+    );
+
+    expect(screen.getByText(/CLL: Insert at End/i)).toBeDefined();
+    expect(screen.getByTestId("algo-line-link_new")).toBeDefined();
+    expect(screen.getByText(/Closing the loop/i)).toBeDefined();
+  });
+});

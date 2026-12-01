@@ -5,6 +5,7 @@ import { cn } from "../../../lib/utils";
 import { CLL_ANIMATION_PRESETS, type CllAnimationPreset } from "./cllData";
 import { CllVisualizer } from "./CllVisualizer";
 import type { CllAnimationFrame } from "./cllTracePlayer";
+import { AlgorithmPanel } from "../../studio/AlgorithmPanel";
 
 export interface CllAnimationStageProps {
   preset: CllAnimationPreset;
@@ -33,7 +34,7 @@ export function CllAnimationStage({
   const currentFrame = safeFrames[safeIdx] ?? null;
 
   return (
-    <div className="flex flex-col items-center w-full max-w-5xl space-y-4">
+    <div className="flex flex-col items-center w-full max-w-7xl space-y-4">
       {/* Native C11 animation scenarios */}
       <div
         role="tablist"
@@ -99,10 +100,26 @@ export function CllAnimationStage({
           </p>
         </div>
       ) : (
-        <CllVisualizer
-          frame={currentFrame}
-          engineLabel={`Native C11 Engine • Step ${safeIdx + 1}/${safeFrames.length}`}
-        />
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="w-full lg:col-span-7">
+            <CllVisualizer
+              frame={currentFrame}
+              engineLabel={`Native C11 Engine • Step ${safeIdx + 1}/${safeFrames.length}`}
+            />
+          </div>
+          <div className="w-full lg:col-span-5">
+            <AlgorithmPanel
+              topic="circular_linked_list"
+              operation={preset.operation}
+              presetId={preset.id}
+              activeLineId={currentFrame.activeLineId}
+              stepNumber={safeIdx + 1}
+              totalSteps={safeFrames.length}
+              stepExplanation={currentFrame.explanation}
+              pointerSummary={currentFrame.pointerSummary}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

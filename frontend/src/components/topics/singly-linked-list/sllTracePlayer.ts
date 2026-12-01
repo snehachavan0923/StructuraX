@@ -31,6 +31,7 @@ export interface SllAnimationFrame {
     newNode?: string | null;
   };
   highlightedEdgeFromId: string | null;
+  activeLineId?: string | null;
   isReversedPreview?: boolean;
   isError?: boolean;
 }
@@ -113,6 +114,7 @@ export function buildSllTraceFrames(
       nodes: cloneNodes(nodes),
       pointers: {},
       highlightedEdgeFromId: null,
+      activeLineId: "init",
     },
   ];
 
@@ -121,6 +123,7 @@ export function buildSllTraceFrames(
     const payload = ev.payload ?? {};
     let pointers: SllAnimationFrame["pointers"] = {};
     let highlightedEdgeFromId: string | null = null;
+    let activeLineId: string | null = null;
     let stepLabel = ev.event_type.replaceAll("_", " ");
     let explanation = "";
     let isError = false;
@@ -132,6 +135,7 @@ export function buildSllTraceFrames(
 
     switch (ev.event_type) {
       case "ALLOCATE_NODE": {
+        activeLineId = "alloc";
         const nodeId = ev.node_id ?? `node-${nodes.length}`;
         const val =
           typeof payload.value === "number"
@@ -158,6 +162,21 @@ export function buildSllTraceFrames(
       }
 
       case "VISIT_NODE": {
+        if (trace.operation.includes("SEARCH")) {
+          activeLineId = "loop";
+        } else if (trace.operation.includes("TRAVERSE")) {
+          activeLineId = "visit";
+        } else if (trace.operation.includes("REVERSE")) {
+          activeLineId = "loop";
+        } else if (payload.seeking_position || payload.traverse_to_index) {
+          activeLineId = "find_pos";
+        } else if (payload.target_for_deletion || payload.target_at_position) {
+          activeLineId = "temp";
+        } else if (payload.seeking_second_last || payload.find_tail) {
+          activeLineId = "find_tail";
+        } else {
+          activeLineId = "advance";
+        }
         if (ev.node_id) {
           lastVisitedId = ev.node_id;
           nodes = nodes.map((n) =>
@@ -193,6 +212,7 @@ export function buildSllTraceFrames(
         const target = payload.target;
         const idx = payload.index;
         const matched = nodeVal === target;
+        activeLineId = matched ? "compare" : "advance";
         if (nodeId) {
           pointers = { curr: nodeId };
           nodes = nodes.map((n) =>
@@ -209,6 +229,7 @@ export function buildSllTraceFrames(
       }
 
       case "UPDATE_POINTER": {
+        activeLineId = "save_next";
         const curr = (payload.curr as string | null) ?? ev.node_id;
         const prev = (payload.prev as string | null) ?? null;
         const next = (payload.next as string | null) ?? null;
@@ -232,6 +253,7 @@ export function buildSllTraceFrames(
           trace.operation === "REVERSE_ITERATIVE" &&
           targetId
         ) {
+          activeLineId = "reverse_ptr";
           const newNext = (payload.target as string | null) ?? null;
           nodes = nodes.map((n) =>
             n.id === targetId ? { ...n, nextId: newNext } : n,
@@ -242,6 +264,7 @@ export function buildSllTraceFrames(
           trace.operation === "REVERSE_RECURSIVE" &&
           targetId
         ) {
+          activeLineId = "reverse_ptr";
           nodes = nodes.map((n) =>
             n.id === targetId ? { ...n, nextId: lastUnwoundId } : n,
           );
@@ -249,12 +272,14 @@ export function buildSllTraceFrames(
           explanation = `Unwinding recursion: pointed ${nodeValueLabel(nodes, targetId)}'s next arrow to ${nodeValueLabel(nodes, lastUnwoundId)}.`;
           lastUnwoundId = targetId;
         } else if (trace.operation === "INSERT_FRONT" && targetId) {
+          activeLineId = "set_next";
           nodes = nodes.map((n) =>
             n.id === targetId ? { ...n, nextId: headId } : n,
           );
           pointers = { newNode: targetId };
           explanation = `Connected new node's next arrow to the current head (${nodeValueLabel(nodes, headId)}) so the existing list is not lost.`;
         } else if (trace.operation === "INSERT_BACK" && targetId && allocatedId) {
+          activeLineId = "link_tail";
           nodes = nodes.map((n) =>
             n.id === targetId ? { ...n, nextId: allocatedId } : n,
           );
@@ -262,6 +287,7 @@ export function buildSllTraceFrames(
           explanation = `Connected tail node ${nodeValueLabel(nodes, targetId)}'s next arrow to the new node.`;
         } else if (trace.operation === "INSERT_AT" && targetId && allocatedId) {
           if (targetId === allocatedId) {
+            activeLineId = "link_new";
             const pred = nodes.find((n) => n.id === (lastVisitedId ?? "node-0"));
             const successorId = pred?.nextId ?? null;
             nodes = nodes.map((n) =>
@@ -270,6 +296,7 @@ export function buildSllTraceFrames(
             pointers = { newNode: allocatedId, curr: pred?.id ?? null };
             explanation = `Connected new node's next arrow to ${nodeValueLabel(nodes, successorId)} first.`;
           } else {
+            activeLineId = "link_curr";
             nodes = nodes.map((n) =>
               n.id === targetId ? { ...n, nextId: allocatedId } : n,
             );
@@ -277,6 +304,7 @@ export function buildSllTraceFrames(
             explanation = `Updated ${nodeValueLabel(nodes, targetId)}'s next arrow to point to the new node.`;
           }
         } else if (trace.operation === "DELETE_BACK" && targetId) {
+          activeLineId = "unlink_tail";
           const oldTailId = nodes.find((n) => n.id === targetId)?.nextId ?? null;
           nodes = nodes.map((n) => {
             if (n.id === targetId) return { ...n, nextId: null };
@@ -286,6 +314,7 @@ export function buildSllTraceFrames(
           pointers = { curr: targetId };
           explanation = `Set ${nodeValueLabel(nodes, targetId)}'s next pointer to NULL, disconnecting the old tail.`;
         } else if (trace.operation === "DELETE_AT" && targetId) {
+          activeLineId = "unlink";
           const bypassedId = nodes.find((n) => n.id === targetId)?.nextId ?? null;
           const afterBypassId = bypassedId
             ? nodes.find((n) => n.id === bypassedId)?.nextId ?? null
@@ -298,6 +327,7 @@ export function buildSllTraceFrames(
           pointers = { curr: targetId };
           explanation = `Updated ${nodeValueLabel(nodes, targetId)}'s next arrow to skip ${nodeValueLabel(nodes, bypassedId)} and point to ${nodeValueLabel(nodes, afterBypassId)}.`;
         } else if (trace.operation === "MERGE" && targetId && allocatedId) {
+          activeLineId = "link_tail";
           nodes = nodes.map((n) =>
             n.id === targetId ? { ...n, nextId: allocatedId } : n,
           );
@@ -309,10 +339,12 @@ export function buildSllTraceFrames(
       case "UPDATE_HEAD": {
         stepLabel = "Update Head Pointer";
         if (trace.operation === "CREATE_LIST") {
+          activeLineId = "init";
           nodes = [];
           headId = null;
           explanation = "Initialized an empty list: head now points to NULL.";
         } else if (ev.node_id === null) {
+          activeLineId = "advance_head";
           const prevHead = headId;
           headId = null;
           nodes = nodes.map((n) =>
@@ -323,6 +355,7 @@ export function buildSllTraceFrames(
           trace.operation === "DELETE_FRONT" ||
           trace.operation === "DELETE_AT"
         ) {
+          activeLineId = "advance_head";
           const oldHead = nodes.find((n) => n.id === headId);
           const nextHeadId = oldHead?.nextId ?? null;
           nodes = nodes.map((n) =>
@@ -335,6 +368,7 @@ export function buildSllTraceFrames(
           context.requestedPosition === 0 &&
           allocatedId
         ) {
+          activeLineId = "update_head";
           const oldHeadId = headId;
           nodes = nodes.map((n) =>
             n.id === allocatedId ? { ...n, nextId: oldHeadId } : n,
@@ -342,6 +376,7 @@ export function buildSllTraceFrames(
           headId = allocatedId;
           explanation = `Connected new node to old head and moved head to ${nodeValueLabel(nodes, headId)}.`;
         } else {
+          activeLineId = "update_head";
           headId = ev.node_id;
           explanation = `Updated head to point to ${nodeValueLabel(nodes, headId)}.`;
         }
@@ -349,6 +384,7 @@ export function buildSllTraceFrames(
       }
 
       case "RELEASE_NODE": {
+        activeLineId = "free";
         stepLabel = "Free Removed Node";
         const targetId = ev.node_id;
         if (targetId) {
@@ -361,6 +397,7 @@ export function buildSllTraceFrames(
       }
 
       case "TRAVERSE_COMPLETE": {
+        activeLineId = "done";
         stepLabel = "Traversal Complete";
         explanation = `Reached NULL after visiting all ${payload.visited_count ?? nodes.length} node(s).`;
         break;
@@ -375,6 +412,16 @@ export function buildSllTraceFrames(
 
       case "OPERATION_COMPLETE": {
         stepLabel = "Operation Complete";
+        if (trace.operation === "SEARCH") {
+          activeLineId = payload.found ? "compare" : "not_found";
+        } else if (
+          trace.operation === "REVERSE_ITERATIVE" ||
+          trace.operation === "REVERSE_RECURSIVE"
+        ) {
+          activeLineId = "update_head";
+        } else {
+          activeLineId = "done";
+        }
         // Prune freed nodes and normalize roles (preserving found highlight on Search)
         if (trace.operation === "SEARCH" && payload.found && ev.node_id) {
           foundNodeId = ev.node_id;
@@ -434,6 +481,7 @@ export function buildSllTraceFrames(
       nodes: cloneNodes(ordered),
       pointers,
       highlightedEdgeFromId,
+      activeLineId,
       isReversedPreview:
         (trace.operation === "REVERSE_ITERATIVE" ||
           trace.operation === "REVERSE_RECURSIVE") &&

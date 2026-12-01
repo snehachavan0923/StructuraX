@@ -39,6 +39,7 @@ export interface DllAnimationFrame {
     tail?: string | null;
   };
   highlightedEdge: DllPointerEdge | null;
+  activeLineId?: string | null;
   traversalDirection: "forward" | "backward" | null;
   isError?: boolean;
 }
@@ -167,6 +168,7 @@ export function buildDllTraceFrames(
       nodes: cloneNodes(nodes),
       pointers: {},
       highlightedEdge: null,
+      activeLineId: "init",
       traversalDirection: null,
     },
   ];
@@ -177,6 +179,7 @@ export function buildDllTraceFrames(
     const operation = trace.operation;
     let pointers: DllAnimationFrame["pointers"] = {};
     let highlightedEdge: DllPointerEdge | null = null;
+    let activeLineId: string | null = null;
     let stepLabel = event.event_type.replaceAll("_", " ");
     let explanation = "";
     let isError = false;
@@ -187,6 +190,7 @@ export function buildDllTraceFrames(
 
     switch (event.event_type) {
       case "ALLOCATE_NODE": {
+        activeLineId = "alloc";
         const id = event.node_id ?? `node-${nodes.length}`;
         const value =
           numberValue(payload.value) ?? context.requestedValue ?? 0;
@@ -223,15 +227,33 @@ export function buildDllTraceFrames(
         const direction =
           stringValue(payload.direction) ?? stringValue(event.pointers?.dir);
         if (direction === "forward" || direction === "backward") {
+          activeLineId = direction === "backward" ? "retreat" : "advance";
           traversalDirection = direction;
           pointers = { curr: id };
           stepLabel = direction === "backward" ? "Visit Node (Backward)" : "Visit Node (Forward)";
           explanation = `Step ${(numberValue(payload.index) ?? 0) + 1}: reading node ${label} moving ${direction} via ${direction === "backward" ? "prev" : "next"} pointer.`;
         } else if (payload.desc === "target_to_delete" || payload.desc === "target_at_position" || payload.desc === "value_found_unlinking") {
+          activeLineId = "find_pos";
           pointers = { curr: id };
           stepLabel = "Target Identified";
           explanation = `Located node ${label} as the target to operate on.`;
+        } else if (operation.includes("SEARCH")) {
+          activeLineId = "loop";
+          pointers = { curr: id, newNode: allocatedId };
+          stepLabel = "Visit Node";
+          explanation = id ? `Examining node ${label}.` : "Traversing the doubly linked list.";
+        } else if (operation.includes("TRAVERSE")) {
+          activeLineId = "visit";
+          pointers = { curr: id, newNode: allocatedId };
+          stepLabel = "Visit Node";
+          explanation = id ? `Examining node ${label}.` : "Traversing the doubly linked list.";
+        } else if (operation.includes("AT")) {
+          activeLineId = "find_pos";
+          pointers = { curr: id, newNode: allocatedId };
+          stepLabel = "Visit Node";
+          explanation = id ? `Examining node ${label}.` : "Traversing the doubly linked list.";
         } else {
+          activeLineId = "loop";
           pointers = { curr: id, newNode: allocatedId };
           stepLabel = "Visit Node";
           explanation = id
@@ -246,6 +268,7 @@ export function buildDllTraceFrames(
         const nodeValue = numberValue(payload.node_value);
         const target = numberValue(payload.target);
         const matched = nodeValue !== null && target !== null && nodeValue === target;
+        activeLineId = matched ? "compare" : "advance";
         if (id) {
           pointers = { curr: id };
           nodes = nodes.map((node) =>
@@ -263,6 +286,13 @@ export function buildDllTraceFrames(
       }
 
       case "SET_NEXT": {
+        if (operation === "INSERT_FRONT") activeLineId = "set_next";
+        else if (operation === "INSERT_BACK") activeLineId = "set_next";
+        else if (operation === "INSERT_AT") activeLineId = "set_next";
+        else if (operation === "DELETE_BACK") activeLineId = "unlink_next";
+        else if (operation === "DELETE_AT") activeLineId = "link_prev";
+        else activeLineId = "set_next";
+
         const id = event.node_id;
         let target = pointerOr(event, "next", null);
         if (rawPointer(event, "next") === undefined) {
@@ -289,6 +319,13 @@ export function buildDllTraceFrames(
       }
 
       case "SET_PREVIOUS": {
+        if (operation === "INSERT_FRONT") activeLineId = "set_prev";
+        else if (operation === "INSERT_BACK") activeLineId = "set_prev";
+        else if (operation === "INSERT_AT") activeLineId = "link_succ";
+        else if (operation === "DELETE_FRONT") activeLineId = "unlink_prev";
+        else if (operation === "DELETE_AT") activeLineId = "link_next";
+        else activeLineId = "set_prev";
+
         const id = event.node_id;
         let target = pointerOr(event, "prev", null);
         if (rawPointer(event, "prev") === undefined) {
@@ -316,12 +353,18 @@ export function buildDllTraceFrames(
 
       case "UPDATE_HEAD": {
         if (payload.action === "init_empty" || operation === "CREATE_LIST") {
+          activeLineId = "init";
           nodes = [];
           headId = null;
           tailId = null;
           allocatedId = null;
           explanation = "Initialized an empty doubly linked list: head and tail both point to NULL.";
         } else {
+          if (operation === "INSERT_FRONT") activeLineId = "update_head";
+          else if (operation === "DELETE_FRONT") activeLineId = "advance_head";
+          else if (operation === "REVERSE") activeLineId = "swap_ends";
+          else activeLineId = "update_head";
+
           const pointerHead = rawPointer(event, "head");
           const pointerTail = rawPointer(event, "tail");
           headId = pointerHead !== undefined ? pointerHead : event.node_id;
@@ -336,6 +379,12 @@ export function buildDllTraceFrames(
       }
 
       case "UPDATE_TAIL": {
+        if (operation === "CREATE_LIST") activeLineId = "init";
+        else if (operation === "INSERT_BACK") activeLineId = "update_tail";
+        else if (operation === "DELETE_BACK") activeLineId = "retreat_tail";
+        else if (operation === "REVERSE") activeLineId = "swap_ends";
+        else activeLineId = "update_tail";
+
         const pointerTail = rawPointer(event, "tail");
         const pointerHead = rawPointer(event, "head");
         tailId = pointerTail !== undefined ? pointerTail : event.node_id;
@@ -349,6 +398,7 @@ export function buildDllTraceFrames(
       }
 
       case "UPDATE_POINTER": {
+        activeLineId = "swap";
         const id = event.node_id;
         const previous = pointerOr(event, "prev", null);
         const next = pointerOr(event, "next", null);
@@ -370,6 +420,7 @@ export function buildDllTraceFrames(
       }
 
       case "RELEASE_NODE": {
+        activeLineId = "free";
         const id = event.node_id;
         const target = id ? nodes.find((node) => node.id === id) : undefined;
         if (id && target) {
@@ -393,6 +444,7 @@ export function buildDllTraceFrames(
       }
 
       case "TRAVERSE_COMPLETE": {
+        activeLineId = "done";
         const rawDirection = stringValue(payload.direction);
         const direction: "forward" | "backward" =
           rawDirection === "backward"
@@ -426,6 +478,11 @@ export function buildDllTraceFrames(
       }
 
       case "OPERATION_COMPLETE": {
+        if (operation === "SEARCH") {
+          activeLineId = payload.found ? "compare" : "not_found";
+        } else {
+          activeLineId = "done";
+        }
         const finalValues = trace.final_state.nodes ?? [];
         const finalHead = stringValue(trace.final_state.head);
         const finalTail = stringValue(trace.final_state.tail);
@@ -506,6 +563,7 @@ export function buildDllTraceFrames(
       nodes: cloneNodes(ordered),
       pointers,
       highlightedEdge,
+      activeLineId,
       traversalDirection,
       isError,
     });

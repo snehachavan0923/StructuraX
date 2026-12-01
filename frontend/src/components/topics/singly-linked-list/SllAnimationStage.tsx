@@ -5,6 +5,7 @@ import { cn } from "../../../lib/utils";
 import { SLL_ANIMATION_PRESETS, type SllAnimationPreset } from "./sllData";
 import { SllVisualizer } from "./SllVisualizer";
 import type { SllAnimationFrame } from "./sllTracePlayer";
+import { AlgorithmPanel } from "../../studio/AlgorithmPanel";
 
 export interface SllAnimationStageProps {
   preset: SllAnimationPreset;
@@ -33,7 +34,7 @@ export function SllAnimationStage({
   const currentFrame = safeFrames[safeIdx] ?? null;
 
   return (
-    <div className="flex flex-col items-center w-full max-w-5xl space-y-4">
+    <div className="flex flex-col items-center w-full max-w-7xl space-y-4">
       {/* 12 Animation Scenarios Selector */}
       <div
         role="tablist"
@@ -99,10 +100,26 @@ export function SllAnimationStage({
           </p>
         </div>
       ) : (
-        <SllVisualizer
-          frame={currentFrame}
-          engineLabel={`Native C11 Engine • Step ${safeIdx + 1}/${safeFrames.length}`}
-        />
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="w-full lg:col-span-7">
+            <SllVisualizer
+              frame={currentFrame}
+              engineLabel={`Native C11 Engine • Step ${safeIdx + 1}/${safeFrames.length}`}
+            />
+          </div>
+          <div className="w-full lg:col-span-5">
+            <AlgorithmPanel
+              topic="singly_linked_list"
+              operation={preset.operation}
+              presetId={preset.id}
+              activeLineId={currentFrame.activeLineId}
+              stepNumber={safeIdx + 1}
+              totalSteps={safeFrames.length}
+              stepExplanation={currentFrame.explanation}
+              pointerSummary={currentFrame.pointerSummary}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
