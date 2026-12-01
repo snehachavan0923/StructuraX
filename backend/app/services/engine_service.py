@@ -125,3 +125,31 @@ class EngineService:
             operation_type,
             value,
         )
+
+    def run_queue_operation(
+        self,
+        initial_values: list[int],
+        initial_priorities: list[int],
+        impl_type: int,
+        capacity: int,
+        front_index: int,
+        rear_index: int,
+        operation_type: int,
+        value: int = 0,
+        priority: int = 1,
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_queue_operation
+
+        return call_queue_operation(
+            load_engine(),
+            initial_values,
+            initial_priorities,
+            impl_type,
+            capacity,
+            front_index,
+            rear_index,
+            operation_type,
+            value,
+            priority,
+        )

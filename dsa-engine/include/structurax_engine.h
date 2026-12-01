@@ -65,6 +65,19 @@ STRUCTURAX_API char *structurax_stack_execute(
     int value
 );
 
+STRUCTURAX_API char *structurax_queue_execute(
+    const int *initial_values,
+    const int *initial_priorities,
+    int initial_count,
+    int impl_type,
+    int capacity,
+    int front_index,
+    int rear_index,
+    int operation_type,
+    int value,
+    int priority
+);
+
 #ifdef __cplusplus
 }
 #endif

@@ -13,7 +13,8 @@ export interface AlgorithmPanelProps {
     | "doubly_linked_list"
     | "circular_linked_list"
     | "polynomial_applications"
-    | "stacks";
+    | "stacks"
+    | "queues";
   operation: string | number;
   presetId?: string;
   activeLineId?: string | null;

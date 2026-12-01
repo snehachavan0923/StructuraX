@@ -35,6 +35,7 @@ import { DoublyLinkedListStudio } from "../components/topics/doubly-linked-list/
 import { CircularLinkedListStudio } from "../components/topics/circular-linked-list/CircularLinkedListStudio";
 import { PolynomialApplicationsStudio } from "../components/topics/polynomial-applications/PolynomialApplicationsStudio";
 import { StacksStudio } from "../components/topics/stacks/StacksStudio";
+import { QueuesStudio } from "../components/topics/queues/QueuesStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -151,6 +152,21 @@ export default function StudioTopicPage() {
   ) {
     return (
       <StacksStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "queues" ||
+    topicInfo.id === "queue-operations" ||
+    topicInfo.id === "queue"
+  ) {
+    return (
+      <QueuesStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

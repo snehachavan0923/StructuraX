@@ -71,15 +71,32 @@ class StackOperationType(IntEnum):
     DISPLAY = 6
 
 
+class QueueOperationType(IntEnum):
+    CREATE = 0
+    ENQUEUE = 1
+    DEQUEUE = 2
+    PEEK_FRONT = 3
+    PEEK_REAR = 4
+    IS_EMPTY = 5
+    IS_FULL = 6
+    DISPLAY = 7
+    INSERT_FRONT = 8
+    DELETE_REAR = 9
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1
     current_list: list[int] = Field(default_factory=list)
+    initial_priorities: list[int] = Field(default_factory=list)
     value: int = 0
     position: int = 0
     target_value: int = 0
     impl_mode: str = "array"
     capacity: int = 5
+    front_index: int = 0
+    rear_index: int = -1
+    priority: int = 1
     coeffs1: list[int] = Field(default_factory=list)
     exps1: list[int] = Field(default_factory=list)
     coeffs2: list[int] = Field(default_factory=list)

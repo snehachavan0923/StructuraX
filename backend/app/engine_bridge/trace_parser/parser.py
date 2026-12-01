@@ -163,3 +163,43 @@ def call_stack_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_queue_operation(
+    handle: EngineHandle,
+    initial_values: list[int],
+    initial_priorities: list[int],
+    impl_type: int,
+    capacity: int,
+    front_index: int,
+    rear_index: int,
+    operation_type: int,
+    value: int,
+    priority: int,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_vals = ffi.new(f"int[{len(initial_values)}]", initial_values) if initial_values else ffi.NULL
+    c_prios = (
+        ffi.new(f"int[{len(initial_priorities)}]", initial_priorities)
+        if initial_priorities
+        else ffi.NULL
+    )
+    raw_pointer = handle.library.structurax_queue_execute(
+        c_vals,
+        c_prios,
+        len(initial_values),
+        impl_type,
+        capacity,
+        front_index,
+        rear_index,
+        operation_type,
+        value,
+        priority,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute queue operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)

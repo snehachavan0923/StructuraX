@@ -102,12 +102,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Queues",
     path: "/learn/queues",
     icon: RotateCcw,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "queue-operations",
-        title: "Circular Queues & Deques",
+        title: "Linear, Circular & Priority Queues",
         path: "/learn/queues",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },

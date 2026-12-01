@@ -1,0 +1,130 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Topic 7: Complete Queue Learning Studio (Native C11 Engine)", () => {
+  test("exercises all 8 stages, all 5 queue variants on C11 engine, themes, and progress", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/learn/queues");
+
+    // 01 Learn Concept
+    await expect(page.getByText(/Stage 01: Learn Queue Concepts/i)).toBeVisible();
+    await page.getByRole("button", { name: /3\. Circular Queue/i }).click();
+    await expect(page.getByText(/revolving sushi conveyor belt/i)).toBeVisible();
+
+    // 02 Watch Animation (Native C11 + AlgorithmPanel)
+    await page.getByRole("button", { name: /02 Watch Animation/i }).click();
+    await expect(page.getByText(/Native C11 Queue Engine/i)).toBeVisible();
+    const algoPanel = page.locator('[data-testid="algorithm-panel"]');
+    await expect(algoPanel).toBeVisible();
+    await expect(algoPanel.getByText(/LINEAR ARRAY: Enqueue/i)).toBeVisible();
+
+    // Step through Circular wraparound preset to completion
+    await page.getByRole("tab", { name: /Circular: Modulo Wraparound/i }).click();
+    await expect(algoPanel.getByText(/CIRCULAR QUEUE: Modulo Enqueue/i)).toBeVisible();
+    await page.getByRole("button", { name: "Next step" }).click();
+    await expect(page.getByText(/Modulo Wraparound Active/i)).toBeVisible();
+    await page.getByRole("button", { name: "Next step" }).click();
+    await page.getByRole("button", { name: "Next step" }).click();
+
+    // 03 Try It Yourself across all 5 queue types
+    await page.getByRole("button", { name: /03 Try It Yourself/i }).click();
+    await expect(page.getByText(/Stage 03: Interactive Queue Sandbox/i)).toBeVisible();
+
+    // Circular wraparound enqueue
+    await page.getByRole("tab", { name: /Circular Queue/i }).click();
+    await page.getByRole("button", { name: /^Enqueue$/i }).click();
+    await expect(page.getByText(/Enqueued 40 at rear index 3/i).first()).toBeVisible();
+
+    // Priority Queue urgent insert
+    await page.getByRole("tab", { name: /Priority Queue/i }).click();
+    await page.locator("#queue-val-input").fill("99");
+    await page.locator("#queue-prio-input").fill("1");
+    await page.getByRole("button", { name: /^Enqueue$/i }).click();
+    await expect(page.getByText(/Inserted 99 \(priority P1\)/i).first()).toBeVisible();
+
+    // Deque Insert Front
+    await page.getByRole("tab", { name: /^Deque/i }).click();
+    await page.getByRole("button", { name: "Insert Front", exact: true }).click();
+    await expect(page.getByText(/Inserted 99 at front/i).first()).toBeVisible();
+
+    // Linked-List Dequeue
+    await page.getByRole("tab", { name: /Linked List/i }).click();
+    await page.getByRole("button", { name: /^Dequeue$/i }).click();
+    await expect(page.getByText(/Advanced front and freed dequeued node 10/i).first()).toBeVisible();
+
+    // 04 Predict Step
+    await page.getByRole("button", { name: /04 Predict Step/i }).click();
+    await page
+      .getByRole("button", { name: /Removes 10 \(FIFO front\) and advances front to index 1/i })
+      .click();
+    await page.getByRole("button", { name: "Check Prediction" }).click();
+    await expect(page.getByText(/Correct Prediction!/i)).toBeVisible();
+
+    // 05 Debugging
+    await page.getByRole("button", { name: /05 Debugging/i }).click();
+    await page
+      .getByRole("button", { name: /Switch to circular indexing: \(rear \+ 1\) % cap/i })
+      .click();
+    await page.getByRole("button", { name: "Apply Repair" }).click();
+    await expect(page.getByText(/Bug Fixed!/i)).toBeVisible();
+
+    // 06 Topic Quiz
+    await page.getByRole("button", { name: /06 Topic Quiz/i }).click();
+    await page.getByRole("button", { name: /FIFO — First-In, First-Out/i }).click();
+    await page.getByRole("button", { name: /rear reaches capacity - 1 while vacated low indices/i }).click();
+    await page.getByRole("button", { name: "rear = (rear + 1) % N", exact: true }).click();
+    await page.getByRole("button", { name: /Set rear = NULL as well/i }).click();
+    await page.getByRole("button", { name: /Input-restricted allows insertion at ONE end/i }).click();
+    await page.getByRole("button", { name: /lowest priority number/i }).click();
+    await page.getByRole("button", { name: "Submit Quiz" }).click();
+    await expect(page.getByText(/Score: 6 \/ 6 \(Passed\)/i)).toBeVisible();
+
+    // 07 AI Tutor
+    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    await expect(page.getByText(/Live Gemini \/ LLM API calls are not enabled/i)).toBeVisible();
+    await page
+      .getByRole("button", { name: /Why does a Simple Linear Array Queue trigger False Overflow/i })
+      .click();
+    await expect(page.getByText(/That limitation is called False Overflow/i)).toBeVisible();
+
+    // 08 Progress & persistence across reload
+    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+
+    // Theme check
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.reload();
+    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("renders cleanly at mobile viewport (375x667) without horizontal overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/learn/queues");
+
+    await expect(page.getByText(/Stage 01: Learn Queue Concepts/i)).toBeVisible();
+    await page.getByRole("button", { name: "Animation", exact: true }).click();
+    await expect(page.locator('[data-testid="algorithm-panel"]')).toBeVisible();
+
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 1;
+    });
+    expect(hasHorizontalOverflow).toBe(false);
+  });
+});

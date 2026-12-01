@@ -12,7 +12,8 @@ export interface AlgorithmDefinition {
     | "doubly_linked_list"
     | "circular_linked_list"
     | "polynomial_applications"
-    | "stacks";
+    | "stacks"
+    | "queues";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -707,6 +708,158 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return; // Frame popped (2^N - 1 moves total)", explanation: "All recursive call frames unwound cleanly." },
     ],
   },
+  // ==========================================
+  // QUEUE ALGORITHMS (Linear, Linked, Circular, Deque, Priority)
+  // ==========================================
+  "queue_linear_enqueue": {
+    id: "queue_linear_enqueue",
+    topic: "queues",
+    operationName: "LINEAR_ENQUEUE",
+    title: "LINEAR ARRAY: Enqueue",
+    lines: [
+      { id: "check_full", text: "if (rear == capacity - 1) return FULL_ERROR;", explanation: "Check if rear reached the physical array boundary (false overflow if front > 0)." },
+      { id: "first_init", text: "if (front == -1) front = 0;", explanation: "When inserting into an empty queue, activate front at index 0." },
+      { id: "update_rear", text: "rear = rear + 1;", explanation: "Advance rear index to the next sequential array slot." },
+      { id: "write_slot", text: "queue[rear] = value;", explanation: "Write the incoming value into array slot queue[rear]." },
+      { id: "done", text: "return SUCCESS;", explanation: "Enqueue completed in O(1) time." },
+    ],
+  },
+  "queue_linear_dequeue": {
+    id: "queue_linear_dequeue",
+    topic: "queues",
+    operationName: "LINEAR_DEQUEUE",
+    title: "LINEAR ARRAY: Dequeue",
+    lines: [
+      { id: "check_empty", text: "if (front == -1 || front > rear) return UNDERFLOW;", explanation: "Reject dequeue if the queue contains no active elements." },
+      { id: "read_val", text: "val = queue[front];", explanation: "Read the oldest item waiting at queue[front]." },
+      { id: "update_front", text: "front = front + 1;", explanation: "Advance front forward, leaving the old slot vacated and unused." },
+      { id: "reset_empty", text: "if (front > rear) { front = -1; rear = -1; }", explanation: "Reset markers only if that was the final item in the queue." },
+      { id: "done", text: "return val;", explanation: "Dequeue completed in O(1) time." },
+    ],
+  },
+  "queue_linear_status": {
+    id: "queue_linear_status",
+    topic: "queues",
+    operationName: "QUEUE_STATUS",
+    title: "QUEUE: Peek / Empty / Full / Display",
+    lines: [
+      { id: "check_status", text: "if (isEmpty()) return EMPTY;", explanation: "Inspect empty / full bounds before reading endpoints." },
+      { id: "peek_val", text: "read queue[front] / queue[rear];", explanation: "Read target endpoint without removing any element." },
+      { id: "visit_slot", text: "for (i = front -> rear) visit(queue[i]);", explanation: "Traverse from FRONT to REAR in FIFO order." },
+      { id: "done", text: "return;", explanation: "Inspection finished without mutating the queue." },
+    ],
+  },
+  "queue_linked_enqueue": {
+    id: "queue_linked_enqueue",
+    topic: "queues",
+    operationName: "LINKED_ENQUEUE",
+    title: "LINKED QUEUE: Enqueue",
+    lines: [
+      { id: "alloc", text: "newNode = malloc(sizeof(Node)); newNode->data = val;", explanation: "Allocate a heap node storing data and next = NULL." },
+      { id: "link_rear", text: "if (front == NULL) front = rear = newNode; else rear->next = newNode;", explanation: "Attach new node after current rear (or initialize front if empty)." },
+      { id: "update_rear", text: "rear = newNode;", explanation: "Move rear pointer to the newly appended tail node." },
+      { id: "done", text: "return SUCCESS;", explanation: "Dynamic O(1) enqueue with no fixed capacity limit." },
+    ],
+  },
+  "queue_linked_dequeue": {
+    id: "queue_linked_dequeue",
+    topic: "queues",
+    operationName: "LINKED_DEQUEUE",
+    title: "LINKED QUEUE: Dequeue",
+    lines: [
+      { id: "check_empty", text: "if (front == NULL) return UNDERFLOW;", explanation: "Cannot dequeue when front pointer is NULL." },
+      { id: "save_temp", text: "temp = front; val = temp->data;", explanation: "Capture old front node and read its value before relinking." },
+      { id: "update_front", text: "front = front->next;", explanation: "Advance front pointer to the second node in line." },
+      { id: "reset_rear", text: "if (front == NULL) rear = NULL;", explanation: "Clear rear to NULL when removing the sole remaining node." },
+      { id: "free_node", text: "free(temp); return val;", explanation: "Release old front node heap memory to prevent leaks." },
+    ],
+  },
+  "queue_linked_status": {
+    id: "queue_linked_status",
+    topic: "queues",
+    operationName: "LINKED_STATUS",
+    title: "LINKED QUEUE: Peek & Display",
+    lines: [
+      { id: "check_status", text: "if (front == NULL) return EMPTY;", explanation: "Check whether linked queue has at least one node." },
+      { id: "visit_slot", text: "curr = front; while (curr) { visit(curr); curr = curr->next; }", explanation: "Walk pointer chain from front to rear." },
+      { id: "done", text: "return;", explanation: "Traversal complete." },
+    ],
+  },
+  "queue_circular_enqueue": {
+    id: "queue_circular_enqueue",
+    topic: "queues",
+    operationName: "CIRCULAR_ENQUEUE",
+    title: "CIRCULAR QUEUE: Modulo Enqueue",
+    lines: [
+      { id: "check_full", text: "if ((rear + 1) % cap == front) return OVERFLOW;", explanation: "Queue is full when next wrapped slot collides with front." },
+      { id: "first_init", text: "if (front == -1) front = rear = 0;", explanation: "For an empty queue, place both front and rear at slot 0." },
+      { id: "update_rear", text: "else rear = (rear + 1) % cap;", explanation: "Wrap rear around to slot 0 using modulo arithmetic." },
+      { id: "write_slot", text: "queue[rear] = value;", explanation: "Store value into the circular buffer at queue[rear]." },
+      { id: "done", text: "return SUCCESS;", explanation: "Freed front slots reused without shifting array elements." },
+    ],
+  },
+  "queue_circular_dequeue": {
+    id: "queue_circular_dequeue",
+    topic: "queues",
+    operationName: "CIRCULAR_DEQUEUE",
+    title: "CIRCULAR QUEUE: Modulo Dequeue",
+    lines: [
+      { id: "check_empty", text: "if (front == -1) return UNDERFLOW;", explanation: "Empty queue cannot be dequeued." },
+      { id: "read_val", text: "val = queue[front]; queue[front] = NULL;", explanation: "Read oldest item and vacate queue[front] for later reuse." },
+      { id: "single_reset", text: "if (front == rear) { front = -1; rear = -1; }", explanation: "If dequeuing the sole remaining element, reset queue to empty." },
+      { id: "update_front", text: "else front = (front + 1) % cap;", explanation: "Advance front clockwise using modulo wraparound." },
+      { id: "done", text: "return val;", explanation: "O(1) circular dequeue finished." },
+    ],
+  },
+  "queue_deque_insert_front": {
+    id: "queue_deque_insert_front",
+    topic: "queues",
+    operationName: "DEQUE_INSERT_FRONT",
+    title: "DEQUE: Insert Front",
+    lines: [
+      { id: "check_full", text: "if (size == capacity) return OVERFLOW;", explanation: "Verify free capacity exists in the double-ended circular array." },
+      { id: "wrap_front", text: "front = (front - 1 + capacity) % capacity;", explanation: "Step front backward counterclockwise with positive modulo wraparound." },
+      { id: "write_slot", text: "deque[front] = value;", explanation: "Insert new element directly at the new FRONT slot." },
+      { id: "done", text: "return SUCCESS;", explanation: "Insert-at-front completed in O(1) time." },
+    ],
+  },
+  "queue_deque_delete_rear": {
+    id: "queue_deque_delete_rear",
+    topic: "queues",
+    operationName: "DEQUE_DELETE_REAR",
+    title: "DEQUE: Delete Rear",
+    lines: [
+      { id: "check_empty", text: "if (size == 0) return UNDERFLOW;", explanation: "Cannot delete rear from an empty deque." },
+      { id: "read_val", text: "val = deque[rear]; deque[rear] = NULL;", explanation: "Read and clear element at current REAR index." },
+      { id: "wrap_rear", text: "rear = (rear - 1 + capacity) % capacity;", explanation: "Step rear backward modulo capacity (or reset if empty)." },
+      { id: "done", text: "return val;", explanation: "Delete-at-rear completed in O(1) time." },
+    ],
+  },
+  "queue_priority_enqueue": {
+    id: "queue_priority_enqueue",
+    topic: "queues",
+    operationName: "PRIORITY_ENQUEUE",
+    title: "PRIORITY QUEUE: Sorted Insert (Min Priority #)",
+    lines: [
+      { id: "check_full", text: "if (size == capacity) return OVERFLOW;", explanation: "Ensure capacity remains before inserting prioritized item." },
+      { id: "compare_prio", text: "while (i >= 0 && prio[i] > newPrio)", explanation: "Compare priorities: lower number means higher urgency (FIFO on ties)." },
+      { id: "shift_right", text: "items[i + 1] = items[i]; i--;", explanation: "Shift lower-priority items right to preserve priority order." },
+      { id: "write_slot", text: "items[i + 1] = { value, newPrio };", explanation: "Place incoming item at its sorted priority position." },
+      { id: "done", text: "return SUCCESS;", explanation: "Highest-priority item sits directly at FRONT." },
+    ],
+  },
+  "queue_priority_dequeue": {
+    id: "queue_priority_dequeue",
+    topic: "queues",
+    operationName: "PRIORITY_DEQUEUE",
+    title: "PRIORITY QUEUE: Serve Highest Priority",
+    lines: [
+      { id: "check_empty", text: "if (size == 0) return UNDERFLOW;", explanation: "Reject dequeue if priority queue is empty." },
+      { id: "read_val", text: "top = items[0];", explanation: "Element at FRONT always has the smallest/highest priority number." },
+      { id: "update_front", text: "front = front + 1;", explanation: "Remove highest-priority element and expose next urgent item." },
+      { id: "done", text: "return top.value;", explanation: "Served highest-priority element." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -715,7 +868,8 @@ export function getAlgorithmForOperation(
     | "doubly_linked_list"
     | "circular_linked_list"
     | "polynomial_applications"
-    | "stacks",
+    | "stacks"
+    | "queues",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -806,6 +960,76 @@ export function getAlgorithmForOperation(
       return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_status : ALGORITHM_DEFINITIONS.stack_array_status;
     }
     return isLinked ? ALGORITHM_DEFINITIONS.stack_linked_push : ALGORITHM_DEFINITIONS.stack_array_push;
+  }
+
+  if (topic === "queues") {
+    if (pid.includes("linked") || opStr.includes("linked")) {
+      if (pid.includes("dequeue") || opStr === "2" || opStr.includes("dequeue")) {
+        return ALGORITHM_DEFINITIONS.queue_linked_dequeue;
+      }
+      if (
+        pid.includes("peek") ||
+        pid.includes("status") ||
+        pid.includes("display") ||
+        opStr === "3" ||
+        opStr === "4" ||
+        opStr === "5" ||
+        opStr === "6" ||
+        opStr === "7"
+      ) {
+        return ALGORITHM_DEFINITIONS.queue_linked_status;
+      }
+      return ALGORITHM_DEFINITIONS.queue_linked_enqueue;
+    }
+
+    if (pid.includes("priority") || opStr.includes("priority")) {
+      if (pid.includes("dequeue") || opStr === "2" || opStr.includes("dequeue")) {
+        return ALGORITHM_DEFINITIONS.queue_priority_dequeue;
+      }
+      return ALGORITHM_DEFINITIONS.queue_priority_enqueue;
+    }
+
+    if (pid.includes("deque") || opStr.includes("deque") || opStr === "8" || opStr === "9") {
+      if (pid.includes("delete-rear") || pid.includes("delete_rear") || opStr === "9" || opStr.includes("delete_rear")) {
+        return ALGORITHM_DEFINITIONS.queue_deque_delete_rear;
+      }
+      if (pid.includes("insert-front") || pid.includes("insert_front") || opStr === "8" || opStr.includes("insert_front")) {
+        return ALGORITHM_DEFINITIONS.queue_deque_insert_front;
+      }
+      if (pid.includes("dequeue") || opStr === "2" || opStr.includes("dequeue")) {
+        return ALGORITHM_DEFINITIONS.queue_circular_dequeue;
+      }
+      return ALGORITHM_DEFINITIONS.queue_circular_enqueue;
+    }
+
+    if (pid.includes("circular") || opStr.includes("circular")) {
+      if (pid.includes("dequeue") || opStr === "2" || opStr.includes("dequeue")) {
+        return ALGORITHM_DEFINITIONS.queue_circular_dequeue;
+      }
+      if (opStr === "3" || opStr === "4" || opStr === "5" || opStr === "6" || opStr === "7") {
+        return ALGORITHM_DEFINITIONS.queue_linear_status;
+      }
+      return ALGORITHM_DEFINITIONS.queue_circular_enqueue;
+    }
+
+    // Linear / Simple Array Queue default
+    if (pid.includes("dequeue") || opStr === "2" || opStr.includes("dequeue")) {
+      return ALGORITHM_DEFINITIONS.queue_linear_dequeue;
+    }
+    if (
+      pid.includes("peek") ||
+      pid.includes("empty") ||
+      pid.includes("full") ||
+      pid.includes("display") ||
+      opStr === "3" ||
+      opStr === "4" ||
+      opStr === "5" ||
+      opStr === "6" ||
+      opStr === "7"
+    ) {
+      return ALGORITHM_DEFINITIONS.queue_linear_status;
+    }
+    return ALGORITHM_DEFINITIONS.queue_linear_enqueue;
   }
 
   // Circular Linked List

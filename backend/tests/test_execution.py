@@ -367,3 +367,135 @@ def test_execution_stacks():
     )
     assert res_stack_quiz.status_code == 200
     assert res_stack_quiz.json()["score"] == 6
+
+
+def test_execution_queues() -> None:
+    # Linear array false overflow when front_index=2, nodes=[30, 40], capacity=4 -> rear=3
+    lin_overflow = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "queues",
+            "impl_mode": "linear_array",
+            "capacity": 4,
+            "front_index": 2,
+            "operation": 1,  # ENQUEUE
+            "current_list": [30, 40],
+            "value": 50,
+        },
+    )
+    assert lin_overflow.status_code == 200
+    assert lin_overflow.json()["validation"]["valid"] is False
+
+    # Linked-list dequeue releases node
+    ll_deq = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "queues",
+            "impl_mode": "linked_list",
+            "operation": 2,  # DEQUEUE
+            "current_list": [10, 20, 30],
+        },
+    )
+    assert ll_deq.status_code == 200
+    ll_data = ll_deq.json()
+    assert ll_data["final_state"]["impl"] == "linked_list"
+    assert ll_data["final_state"]["nodes"] == [20, 30]
+    assert ll_data["final_state"]["result_value"] == 10
+    assert any(e["event_type"] == "RELEASE_NODE" for e in ll_data["events"])
+
+    # Circular wraparound reuse of freed slot 0
+    circ_enq = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "queues",
+            "impl_mode": "circular",
+            "capacity": 4,
+            "front_index": 2,
+            "operation": 1,  # ENQUEUE
+            "current_list": [30, 40],
+            "value": 50,
+        },
+    )
+    assert circ_enq.status_code == 200
+    circ_data = circ_enq.json()
+    assert circ_data["validation"]["valid"] is True
+    assert circ_data["final_state"]["rear_index"] == 0
+    assert circ_data["final_state"]["slots"][0] == 50
+
+    # Deque insert front with wraparound
+    deq_ins_front = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "queues",
+            "impl_mode": "deque",
+            "capacity": 4,
+            "front_index": 0,
+            "operation": 8,  # INSERT_FRONT
+            "current_list": [10, 20],
+            "value": 5,
+        },
+    )
+    assert deq_ins_front.status_code == 200
+    deq_data = deq_ins_front.json()
+    assert deq_data["validation"]["valid"] is True
+    assert deq_data["final_state"]["front_index"] == 3
+    assert deq_data["final_state"]["nodes"] == [5, 10, 20]
+
+    # Priority queue sorted insertion
+    prio_enq = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "queues",
+            "impl_mode": "priority",
+            "capacity": 6,
+            "operation": 1,  # ENQUEUE
+            "current_list": [10, 20],
+            "initial_priorities": [2, 4],
+            "value": 99,
+            "priority": 1,
+        },
+    )
+    assert prio_enq.status_code == 200
+    prio_data = prio_enq.json()
+    assert prio_data["final_state"]["nodes"] == [99, 10, 20]
+    assert prio_data["final_state"]["priorities"] == [1, 2, 4]
+
+    # Queue predict / debug / quiz
+    res_q_pred = client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "queues",
+            "scenario_id": "pred_queue_circular_wrap",
+            "selected_option_id": "opt_wrap_index_0",
+        },
+    )
+    assert res_q_pred.status_code == 200
+    assert res_q_pred.json()["is_correct"] is True
+
+    res_q_dbg = client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "queues",
+            "challenge_id": "debug_queue_false_overflow",
+            "action": "use_circular_modulo",
+        },
+    )
+    assert res_q_dbg.status_code == 200
+    assert res_q_dbg.json()["resolved"] is True
+
+    res_q_quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "queues",
+            "answers": {
+                "q1": "q1_opt_b",
+                "q2": "q2_opt_a",
+                "q3": "q3_opt_c",
+                "q4": "q4_opt_b",
+                "q5": "q5_opt_a",
+                "q6": "q6_opt_c",
+            },
+        },
+    )
+    assert res_q_quiz.status_code == 200
+    assert res_q_quiz.json()["score"] == 6

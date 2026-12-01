@@ -72,6 +72,34 @@ def run_execution(
                 operation_type=request.operation,
                 value=request.value,
             )
+        if topic in ("queues", "queue", "queue_operations"):
+            mode = request.impl_mode.lower()
+            impl_map = {
+                "linear": 0,
+                "linear_array": 0,
+                "simple": 0,
+                "array": 0,
+                "linked": 1,
+                "linked_list": 1,
+                "circular": 2,
+                "circular_queue": 2,
+                "deque": 3,
+                "double_ended": 3,
+                "priority": 4,
+                "priority_queue": 4,
+            }
+            impl_type = impl_map.get(mode, 0)
+            return service.run_queue_operation(
+                initial_values=request.current_list,
+                initial_priorities=request.initial_priorities,
+                impl_type=impl_type,
+                capacity=request.capacity,
+                front_index=request.front_index,
+                rear_index=request.rear_index,
+                operation_type=request.operation,
+                value=request.value,
+                priority=request.priority,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -284,6 +312,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "operator stack above '+' instead of popping '+'."
             ),
             "expected_event": "OPERATION_COMPLETE",
+        },
+        "pred_queue_fifo_dequeue": {
+            "correct_option": "opt_dequeue_10",
+            "explanation": (
+                "Queues follow FIFO (First-In, First-Out): 10 arrived first at FRONT, "
+                "so Dequeue removes 10 and advances FRONT to the next item (20)."
+            ),
+            "expected_event": "UPDATE_FRONT",
+        },
+        "pred_queue_false_overflow": {
+            "correct_option": "opt_false_overflow",
+            "explanation": (
+                "In a Simple Linear Array Queue, rear == capacity - 1 triggers Queue Full "
+                "even though dequeuing freed indices 0 and 1 at the front."
+            ),
+            "expected_event": "OPERATION_ERROR",
+        },
+        "pred_queue_circular_wrap": {
+            "correct_option": "opt_wrap_index_0",
+            "explanation": (
+                "Using circular modulo indexing (rear + 1) % capacity wraps (3 + 1) % 4 = 0 "
+                "so the freed slot 0 is reused safely."
+            ),
+            "expected_event": "UPDATE_REAR",
+        },
+        "pred_queue_linked_single_dequeue": {
+            "correct_option": "opt_reset_front_rear_null",
+            "explanation": (
+                "When the only node in a linked-list queue is dequeued, front becomes NULL "
+                "and rear must also reset to NULL so rear never dangles."
+            ),
+            "expected_event": "RELEASE_NODE",
+        },
+        "pred_queue_priority_insert": {
+            "correct_option": "opt_insert_p1_front",
+            "explanation": (
+                "Lower priority numbers win (P1 < P3): the urgent P1 item moves ahead of "
+                "lower-priority nodes so Dequeue serves it first."
+            ),
+            "expected_event": "COMPARE",
         },
     }
 
@@ -656,6 +724,77 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[1, 2, 3],
         )
 
+    if request.challenge_id == "debug_queue_false_overflow":
+        if request.action == "use_circular_modulo":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Repaired! Circular (rear + 1) % capacity reuses freed front slots cleanly."
+                ),
+                fixed_state=[30, 40, 50],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Linear rear++ still blocks enqueue even when front slots are empty.",
+            fixed_state=[30, 40, 50],
+        )
+
+    if request.challenge_id == "debug_queue_missing_wrap":
+        if request.action == "apply_modulo_capacity":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Fixed! Modulo % capacity wraps rear safely from capacity - 1 back to 0.",
+                fixed_state=[40, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Incrementing rear past capacity - 1 without modulo writes out of bounds.",
+            fixed_state=[40, 20, 30],
+        )
+
+    if request.challenge_id == "debug_queue_stale_rear_linked":
+        if request.action == "reset_rear_null":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message="Safe! When front becomes NULL after dequeue, rear is also set to NULL.",
+                fixed_state=[],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Rear still points to the freed node (dangling pointer).",
+            fixed_state=[],
+        )
+
+    if request.challenge_id == "debug_queue_circular_empty_full_clash":
+        if request.action == "check_next_rear_equals_front":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Full condition (rear + 1) % cap == front distinguishes Full vs Empty."
+                ),
+                fixed_state=[10, 20, 30],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Checking front == rear alone confuses an empty queue with a full queue.",
+            fixed_state=[10, 20, 30],
+        )
+
+    if request.challenge_id == "debug_queue_priority_wrong_order":
+        if request.action == "insert_sorted_ascending_priority":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Sorted! Urgent lower-number priorities sit ahead of higher-number priorities."
+                ),
+                fixed_state=[30, 10, 20],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Plain FIFO append ignored priority values, delaying urgent P1 items.",
+            fixed_state=[30, 10, 20],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -765,6 +904,41 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
                 "whenever an operator arrives."
             ),
             "q6": "Solving Tower of Hanoi for N disks takes 2^N - 1 recursive disk moves.",
+        }
+    elif topic in ("queues", "queue", "queue_operations"):
+        correct_answers = {
+            "q1": "q1_opt_b",  # FIFO: first in, first out
+            "q2": "q2_opt_a",  # False overflow in linear array queue
+            "q3": "q3_opt_c",  # Circular wrap formula (rear + 1) % capacity
+            "q4": "q4_opt_b",  # Linked queue must reset rear = NULL when empty
+            "q5": "q5_opt_a",  # Input-restricted vs Output-restricted deque
+            "q6": "q6_opt_c",  # Priority queue serves highest-priority element first
+        }
+        explanations = {
+            "q1": (
+                "A standard queue follows FIFO (First-In, First-Out): enqueue at REAR, "
+                "dequeue at FRONT."
+            ),
+            "q2": (
+                "Linear array queues suffer false overflow when rear reaches capacity - 1 "
+                "despite empty slots left behind by earlier dequeues."
+            ),
+            "q3": (
+                "Circular queues wrap indices using (rear + 1) % capacity and "
+                "(front + 1) % capacity to reuse vacated front slots."
+            ),
+            "q4": (
+                "When dequeuing the last node makes front == NULL, rear must also become "
+                "NULL so it does not point to freed memory."
+            ),
+            "q5": (
+                "A Deque allows insertion and deletion at both ends; input-restricted "
+                "forbids insert-at-front while output-restricted forbids delete-at-rear."
+            ),
+            "q6": (
+                "A Priority Queue orders elements by priority (here lower number = higher "
+                "priority), breaking ties using FIFO order."
+            ),
         }
     else:
         correct_answers = {

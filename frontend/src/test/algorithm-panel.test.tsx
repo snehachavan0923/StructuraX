@@ -43,6 +43,13 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("stacks", 1, "linked").title).toContain("STACK (Linked List): Push");
     expect(getAlgorithmForOperation("stacks", "INFIX_POSTFIX").title).toContain("Infix to Postfix");
     expect(getAlgorithmForOperation("stacks", "TOWER_OF_HANOI").title).toContain("Tower of Hanoi");
+
+    // Queues
+    expect(getAlgorithmForOperation("queues", 1, "linear-enqueue-fifo").title).toContain("LINEAR ARRAY: Enqueue");
+    expect(getAlgorithmForOperation("queues", 2, "linked-dequeue-single").title).toContain("LINKED QUEUE: Dequeue");
+    expect(getAlgorithmForOperation("queues", 1, "circular-wraparound").title).toContain("CIRCULAR QUEUE: Modulo Enqueue");
+    expect(getAlgorithmForOperation("queues", 8, "deque-insert-front").title).toContain("DEQUE: Insert Front");
+    expect(getAlgorithmForOperation("queues", 1, "priority-insert-urgent").title).toContain("PRIORITY QUEUE: Sorted Insert");
   });
 });
 

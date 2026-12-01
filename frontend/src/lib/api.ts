@@ -45,6 +45,8 @@ export interface ExecutionTrace {
   initial_state: {
     size: number;
     nodes?: number[];
+    priorities?: number[];
+    slots?: (number | null)[];
     head?: string | null;
     tail?: string | null;
     is_circular?: boolean;
@@ -52,7 +54,15 @@ export interface ExecutionTrace {
     expression?: string;
     capacity?: number;
     top_index?: number;
-    impl?: "array" | "linked_list";
+    front_index?: number;
+    rear_index?: number;
+    impl?:
+      | "array"
+      | "linear_array"
+      | "linked_list"
+      | "circular"
+      | "deque"
+      | "priority";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -60,6 +70,8 @@ export interface ExecutionTrace {
   final_state: {
     size: number;
     nodes?: number[];
+    priorities?: number[];
+    slots?: (number | null)[];
     head?: string | null;
     tail?: string | null;
     is_circular?: boolean;
@@ -67,7 +79,15 @@ export interface ExecutionTrace {
     expression?: string;
     capacity?: number;
     top_index?: number;
-    impl?: "array" | "linked_list";
+    front_index?: number;
+    rear_index?: number;
+    impl?:
+      | "array"
+      | "linear_array"
+      | "linked_list"
+      | "circular"
+      | "deque"
+      | "priority";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -162,15 +182,39 @@ export const StackOperationType = {
 } as const;
 export type StackOperationType = (typeof StackOperationType)[keyof typeof StackOperationType];
 
+export const QueueOperationType = {
+  CREATE: 0,
+  ENQUEUE: 1,
+  DEQUEUE: 2,
+  PEEK_FRONT: 3,
+  PEEK_REAR: 4,
+  IS_EMPTY: 5,
+  IS_FULL: 6,
+  DISPLAY: 7,
+  INSERT_FRONT: 8,
+  DELETE_REAR: 9,
+} as const;
+export type QueueOperationType = (typeof QueueOperationType)[keyof typeof QueueOperationType];
+
 export interface ExecutionRunParams {
   topic?: string;
   operation: number;
   current_list?: number[];
+  initial_priorities?: number[];
   value?: number;
   position?: number;
   target_value?: number;
-  impl_mode?: "array" | "linked_list";
+  impl_mode?:
+    | "array"
+    | "linear_array"
+    | "linked_list"
+    | "circular"
+    | "deque"
+    | "priority";
   capacity?: number;
+  front_index?: number;
+  rear_index?: number;
+  priority?: number;
   coeffs1?: number[];
   exps1?: number[];
   coeffs2?: number[];
@@ -189,11 +233,15 @@ export async function runExecution(params: ExecutionRunParams): Promise<Executio
     topic: params.topic ?? "singly_linked_list",
     operation: params.operation,
     current_list: params.current_list ?? [],
+    initial_priorities: params.initial_priorities ?? [],
     value: params.value ?? 0,
     position: params.position ?? 0,
     target_value: params.target_value ?? 0,
     impl_mode: params.impl_mode ?? "array",
     capacity: params.capacity ?? 5,
+    front_index: params.front_index ?? 0,
+    rear_index: params.rear_index ?? -1,
+    priority: params.priority ?? 1,
     coeffs1,
     exps1,
     coeffs2,
