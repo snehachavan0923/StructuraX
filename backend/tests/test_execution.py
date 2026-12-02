@@ -890,3 +890,175 @@ def test_execution_advanced_trees() -> None:
         },
     ).json()
     assert quiz["score"] == 6
+
+
+def test_execution_graphs() -> None:
+    # 1. Undirected weighted add edge + matrix/list parity + negative/duplicate/invalid guards
+    v_res = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=0;W=1;V=0,1;E=",
+            "directed": False,
+            "weighted": True,
+            "operation": 3,  # ADD_EDGE
+            "source_vertex": 0,
+            "target_vertex": 1,
+            "weight": 5,
+        },
+    ).json()
+    assert v_res["validation"]["valid"] is True
+    assert v_res["final_state"]["adj_matrix"]["rows"] == [[None, 5], [5, None]]
+
+    dup_edge = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": v_res["final_state"]["serialized"],
+            "directed": False,
+            "weighted": True,
+            "operation": 3,
+            "source_vertex": 0,
+            "target_vertex": 1,
+            "weight": 5,
+        },
+    ).json()
+    assert dup_edge["validation"]["valid"] is False
+
+    bad_w = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=0;W=1;V=0,1;E=",
+            "directed": False,
+            "weighted": True,
+            "operation": 3,
+            "source_vertex": 0,
+            "target_vertex": 1,
+            "weight": -4,
+        },
+    ).json()
+    assert bad_w["validation"]["valid"] is False
+
+    # 2. BFS & DFS on disconnected graph
+    bfs = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=0;W=0;V=0,1,2,3,4;E=0-1:1,0-2:1,1-3:1",
+            "directed": False,
+            "weighted": False,
+            "operation": 5,  # BFS
+            "source_vertex": 0,
+        },
+    ).json()
+    assert bfs["validation"]["valid"] is True
+    assert bfs["final_state"]["traversal_order"] == [0, 1, 2, 3]
+
+    dfs = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=0;W=0;V=0,1,2,3,4;E=0-1:1,0-2:1,1-3:1",
+            "directed": False,
+            "weighted": False,
+            "operation": 6,  # DFS
+            "source_vertex": 0,
+        },
+    ).json()
+    assert dfs["validation"]["valid"] is True
+    assert dfs["final_state"]["traversal_order"] == [0, 1, 3, 2]
+
+    # 3. Directed cycle detect & Connected Components
+    cyc = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=1;W=0;V=0,1,2;E=0-1:1,1-2:1,2-0:1",
+            "directed": True,
+            "weighted": False,
+            "operation": 7,  # CYCLE_DETECT
+        },
+    ).json()
+    assert cyc["final_state"]["has_cycle"] is True
+
+    comps = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=0;W=0;V=0,1,2,3,4;E=0-1:1,2-3:1",
+            "directed": False,
+            "weighted": False,
+            "operation": 8,  # CONNECTED_COMPONENTS
+        },
+    ).json()
+    assert comps["final_state"]["component_count"] == 3
+
+    # 4. Dijkstra weighted shortest path + unreachable INF + negative reject
+    dijk = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=1;W=1;V=0,1,2,3,4;E=0-1:4,0-2:1,2-1:2,1-3:1",
+            "directed": True,
+            "weighted": True,
+            "operation": 9,  # DIJKSTRA
+            "source_vertex": 0,
+        },
+    ).json()
+    assert dijk["validation"]["valid"] is True
+    assert dijk["final_state"]["distances"] == {
+        "v-0": 0,
+        "v-1": 3,
+        "v-2": 1,
+        "v-3": 4,
+        "v-4": None,
+    }
+
+    dneg = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "graphs",
+            "serialized_state": "D=1;W=1;V=0,1;E=0-1:-2",
+            "directed": True,
+            "weighted": True,
+            "operation": 9,
+            "source_vertex": 0,
+        },
+    ).json()
+    assert dneg["validation"]["valid"] is False
+
+    # 5. Predict / Debug / Quiz for graphs
+    assert client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "graphs",
+            "scenario_id": "pred_graph_dijkstra_relax",
+            "selected_option_id": "opt_dijkstra_relax_to_3",
+        },
+    ).json()["is_correct"]
+
+    assert client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "graphs",
+            "challenge_id": "debug_graph_bfs_late_visited",
+            "action": "mark_visited_on_enqueue",
+        },
+    ).json()["resolved"]
+
+    quiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "graphs",
+            "answers": {
+                "q1": "q1_opt_a",
+                "q2": "q2_opt_c",
+                "q3": "q3_opt_b",
+                "q4": "q4_opt_a",
+                "q5": "q5_opt_b",
+                "q6": "q6_opt_c",
+            },
+        },
+    ).json()
+    assert quiz["score"] == 6

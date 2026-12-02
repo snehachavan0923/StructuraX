@@ -39,6 +39,7 @@ import { QueuesStudio } from "../components/topics/queues/QueuesStudio";
 import { TreesStudio } from "../components/topics/trees/TreesStudio";
 import { HeapsStudio } from "../components/topics/heaps/HeapsStudio";
 import { AdvancedTreesStudio } from "../components/topics/advanced-trees/AdvancedTreesStudio";
+import { GraphsStudio } from "../components/topics/graphs/GraphsStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -215,6 +216,37 @@ export default function StudioTopicPage() {
   ) {
     return (
       <AdvancedTreesStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "graphs" ||
+    topicInfo.id === "graph-traversals" ||
+    topicInfo.id === "graph_traversals"
+  ) {
+    return (
+      <GraphsStudio
+        topicId={topicInfo.id}
+        topicTitle={topicInfo.title}
+        categoryTitle={topicInfo.category}
+        topicPath={topicInfo.path}
+      />
+    );
+  }
+
+  if (
+    topicInfo.id === "graphs" ||
+    topicInfo.id === "graph-traversals" ||
+    topicInfo.id === "graph_traversals" ||
+    topicInfo.id === "graph"
+  ) {
+    return (
+      <GraphsStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

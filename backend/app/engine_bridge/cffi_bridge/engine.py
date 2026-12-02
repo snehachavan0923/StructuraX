@@ -89,6 +89,16 @@ ffi.cdef(
         int value,
         const char *word
     );
+
+    char *structurax_graph_execute(
+        const char *serialized_state,
+        int directed,
+        int weighted,
+        int operation_type,
+        int vertex_u,
+        int vertex_v,
+        int weight
+    );
     """
 )
 

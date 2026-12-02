@@ -74,6 +74,15 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("advanced_trees", "bplus_5").title).toContain("B+ TREE: Range Scan via Leaf Links");
     expect(getAlgorithmForOperation("advanced_trees", "splay_2").title).toContain("SPLAY TREE: Access & Zig");
     expect(getAlgorithmForOperation("advanced_trees", "trie_3").title).toContain("TRIE: Unmark Terminal & Prune Unused Suffix");
+
+    // Graphs
+    expect(getAlgorithmForOperation("graphs", 3).title).toContain("GRAPH: Add Edge");
+    expect(getAlgorithmForOperation("graphs", 5, "bfs-undirected").title).toContain("Breadth-First Search");
+    expect(getAlgorithmForOperation("graphs", 6, "dfs-directed").title).toContain("Depth-First Search");
+    expect(getAlgorithmForOperation("graphs", "cycle_directed", "cycle-directed").title).toContain("Directed Cycle Detection");
+    expect(getAlgorithmForOperation("graphs", "cycle_undirected", "cycle-undirected").title).toContain("Undirected Cycle Detection");
+    expect(getAlgorithmForOperation("graphs", 8).title).toContain("Connected Components");
+    expect(getAlgorithmForOperation("graphs", 9).title).toContain("Dijkstra Shortest Path");
   });
 });
 

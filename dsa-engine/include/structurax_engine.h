@@ -106,6 +106,16 @@ STRUCTURAX_API char *structurax_advanced_tree_execute(
     const char *word
 );
 
+STRUCTURAX_API char *structurax_graph_execute(
+    const char *serialized_state,
+    int directed,
+    int weighted,
+    int operation_type,
+    int vertex_u,
+    int vertex_v,
+    int weight
+);
+
 #ifdef __cplusplus
 }
 #endif

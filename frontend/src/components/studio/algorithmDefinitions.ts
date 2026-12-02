@@ -16,7 +16,8 @@ export interface AlgorithmDefinition {
     | "queues"
     | "trees"
     | "heaps"
-    | "advanced_trees";
+    | "advanced_trees"
+    | "graphs";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -1212,6 +1213,138 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return;", explanation: "Word deleted cleanly while preserving shared prefixes." },
     ],
   },
+
+  // ==========================================
+  // TOPIC 11: GRAPHS ALGORITHMS
+  // ==========================================
+  "graph_create": {
+    id: "graph_create",
+    topic: "graphs",
+    operationName: "CREATE",
+    title: "GRAPH: Initialize Vertices & Representations",
+    lines: [
+      { id: "init", text: "init adjMatrix[V][V] = 0/INF; clear adjList[];", explanation: "Configure directed/undirected & weighted/unweighted flags and allocate starter vertices." },
+      { id: "done", text: "return graph;", explanation: "Adjacency Matrix and Adjacency List synchronized." },
+    ],
+  },
+  "graph_add_vertex": {
+    id: "graph_add_vertex",
+    topic: "graphs",
+    operationName: "ADD_VERTEX",
+    title: "GRAPH: Add Vertex",
+    lines: [
+      { id: "validate", text: "check bounds && !active[u];", explanation: "Ensure vertex index is within capacity and not already active." },
+      { id: "alloc", text: "active[u] = 1; init adjList[u] = [];", explanation: "Register vertex row/column in Adjacency Matrix and slot in Adjacency List." },
+      { id: "done", text: "return true;", explanation: "Vertex V_u ready for edge connections." },
+    ],
+  },
+  "graph_remove_vertex": {
+    id: "graph_remove_vertex",
+    topic: "graphs",
+    operationName: "REMOVE_VERTEX",
+    title: "GRAPH: Remove Vertex & Incident Edges",
+    lines: [
+      { id: "validate", text: "check active[u];", explanation: "Verify target vertex exists in the graph." },
+      { id: "clear_edges", text: "clear row u, col u; active[u] = 0;", explanation: "Delete every incoming and outgoing edge touching V_u before removing vertex." },
+      { id: "done", text: "return true;", explanation: "Vertex removed cleanly without dangling edges." },
+    ],
+  },
+  "graph_add_edge": {
+    id: "graph_add_edge",
+    topic: "graphs",
+    operationName: "ADD_EDGE",
+    title: "GRAPH: Add Edge (Matrix & List)",
+    lines: [
+      { id: "validate", text: "validate active(u, v) && !dup && weight >= 0;", explanation: "Guard against missing vertices, duplicate edges, and negative weights." },
+      { id: "assign", text: "adj[u][v] = w; append(adjList[u], v, w);", explanation: "Record directed edge or weighted arc u -> v." },
+      { id: "symmetrize", text: "if (!directed) adj[v][u] = w;", explanation: "Mirror symmetric entry v -> u when graph is undirected." },
+      { id: "done", text: "return true;", explanation: "Edge committed to Adjacency Matrix and List." },
+    ],
+  },
+  "graph_remove_edge": {
+    id: "graph_remove_edge",
+    topic: "graphs",
+    operationName: "REMOVE_EDGE",
+    title: "GRAPH: Remove Edge",
+    lines: [
+      { id: "validate", text: "check active(u, v) && edgeExists(u, v);", explanation: "Confirm both endpoints exist and edge u-v is present." },
+      { id: "clear", text: "adj[u][v] = 0; if (!directed) adj[v][u] = 0;", explanation: "Clear matrix entries and remove neighbor from Adjacency List." },
+      { id: "done", text: "return true;", explanation: "Edge removed from graph." },
+    ],
+  },
+  "graph_bfs": {
+    id: "graph_bfs",
+    topic: "graphs",
+    operationName: "BFS",
+    title: "GRAPH: Breadth-First Search (Queue)",
+    lines: [
+      { id: "enqueue", text: "visited[v] = 1; enqueue(Q, v);", explanation: "Mark vertex visited immediately upon enqueue so it enters frontier once." },
+      { id: "dequeue", text: "while (!empty(Q)) u = dequeue(Q);", explanation: "Pop front vertex from FIFO Queue to expand current distance layer." },
+      { id: "check_edge", text: "for (nb in adjList[u]) inspect(u, nb);", explanation: "Examine each outgoing neighbor of u in ascending order." },
+      { id: "done", text: "return traversalOrder;", explanation: "All vertices reachable from source visited level-by-level." },
+    ],
+  },
+  "graph_dfs": {
+    id: "graph_dfs",
+    topic: "graphs",
+    operationName: "DFS",
+    title: "GRAPH: Depth-First Search (Recursion Stack)",
+    lines: [
+      { id: "push", text: "push(CallStack, u);", explanation: "Push current vertex onto recursion stack." },
+      { id: "visit", text: "visited[u] = 1; record(u);", explanation: "Mark vertex visited and append to DFS traversal order." },
+      { id: "check_edge", text: "for (nb in adjList[u]) if (!visited[nb]) dfs(nb);", explanation: "Recurse deep down the first unvisited neighbor branch." },
+      { id: "pop", text: "pop(CallStack, u); // backtrack", explanation: "Exhausted neighbors — pop u and backtrack to caller." },
+      { id: "done", text: "return traversalOrder;", explanation: "All reachable paths explored depth-first." },
+    ],
+  },
+  "graph_cycle_directed": {
+    id: "graph_cycle_directed",
+    topic: "graphs",
+    operationName: "CYCLE_DETECT_DIRECTED",
+    title: "GRAPH: Directed Cycle Detection (3-Color DFS)",
+    lines: [
+      { id: "visit", text: "color[u] = VISITING (1); // active stack", explanation: "Mark u as VISITING while its DFS frame remains active." },
+      { id: "check_edge", text: "for (nb in adjList[u]) check color[nb];", explanation: "Inspect directed neighbor color[nb]." },
+      { id: "back_edge", text: "if (color[nb] == VISITING) return CYCLE;", explanation: "Edge into an active stack ancestor is a directed back edge -> cycle!" },
+      { id: "done", text: "color[u] = DONE (2); return result;", explanation: "Finish component sweep without false DAG positives." },
+    ],
+  },
+  "graph_cycle_undirected": {
+    id: "graph_cycle_undirected",
+    topic: "graphs",
+    operationName: "CYCLE_DETECT_UNDIRECTED",
+    title: "GRAPH: Undirected Cycle Detection (Parent-Aware)",
+    lines: [
+      { id: "visit", text: "visited[u] = 1;", explanation: "Mark current undirected vertex visited while carrying parent." },
+      { id: "check_edge", text: "for (nb in adjList[u]) check nb vs parent;", explanation: "Inspect incident undirected neighbors." },
+      { id: "cycle", text: "if (visited[nb] && (nb != parent || nb == u)) return CYCLE;", explanation: "Visited neighbor other than immediate DFS parent proves a cycle." },
+      { id: "done", text: "return hasCycle;", explanation: "Cycle sweep across all components finished." },
+    ],
+  },
+  "graph_components": {
+    id: "graph_components",
+    topic: "graphs",
+    operationName: "CONNECTED_COMPONENTS",
+    title: "GRAPH: Connected Components Discovery",
+    lines: [
+      { id: "sweep", text: "for (v in vertices) if (!visited[v]) newComponent++;", explanation: "Scan every vertex so disconnected islands are discovered." },
+      { id: "assign", text: "traverse component BFS & set comp[u] = id;", explanation: "Label every reachable vertex in the current connected component." },
+      { id: "done", text: "return components, count;", explanation: "All connected components partitioned." },
+    ],
+  },
+  "graph_dijkstra": {
+    id: "graph_dijkstra",
+    topic: "graphs",
+    operationName: "DIJKSTRA",
+    title: "GRAPH: Dijkstra Shortest Path",
+    lines: [
+      { id: "check_neg", text: "guard non-negative edges; dist[src] = 0;", explanation: "Reject any negative weight and initialize source distance to 0." },
+      { id: "pick_min", text: "u = unsettled vertex with min(dist[u]); settled[u] = 1;", explanation: "Greedily finalize the closest reachable unsettled vertex." },
+      { id: "check_edge", text: "for (edge(u, v, w)) inspect dist[u] + w;", explanation: "Compare candidate path through u against current dist[v]." },
+      { id: "relax", text: "if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; pred[v] = u; }", explanation: "Relax edge u->v when a shorter path is found." },
+      { id: "done", text: "return dist[], pred[];", explanation: "Shortest distances computed (unreachable stay INF)." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -1224,7 +1357,8 @@ export function getAlgorithmForOperation(
     | "queues"
     | "trees"
     | "heaps"
-    | "advanced_trees",
+    | "advanced_trees"
+    | "graphs",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -1433,6 +1567,22 @@ export function getAlgorithmForOperation(
     if (pid.includes("delete") || opStr.endsWith("_3") || opStr === "3") return ALGORITHM_DEFINITIONS.adv_avl_delete;
     if (pid.includes("search") || opStr.endsWith("_2") || opStr === "2") return ALGORITHM_DEFINITIONS.adv_avl_search;
     return ALGORITHM_DEFINITIONS.adv_avl_insert;
+  }
+
+  if (topic === "graphs") {
+    if (pid.includes("create") || opStr === "0" || opStr === "create") return ALGORITHM_DEFINITIONS.graph_create;
+    if (pid.includes("add-vertex") || opStr === "1" || opStr === "add_vertex") return ALGORITHM_DEFINITIONS.graph_add_vertex;
+    if (pid.includes("remove-vertex") || opStr === "2" || opStr === "remove_vertex") return ALGORITHM_DEFINITIONS.graph_remove_vertex;
+    if (pid.includes("add-edge") || opStr === "3" || opStr === "add_edge") return ALGORITHM_DEFINITIONS.graph_add_edge;
+    if (pid.includes("remove-edge") || opStr === "4" || opStr === "remove_edge") return ALGORITHM_DEFINITIONS.graph_remove_edge;
+    if (pid.includes("bfs") || opStr === "5" || opStr === "bfs") return ALGORITHM_DEFINITIONS.graph_bfs;
+    if (pid.includes("dfs") || opStr === "6" || opStr === "dfs") return ALGORITHM_DEFINITIONS.graph_dfs;
+    if (pid.includes("cycle") && pid.includes("directed") && !pid.includes("undirected")) return ALGORITHM_DEFINITIONS.graph_cycle_directed;
+    if (opStr.includes("cycle_directed")) return ALGORITHM_DEFINITIONS.graph_cycle_directed;
+    if (pid.includes("cycle") || opStr === "7" || opStr === "cycle_detect" || opStr.includes("cycle_undirected")) return ALGORITHM_DEFINITIONS.graph_cycle_undirected;
+    if (pid.includes("component") || opStr === "8" || opStr === "connected_components") return ALGORITHM_DEFINITIONS.graph_components;
+    if (pid.includes("dijkstra") || opStr === "9" || opStr === "dijkstra") return ALGORITHM_DEFINITIONS.graph_dijkstra;
+    return ALGORITHM_DEFINITIONS.graph_bfs;
   }
 
   // Circular Linked List

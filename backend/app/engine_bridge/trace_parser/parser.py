@@ -289,3 +289,33 @@ def call_advanced_tree_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_graph_operation(
+    handle: EngineHandle,
+    serialized_state: str,
+    directed: bool,
+    weighted: bool,
+    operation_type: int,
+    vertex_u: int,
+    vertex_v: int,
+    weight: int,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_ser = ffi.new("char[]", serialized_state.encode("utf-8")) if serialized_state else ffi.NULL
+    raw_pointer = handle.library.structurax_graph_execute(
+        c_ser,
+        1 if directed else 0,
+        1 if weighted else 0,
+        operation_type,
+        vertex_u,
+        vertex_v,
+        weight,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute graph operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)

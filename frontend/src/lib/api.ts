@@ -75,6 +75,35 @@ export interface TrieNodeSnapshot {
   depth: number;
 }
 
+export interface GraphVertexSnapshot {
+  id: string;
+  index: number;
+  label: string;
+  in_degree: number;
+  out_degree: number;
+  degree: number;
+  component: number;
+  dist: number | null;
+  pred: number | null;
+}
+
+export interface GraphEdgeSnapshot {
+  id: string;
+  from: number;
+  to: number;
+  weight: number;
+}
+
+export interface GraphAdjMatrix {
+  labels: number[];
+  rows: (number | null)[][];
+}
+
+export interface GraphAdjListEntry {
+  vertex: number;
+  neighbors: { to: number; weight: number }[];
+}
+
 export interface ExecutionTrace {
   schema_version: "1.0.0";
   operation_id: string;
@@ -108,6 +137,20 @@ export interface ExecutionTrace {
     words?: string[];
     trie_nodes?: TrieNodeSnapshot[];
     prefix_match?: boolean;
+    edge_count?: number;
+    directed?: boolean;
+    weighted?: boolean;
+    vertices?: GraphVertexSnapshot[];
+    edges?: GraphEdgeSnapshot[];
+    adj_matrix?: GraphAdjMatrix;
+    adj_list?: GraphAdjListEntry[];
+    has_cycle?: boolean;
+    cycle_path?: number[];
+    component_count?: number;
+    components?: number[][];
+    source?: number;
+    distances?: Record<string, number | null>;
+    predecessors?: Record<string, number | null>;
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -116,19 +159,20 @@ export interface ExecutionTrace {
     front_index?: number;
     rear_index?: number;
     impl?:
-      | "array"
-      | "linear_array"
-      | "linked_list"
-      | "circular"
-      | "deque"
-      | "priority"
-      | "max_heap"
-      | "min_heap"
-      | "avl"
-      | "btree"
-      | "bplus"
-      | "splay"
-      | "trie";
+    | "array"
+    | "linear_array"
+    | "linked_list"
+    | "circular"
+    | "deque"
+    | "priority"
+    | "max_heap"
+    | "min_heap"
+    | "avl"
+    | "btree"
+    | "bplus"
+    | "splay"
+    | "trie"
+    | "graph";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -162,6 +206,20 @@ export interface ExecutionTrace {
     words?: string[];
     trie_nodes?: TrieNodeSnapshot[];
     prefix_match?: boolean;
+    edge_count?: number;
+    directed?: boolean;
+    weighted?: boolean;
+    vertices?: GraphVertexSnapshot[];
+    edges?: GraphEdgeSnapshot[];
+    adj_matrix?: GraphAdjMatrix;
+    adj_list?: GraphAdjListEntry[];
+    has_cycle?: boolean;
+    cycle_path?: number[];
+    component_count?: number;
+    components?: number[][];
+    source?: number;
+    distances?: Record<string, number | null>;
+    predecessors?: Record<string, number | null>;
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -170,19 +228,20 @@ export interface ExecutionTrace {
     front_index?: number;
     rear_index?: number;
     impl?:
-      | "array"
-      | "linear_array"
-      | "linked_list"
-      | "circular"
-      | "deque"
-      | "priority"
-      | "max_heap"
-      | "min_heap"
-      | "avl"
-      | "btree"
-      | "bplus"
-      | "splay"
-      | "trie";
+    | "array"
+    | "linear_array"
+    | "linked_list"
+    | "circular"
+    | "deque"
+    | "priority"
+    | "max_heap"
+    | "min_heap"
+    | "avl"
+    | "btree"
+    | "bplus"
+    | "splay"
+    | "trie"
+    | "graph";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -325,6 +384,21 @@ export const AdvancedTreeOperationType = {
 export type AdvancedTreeOperationType =
   (typeof AdvancedTreeOperationType)[keyof typeof AdvancedTreeOperationType];
 
+export const GraphOperationType = {
+  CREATE: 0,
+  ADD_VERTEX: 1,
+  REMOVE_VERTEX: 2,
+  ADD_EDGE: 3,
+  REMOVE_EDGE: 4,
+  BFS: 5,
+  DFS: 6,
+  CYCLE_DETECT: 7,
+  CONNECTED_COMPONENTS: 8,
+  DIJKSTRA: 9,
+} as const;
+export type GraphOperationType =
+  (typeof GraphOperationType)[keyof typeof GraphOperationType];
+
 export interface ExecutionRunParams {
   topic?: string;
   operation: number;
@@ -335,22 +409,29 @@ export interface ExecutionRunParams {
   value?: number;
   position?: number;
   target_value?: number;
+  directed?: boolean;
+  weighted?: boolean;
+  vertex_u?: number;
+  vertex_v?: number;
+  source_vertex?: number;
+  target_vertex?: number;
+  weight?: number;
   impl_mode?:
-    | "array"
-    | "linear_array"
-    | "linked_list"
-    | "circular"
-    | "deque"
-    | "priority"
-    | "max"
-    | "min"
-    | "max_heap"
-    | "min_heap"
-    | "avl"
-    | "btree"
-    | "bplus"
-    | "splay"
-    | "trie";
+  | "array"
+  | "linear_array"
+  | "linked_list"
+  | "circular"
+  | "deque"
+  | "priority"
+  | "max"
+  | "min"
+  | "max_heap"
+  | "min_heap"
+  | "avl"
+  | "btree"
+  | "bplus"
+  | "splay"
+  | "trie";
   capacity?: number;
   order?: number;
   front_index?: number;
@@ -381,6 +462,13 @@ export async function runExecution(params: ExecutionRunParams): Promise<Executio
     value: params.value ?? 0,
     position: params.position ?? 0,
     target_value: params.target_value ?? 0,
+    directed: params.directed ?? false,
+    weighted: params.weighted ?? false,
+    vertex_u: params.vertex_u,
+    vertex_v: params.vertex_v,
+    source_vertex: params.source_vertex,
+    target_vertex: params.target_vertex,
+    weight: params.weight ?? 1,
     impl_mode: params.impl_mode ?? "array",
     capacity: params.capacity ?? 5,
     order: params.order ?? 3,

@@ -114,6 +114,19 @@ class AdvancedTreeOperationType(IntEnum):
     RANGE_SCAN = 5
 
 
+class GraphOperationType(IntEnum):
+    CREATE = 0
+    ADD_VERTEX = 1
+    REMOVE_VERTEX = 2
+    ADD_EDGE = 3
+    REMOVE_EDGE = 4
+    BFS = 5
+    DFS = 6
+    CYCLE_DETECT = 7
+    CONNECTED_COMPONENTS = 8
+    DIJKSTRA = 9
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1
@@ -124,6 +137,13 @@ class ExecutionRunRequest(BaseModel):
     value: int = 0
     position: int = 0
     target_value: int = 0
+    directed: bool = False
+    weighted: bool = False
+    vertex_u: int | None = None
+    vertex_v: int | None = None
+    source_vertex: int | None = None
+    target_vertex: int | None = None
+    weight: int = 1
     impl_mode: str = "array"
     capacity: int = 5
     order: int = 3

@@ -139,6 +139,33 @@ def run_execution(
                 value=request.value,
                 word=request.word,
             )
+        if topic in ("graphs", "graph", "graph-traversals", "graph_traversals"):
+            u = (
+                request.source_vertex
+                if request.source_vertex is not None
+                else (request.vertex_u if request.vertex_u is not None else request.value)
+            )
+            v = (
+                request.target_vertex
+                if request.target_vertex is not None
+                else (request.vertex_v if request.vertex_v is not None else request.position)
+            )
+            mode_l = request.impl_mode.lower()
+            is_dir = request.directed or (
+                "directed" in mode_l and "undirected" not in mode_l
+            )
+            is_wgt = request.weighted or (
+                "weighted" in mode_l and "unweighted" not in mode_l
+            )
+            return service.run_graph_operation(
+                serialized_state=request.serialized_state,
+                directed=is_dir,
+                weighted=is_wgt,
+                operation_type=request.operation,
+                vertex_u=u,
+                vertex_v=v,
+                weight=request.weight,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -511,6 +538,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "leaving shared prefix 'c'->'a' and 'cat' completely intact."
             ),
             "expected_event": "PRUNE_NODE",
+        },
+        "pred_graph_bfs_order": {
+            "correct_option": "opt_bfs_enqueue_v1_v2",
+            "explanation": (
+                "BFS explores level by level using a FIFO queue: after dequeuing V0, its "
+                "neighbors V1 and V2 enter the queue before deeper neighbors like V3."
+            ),
+            "expected_event": "DEQUEUE_FRONTIER",
+        },
+        "pred_graph_dfs_backtrack": {
+            "correct_option": "opt_dfs_pop_to_v1",
+            "explanation": (
+                "When V3 has no unvisited neighbors, recursive DFS pops V3 off the call stack "
+                "and backtracks to V1 before unwinding back to V0's remaining branch V2."
+            ),
+            "expected_event": "POP_STACK",
+        },
+        "pred_graph_directed_cycle": {
+            "correct_option": "opt_cycle_back_edge_gray",
+            "explanation": (
+                "An edge reaching an active (gray / in-stack) ancestor in directed DFS is a "
+                "back edge, proving a directed cycle exists."
+            ),
+            "expected_event": "DETECT_CYCLE",
+        },
+        "pred_graph_components_count": {
+            "correct_option": "opt_components_three",
+            "explanation": (
+                "Sweeping unvisited vertices across {0,1}, {2,3}, and isolated {4} assigns "
+                "3 distinct Connected Components."
+            ),
+            "expected_event": "ASSIGN_COMPONENT",
+        },
+        "pred_graph_dijkstra_relax": {
+            "correct_option": "opt_dijkstra_relax_to_3",
+            "explanation": (
+                "Settling V2 at dist=1 relaxes edge V2->V1 (weight 2): 1 + 2 = 3 beats the "
+                "previous estimate 4 on V1, updating dist[V1] = 3 and pred[V1] = V2."
+            ),
+            "expected_event": "RELAX_EDGE",
         },
     }
 
@@ -1181,6 +1248,87 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[1],
         )
 
+    if request.challenge_id == "debug_graph_undirected_matrix":
+        if request.action == "symmetrize_adj_u_v":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Undirected edges must update both adj[u][v] and adj[v][u] cleanly."
+                ),
+                fixed_state=[1, 1],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Updating only adj[u][v] makes the undirected graph half-directed.",
+            fixed_state=[1, 1],
+        )
+
+    if request.challenge_id == "debug_graph_bfs_late_visited":
+        if request.action == "mark_visited_on_enqueue":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Marking visited[nb] = 1 when enqueuing prevents duplicate queue "
+                    "insertions."
+                ),
+                fixed_state=[0, 1, 2, 3],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Marking visited only on dequeue enqueues shared neighbors multiple times.",
+            fixed_state=[0, 1, 2, 3],
+        )
+
+    if request.challenge_id == "debug_graph_undirected_cycle_parent":
+        if request.action == "skip_immediate_parent":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Undirected cycle DFS ignores the immediate parent edge nb == parent "
+                    "so a single undirected link is not falsely flagged as a cycle."
+                ),
+                fixed_state=[0],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message=(
+                "Treating every visited neighbor as a cycle triggers false positives on parent."
+            ),
+            fixed_state=[0],
+        )
+
+    if request.challenge_id == "debug_graph_directed_cycle_color":
+        if request.action == "check_rec_stack_gray":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Repaired! A directed cycle occurs only when hitting a vertex still in the "
+                    "recursion stack (color == 1), not a completed cross/forward vertex (color 2)."
+                ),
+                fixed_state=[0, 1, 2],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Flagging already-completed vertices produces false cycle alerts on DAGs.",
+            fixed_state=[0, 1, 2],
+        )
+
+    if request.challenge_id == "debug_graph_dijkstra_negative":
+        if request.action == "reject_negative_and_strict_lt":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Dijkstra rejects negative weights and relaxes iff "
+                    "dist[u] + w < dist[v]."
+                ),
+                fixed_state=[0, 3, 1, 4],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Negative edges break Dijkstra's greedy settled invariant.",
+            fixed_state=[0, 3, 1, 4],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -1414,6 +1562,41 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
             "q6": (
                 "Exact search requires path match AND is_end == true, whereas prefix search "
                 "only requires the character path to exist."
+            ),
+        }
+    elif topic in ("graphs", "graph", "graph_traversals"):
+        correct_answers = {
+            "q1": "q1_opt_a",  # Directed vs undirected degree (in+out vs incident edges)
+            "q2": "q2_opt_c",  # Adj Matrix O(V^2) space O(1) lookup vs Adj List O(V+E)
+            "q3": "q3_opt_b",  # BFS uses FIFO queue & explores level by level
+            "q4": "q4_opt_a",  # DFS uses recursion/stack & explores depth first
+            "q5": "q5_opt_b",  # Directed cycle = back edge to in-stack (gray) vertex
+            "q6": "q6_opt_c",  # Dijkstra requires non-negative edge weights
+        }
+        explanations = {
+            "q1": (
+                "In a directed graph, out-degree counts outgoing edges and in-degree counts "
+                "incoming edges, while undirected vertices count total incident edges."
+            ),
+            "q2": (
+                "Adjacency Matrix uses O(V^2) space with O(1) edge lookup; Adjacency List uses "
+                "O(V + E) space well-suited for sparse graphs."
+            ),
+            "q3": (
+                "BFS manages its frontier with a FIFO Queue, guaranteeing shortest hop-count paths "
+                "in unweighted graphs."
+            ),
+            "q4": (
+                "DFS plunges along each branch via the call stack/LIFO Stack and backtracks when "
+                "no unvisited neighbors remain."
+            ),
+            "q5": (
+                "Directed cycle detection flags a cycle only when traversing an edge into an "
+                "ancestor still active in the current DFS recursion stack."
+            ),
+            "q6": (
+                "Dijkstra relies on non-negative edge weights so once the minimum unsettled "
+                "vertex is picked, no later path can reduce its shortest distance."
             ),
         }
     else:

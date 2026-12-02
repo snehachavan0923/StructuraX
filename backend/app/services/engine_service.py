@@ -215,3 +215,27 @@ class EngineService:
             value,
             word,
         )
+
+    def run_graph_operation(
+        self,
+        serialized_state: str,
+        directed: bool,
+        weighted: bool,
+        operation_type: int,
+        vertex_u: int = 0,
+        vertex_v: int = 0,
+        weight: int = 1,
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_graph_operation
+
+        return call_graph_operation(
+            load_engine(),
+            serialized_state,
+            directed,
+            weighted,
+            operation_type,
+            vertex_u,
+            vertex_v,
+            weight,
+        )

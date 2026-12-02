@@ -162,12 +162,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Graphs",
     path: "/learn/graphs",
     icon: Network,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "graph-traversals",
         title: "BFS, DFS & Shortest Path",
         path: "/learn/graphs",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },
