@@ -20,6 +20,7 @@ add_library(structurax_engine SHARED
     src/heap/heap.c
     src/trees/advanced_trees.c
     src/graph/graph.c
+    src/hashing/hash_table.c
 )
 
 target_include_directories(structurax_engine PUBLIC
@@ -82,3 +83,7 @@ add_test(NAME advanced_trees_unit_tests COMMAND advanced_trees_tests)
 add_executable(graph_tests tests/test_graph.c)
 target_link_libraries(graph_tests PRIVATE structurax_engine)
 add_test(NAME graph_unit_tests COMMAND graph_tests)
+
+add_executable(hash_tests tests/test_hash_table.c)
+target_link_libraries(hash_tests PRIVATE structurax_engine)
+add_test(NAME hash_unit_tests COMMAND hash_tests)

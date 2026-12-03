@@ -17,7 +17,8 @@ export interface AlgorithmDefinition {
     | "trees"
     | "heaps"
     | "advanced_trees"
-    | "graphs";
+    | "graphs"
+    | "hashing";
   operationName: string;
   title: string;
   lines: AlgorithmLine[];
@@ -1345,6 +1346,103 @@ export const ALGORITHM_DEFINITIONS: Record<string, AlgorithmDefinition> = {
       { id: "done", text: "return dist[], pred[];", explanation: "Shortest distances computed (unreachable stay INF)." },
     ],
   },
+
+  // ==========================================
+  // TOPIC 12: HASHING ALGORITHMS
+  // ==========================================
+  "hash_create": {
+    id: "hash_create",
+    topic: "hashing",
+    operationName: "CREATE",
+    title: "HASHING: Initialize Table & Capacity",
+    lines: [
+      { id: "init", text: "alloc slots[0..capacity-1] = EMPTY; size = 0;", explanation: "Allocate bucket array with prime capacity and zero entries." },
+      { id: "done", text: "return table;", explanation: "Hash table ready (load factor = 0.00)." },
+    ],
+  },
+  "hash_chaining_insert": {
+    id: "hash_chaining_insert",
+    topic: "hashing",
+    operationName: "CHAINING_INSERT",
+    title: "SEPARATE CHAINING: Hash & Append Node",
+    lines: [
+      { id: "hash", text: "idx = ((key % cap) + cap) % cap;", explanation: "Compute non-negative bucket index using modulo hash function." },
+      { id: "collision", text: "if (buckets[idx] != NULL) collisionDetected();", explanation: "Bucket already contains chain nodes; traverse chain to resolve." },
+      { id: "visit_chain", text: "while (cur) { if (cur->key == key) error(DUP); cur = cur->next; }", explanation: "Walk bucket linked list checking for duplicate keys." },
+      { id: "alloc_chain", text: "node = malloc(key, val); tail->next = node;", explanation: "Allocate new linked-list node and append to bucket chain." },
+      { id: "done", text: "return size, loadFactor;", explanation: "Key stored cleanly in bucket chain without probing other slots." },
+    ],
+  },
+  "hash_chaining_search": {
+    id: "hash_chaining_search",
+    topic: "hashing",
+    operationName: "CHAINING_SEARCH",
+    title: "SEPARATE CHAINING: Bucket & Chain Search",
+    lines: [
+      { id: "hash", text: "idx = ((key % cap) + cap) % cap;", explanation: "Jump directly to target bucket index in O(1)." },
+      { id: "visit_chain", text: "for (cur = buckets[idx]; cur; cur = cur->next) compare(cur->key);", explanation: "Traverse linked-list nodes in bucket until key matches or NULL." },
+      { id: "done", text: "return found;", explanation: "Search finished along target bucket chain." },
+    ],
+  },
+  "hash_chaining_delete": {
+    id: "hash_chaining_delete",
+    topic: "hashing",
+    operationName: "CHAINING_DELETE",
+    title: "SEPARATE CHAINING: Unlink Chain Node",
+    lines: [
+      { id: "hash", text: "idx = ((key % cap) + cap) % cap;", explanation: "Compute target bucket index for key removal." },
+      { id: "visit_chain", text: "locate cur with prev pointer in buckets[idx];", explanation: "Traverse chain keeping previous pointer so links stay connected." },
+      { id: "unlink_chain", text: "if (prev) prev->next = cur->next; else buckets[idx] = cur->next; free(cur);", explanation: "Rewire head or predecessor next pointer and free chain node." },
+      { id: "done", text: "return size--;", explanation: "Chain integrity preserved after deletion." },
+    ],
+  },
+  "hash_open_insert": {
+    id: "hash_open_insert",
+    topic: "hashing",
+    operationName: "OPEN_INSERT",
+    title: "OPEN ADDRESSING: Probe & Resolve Collisions",
+    lines: [
+      { id: "hash", text: "h1 = posMod(key, cap); h2 = R - (|key| % R);", explanation: "Compute primary hash index (and secondary step h2 for Double Hashing)." },
+      { id: "collision", text: "if (slot[idx] == OCCUPIED) recordCollision();", explanation: "Occupied slot with different key triggers next collision probe." },
+      { id: "probe", text: "idx = (h1 + offset(i)) % cap; // wraparound safe", explanation: "Advance probe sequence (+i, +i^2, or +i*h2) saving first TOMBSTONE." },
+      { id: "insert_slot", text: "slot[dest] = { OCCUPIED, key, val }; size++;", explanation: "Write entry at first open EMPTY slot (or recycled TOMBSTONE)." },
+      { id: "done", text: "return loadFactor;", explanation: "Inserted cleanly inside open-addressing table." },
+    ],
+  },
+  "hash_open_search": {
+    id: "hash_open_search",
+    topic: "hashing",
+    operationName: "OPEN_SEARCH",
+    title: "OPEN ADDRESSING: Probe Past Tombstones",
+    lines: [
+      { id: "hash", text: "h1 = posMod(key, cap);", explanation: "Compute initial probe slot h1." },
+      { id: "probe", text: "probe idx: skip TOMBSTONE, check key, stop ONLY on EMPTY;", explanation: "Tombstones never halt search; only an EMPTY slot proves key absent." },
+      { id: "done", text: "return found;", explanation: "Open-addressing search complete." },
+    ],
+  },
+  "hash_open_delete": {
+    id: "hash_open_delete",
+    topic: "hashing",
+    operationName: "OPEN_DELETE",
+    title: "OPEN ADDRESSING: Delete & Mark Tombstone",
+    lines: [
+      { id: "hash", text: "h1 = posMod(key, cap);", explanation: "Compute starting slot h1 along key's probe sequence." },
+      { id: "probe", text: "probe idx until key matched or EMPTY;", explanation: "Follow exact insertion probe sequence skipping prior tombstones." },
+      { id: "tombstone", text: "slot[idx].state = TOMBSTONE; size--; tombstones++;", explanation: "Mark slot TOMBSTONE instead of EMPTY so downstream probes stay reachable!" },
+      { id: "done", text: "return;", explanation: "Deleted cleanly without breaking probe chains." },
+    ],
+  },
+  "hash_rehash": {
+    id: "hash_rehash",
+    topic: "hashing",
+    operationName: "REHASH",
+    title: "HASH TABLE: Resize & Rehash All Entries",
+    lines: [
+      { id: "alloc_new", text: "newCap = nextPrime(oldCap); alloc newTable[newCap];", explanation: "Allocate larger prime-sized bucket array and discard tombstones." },
+      { id: "rehash_move", text: "for (each occupied entry) insertInto(newTable, key % newCap);", explanation: "Recompute hash index modulo newCap for every live entry." },
+      { id: "done", text: "return loadFactor = size / newCap;", explanation: "Load factor reduced cleanly and probe chains shortened." },
+    ],
+  },
 };
 
 export function getAlgorithmForOperation(
@@ -1358,7 +1456,8 @@ export function getAlgorithmForOperation(
     | "trees"
     | "heaps"
     | "advanced_trees"
-    | "graphs",
+    | "graphs"
+    | "hashing",
   operation: string | number,
   presetId?: string,
 ): AlgorithmDefinition {
@@ -1583,6 +1682,24 @@ export function getAlgorithmForOperation(
     if (pid.includes("component") || opStr === "8" || opStr === "connected_components") return ALGORITHM_DEFINITIONS.graph_components;
     if (pid.includes("dijkstra") || opStr === "9" || opStr === "dijkstra") return ALGORITHM_DEFINITIONS.graph_dijkstra;
     return ALGORITHM_DEFINITIONS.graph_bfs;
+  }
+
+  if (topic === "hashing") {
+    if (pid.includes("rehash") || opStr.includes("_4") || opStr === "4" || opStr === "rehash") {
+      return ALGORITHM_DEFINITIONS.hash_rehash;
+    }
+    if (pid.includes("create") || opStr.includes("_0") || opStr === "0" || opStr === "create") {
+      return ALGORITHM_DEFINITIONS.hash_create;
+    }
+    const isChaining = pid.includes("chain") || opStr.includes("chaining");
+    if (isChaining) {
+      if (pid.includes("delete") || opStr.endsWith("_3")) return ALGORITHM_DEFINITIONS.hash_chaining_delete;
+      if (pid.includes("search") || opStr.endsWith("_2")) return ALGORITHM_DEFINITIONS.hash_chaining_search;
+      return ALGORITHM_DEFINITIONS.hash_chaining_insert;
+    }
+    if (pid.includes("delete") || opStr.endsWith("_3") || opStr === "3") return ALGORITHM_DEFINITIONS.hash_open_delete;
+    if (pid.includes("search") || pid.includes("tombstone") || opStr.endsWith("_2") || opStr === "2") return ALGORITHM_DEFINITIONS.hash_open_search;
+    return ALGORITHM_DEFINITIONS.hash_open_insert;
   }
 
   // Circular Linked List

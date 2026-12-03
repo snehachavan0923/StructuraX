@@ -99,6 +99,17 @@ ffi.cdef(
         int vertex_v,
         int weight
     );
+
+    char *structurax_hash_execute(
+        const int *initial_values,
+        int initial_count,
+        const char *serialized_state,
+        int impl_type,
+        int capacity,
+        int operation_type,
+        int key,
+        int value
+    );
     """
 )
 

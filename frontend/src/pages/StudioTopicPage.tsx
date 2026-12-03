@@ -40,6 +40,7 @@ import { TreesStudio } from "../components/topics/trees/TreesStudio";
 import { HeapsStudio } from "../components/topics/heaps/HeapsStudio";
 import { AdvancedTreesStudio } from "../components/topics/advanced-trees/AdvancedTreesStudio";
 import { GraphsStudio } from "../components/topics/graphs/GraphsStudio";
+import { HashingStudio } from "../components/topics/hashing/HashingStudio";
 
 interface ResolvedTopicInfo {
   id: string;
@@ -227,7 +228,8 @@ export default function StudioTopicPage() {
   if (
     topicInfo.id === "graphs" ||
     topicInfo.id === "graph-traversals" ||
-    topicInfo.id === "graph_traversals"
+    topicInfo.id === "graph_traversals" ||
+    topicInfo.id === "graph"
   ) {
     return (
       <GraphsStudio
@@ -240,13 +242,12 @@ export default function StudioTopicPage() {
   }
 
   if (
-    topicInfo.id === "graphs" ||
-    topicInfo.id === "graph-traversals" ||
-    topicInfo.id === "graph_traversals" ||
-    topicInfo.id === "graph"
+    topicInfo.id === "hashing" ||
+    topicInfo.id === "hash-tables" ||
+    topicInfo.id === "hash_tables"
   ) {
     return (
-      <GraphsStudio
+      <HashingStudio
         topicId={topicInfo.id}
         topicTitle={topicInfo.title}
         categoryTitle={topicInfo.category}

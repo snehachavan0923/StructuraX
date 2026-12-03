@@ -239,3 +239,27 @@ class EngineService:
             vertex_v,
             weight,
         )
+
+    def run_hash_operation(
+        self,
+        initial_values: list[int],
+        serialized_state: str,
+        impl_type: int,
+        capacity: int,
+        operation_type: int,
+        key: int = 0,
+        value: int = 0,
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_hash_operation
+
+        return call_hash_operation(
+            load_engine(),
+            initial_values,
+            serialized_state,
+            impl_type,
+            capacity,
+            operation_type,
+            key,
+            value,
+        )

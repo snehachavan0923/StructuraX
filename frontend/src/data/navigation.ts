@@ -177,12 +177,13 @@ export const CURRICULUM_TOPICS: NavCategory[] = [
     title: "Hashing",
     path: "/learn/hashing",
     icon: Hash,
+    isExpandedDefault: true,
     subtopics: [
       {
         id: "hash-tables",
-        title: "Open Addressing & Chaining",
+        title: "Chaining, Open Addressing & Rehashing",
         path: "/learn/hashing",
-        badge: "Coming Soon",
+        isReady: true,
       },
     ],
   },

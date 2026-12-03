@@ -1062,3 +1062,162 @@ def test_execution_graphs() -> None:
         },
     ).json()
     assert quiz["score"] == 6
+
+
+def test_execution_hashing() -> None:
+    # 1. Separate chaining insert collision + duplicate + delete
+    ch_ins = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "chaining",
+            "capacity": 7,
+            "operation": 1,  # INSERT
+            "current_list": [7, 9],
+            "key": 14,
+            "value": 140,
+        },
+    ).json()
+    assert ch_ins["validation"]["valid"] is True
+    assert ch_ins["final_state"]["impl"] == "chaining"
+    assert ch_ins["final_state"]["hash_meta"]["collisions"] == 1
+    assert ch_ins["final_state"]["buckets"][0]["chain"] == [
+        {"key": 7, "value": 7},
+        {"key": 14, "value": 140},
+    ]
+
+    ch_dup = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "chaining",
+            "capacity": 7,
+            "operation": 1,
+            "serialized_state": ch_ins["final_state"]["serialized"],
+            "key": 14,
+            "value": 999,
+        },
+    ).json()
+    assert ch_dup["validation"]["valid"] is False
+
+    # 2. Linear probing wraparound, delete tombstone, search past tombstone, full table
+    lp_wrap = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "linear_probing",
+            "capacity": 5,
+            "operation": 1,
+            "serialized_state": "M=1;C=5;S=O:5:5,E,E,E,O:9:9",
+            "key": 14,
+            "value": 140,
+        },
+    ).json()
+    assert lp_wrap["validation"]["valid"] is True
+    assert lp_wrap["final_state"]["hash_meta"]["wrapped"] is True
+    assert lp_wrap["final_state"]["hash_meta"]["final_index"] == 1
+
+    lp_del = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "linear_probing",
+            "capacity": 5,
+            "operation": 3,  # DELETE
+            "serialized_state": lp_wrap["final_state"]["serialized"],
+            "key": 5,
+        },
+    ).json()
+    assert lp_del["validation"]["valid"] is True
+    assert lp_del["final_state"]["tombstones"] == 1
+
+    lp_srch = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "linear_probing",
+            "capacity": 5,
+            "operation": 2,  # SEARCH
+            "serialized_state": lp_del["final_state"]["serialized"],
+            "key": 14,
+        },
+    ).json()
+    assert lp_srch["validation"]["valid"] is True
+    assert lp_srch["final_state"]["found"] is True
+
+    # 3. Quadratic probing, double hashing, and rehash
+    qp = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "quadratic_probing",
+            "capacity": 7,
+            "operation": 1,
+            "serialized_state": "M=2;C=7;S=O:7:7,O:1:1,E,E,E,E,E",
+            "key": 14,
+            "value": 14,
+        },
+    ).json()
+    assert qp["final_state"]["hash_meta"]["probe_sequence"] == [0, 1, 4]
+
+    dh = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "double_hashing",
+            "capacity": 7,
+            "operation": 1,
+            "serialized_state": "M=3;C=7;S=E,E,E,O:3:3,E,E,E",
+            "key": 10,
+            "value": 10,
+        },
+    ).json()
+    assert dh["final_state"]["hash_meta"]["probe_sequence"] == [3, 1]
+
+    reh = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "hashing",
+            "impl_mode": "linear_probing",
+            "capacity": 5,
+            "operation": 4,  # REHASH
+            "serialized_state": lp_del["final_state"]["serialized"],
+        },
+    ).json()
+    assert reh["final_state"]["capacity"] == 11
+    assert reh["final_state"]["tombstones"] == 0
+
+    # 4. Predict / Debug / Quiz for hashing
+    assert client.post(
+        "/api/v1/execution/predict/check",
+        json={
+            "topic": "hashing",
+            "scenario_id": "pred_hash_double_step",
+            "selected_option_id": "opt_hash_double_slot_1",
+        },
+    ).json()["is_correct"]
+
+    assert client.post(
+        "/api/v1/execution/debug/check",
+        json={
+            "topic": "hashing",
+            "challenge_id": "debug_hash_delete_sets_empty",
+            "action": "mark_tombstone_instead",
+        },
+    ).json()["resolved"]
+
+    hquiz = client.post(
+        "/api/v1/execution/quiz/submit",
+        json={
+            "topic": "hashing",
+            "answers": {
+                "q1": "q1_opt_c",
+                "q2": "q2_opt_a",
+                "q3": "q3_opt_b",
+                "q4": "q4_opt_a",
+                "q5": "q5_opt_c",
+                "q6": "q6_opt_b",
+            },
+        },
+    ).json()
+    assert hquiz["score"] == 6

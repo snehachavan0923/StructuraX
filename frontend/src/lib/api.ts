@@ -104,6 +104,26 @@ export interface GraphAdjListEntry {
   neighbors: { to: number; weight: number }[];
 }
 
+export interface HashBucketSnapshot {
+  index: number;
+  state: "empty" | "occupied" | "tombstone";
+  key: number | null;
+  value: number | null;
+  chain: { key: number; value: number }[];
+}
+
+export interface HashMetaSnapshot {
+  key: number;
+  hash1: number;
+  hash2: number;
+  secondary_prime: number;
+  final_index: number;
+  probe_sequence: number[];
+  collisions: number;
+  wrapped: boolean;
+  formula: string;
+}
+
 export interface ExecutionTrace {
   schema_version: "1.0.0";
   operation_id: string;
@@ -151,6 +171,10 @@ export interface ExecutionTrace {
     source?: number;
     distances?: Record<string, number | null>;
     predecessors?: Record<string, number | null>;
+    tombstones?: number;
+    load_factor?: number;
+    hash_meta?: HashMetaSnapshot;
+    buckets?: HashBucketSnapshot[];
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -172,7 +196,11 @@ export interface ExecutionTrace {
     | "bplus"
     | "splay"
     | "trie"
-    | "graph";
+    | "graph"
+    | "chaining"
+    | "linear_probing"
+    | "quadratic_probing"
+    | "double_hashing";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -220,6 +248,10 @@ export interface ExecutionTrace {
     source?: number;
     distances?: Record<string, number | null>;
     predecessors?: Record<string, number | null>;
+    tombstones?: number;
+    load_factor?: number;
+    hash_meta?: HashMetaSnapshot;
+    buckets?: HashBucketSnapshot[];
     is_circular?: boolean;
     terms?: { coeff: number; exp: number }[];
     expression?: string;
@@ -241,7 +273,11 @@ export interface ExecutionTrace {
     | "bplus"
     | "splay"
     | "trie"
-    | "graph";
+    | "graph"
+    | "chaining"
+    | "linear_probing"
+    | "quadratic_probing"
+    | "double_hashing";
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
@@ -399,6 +435,16 @@ export const GraphOperationType = {
 export type GraphOperationType =
   (typeof GraphOperationType)[keyof typeof GraphOperationType];
 
+export const HashOperationType = {
+  CREATE: 0,
+  INSERT: 1,
+  SEARCH: 2,
+  DELETE: 3,
+  REHASH: 4,
+} as const;
+export type HashOperationType =
+  (typeof HashOperationType)[keyof typeof HashOperationType];
+
 export interface ExecutionRunParams {
   topic?: string;
   operation: number;
@@ -407,6 +453,7 @@ export interface ExecutionRunParams {
   initial_words?: string;
   serialized_state?: string;
   value?: number;
+  key?: number;
   position?: number;
   target_value?: number;
   directed?: boolean;
@@ -431,7 +478,11 @@ export interface ExecutionRunParams {
   | "btree"
   | "bplus"
   | "splay"
-  | "trie";
+  | "trie"
+  | "chaining"
+  | "linear_probing"
+  | "quadratic_probing"
+  | "double_hashing";
   capacity?: number;
   order?: number;
   front_index?: number;
@@ -460,6 +511,7 @@ export async function runExecution(params: ExecutionRunParams): Promise<Executio
     initial_words: params.initial_words ?? "",
     serialized_state: params.serialized_state ?? "",
     value: params.value ?? 0,
+    key: params.key,
     position: params.position ?? 0,
     target_value: params.target_value ?? 0,
     directed: params.directed ?? false,

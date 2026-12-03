@@ -18,7 +18,8 @@ export interface AlgorithmPanelProps {
     | "trees"
     | "heaps"
     | "advanced_trees"
-    | "graphs";
+    | "graphs"
+    | "hashing";
   operation: string | number;
   presetId?: string;
   activeLineId?: string | null;

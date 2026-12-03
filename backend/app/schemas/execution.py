@@ -127,6 +127,14 @@ class GraphOperationType(IntEnum):
     DIJKSTRA = 9
 
 
+class HashOperationType(IntEnum):
+    CREATE = 0
+    INSERT = 1
+    SEARCH = 2
+    DELETE = 3
+    REHASH = 4
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1
@@ -135,6 +143,7 @@ class ExecutionRunRequest(BaseModel):
     initial_words: str = ""
     serialized_state: str = ""
     value: int = 0
+    key: int | None = None
     position: int = 0
     target_value: int = 0
     directed: bool = False

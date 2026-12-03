@@ -319,3 +319,35 @@ def call_graph_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_hash_operation(
+    handle: EngineHandle,
+    initial_values: list[int],
+    serialized_state: str,
+    impl_type: int,
+    capacity: int,
+    operation_type: int,
+    key: int,
+    value: int,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_arr = ffi.new(f"int[{len(initial_values)}]", initial_values) if initial_values else ffi.NULL
+    c_ser = ffi.new("char[]", serialized_state.encode("utf-8")) if serialized_state else ffi.NULL
+    raw_pointer = handle.library.structurax_hash_execute(
+        c_arr,
+        len(initial_values),
+        c_ser,
+        impl_type,
+        capacity,
+        operation_type,
+        key,
+        value,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute hash table operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)

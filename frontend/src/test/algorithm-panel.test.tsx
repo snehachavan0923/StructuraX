@@ -83,6 +83,14 @@ describe("Algorithm Definitions & Mapping", () => {
     expect(getAlgorithmForOperation("graphs", "cycle_undirected", "cycle-undirected").title).toContain("Undirected Cycle Detection");
     expect(getAlgorithmForOperation("graphs", 8).title).toContain("Connected Components");
     expect(getAlgorithmForOperation("graphs", 9).title).toContain("Dijkstra Shortest Path");
+
+    // Hashing
+    expect(getAlgorithmForOperation("hashing", "chaining_1", "hash-chaining-collision").title).toContain("SEPARATE CHAINING: Hash & Append Node");
+    expect(getAlgorithmForOperation("hashing", "chaining_3", "hash-chaining-delete").title).toContain("SEPARATE CHAINING: Unlink Chain Node");
+    expect(getAlgorithmForOperation("hashing", "linear_probing_1", "hash-linear-wrap").title).toContain("OPEN ADDRESSING: Probe & Resolve Collisions");
+    expect(getAlgorithmForOperation("hashing", "linear_probing_2", "hash-tombstone-search").title).toContain("OPEN ADDRESSING: Probe Past Tombstones");
+    expect(getAlgorithmForOperation("hashing", "linear_probing_3").title).toContain("OPEN ADDRESSING: Delete & Mark Tombstone");
+    expect(getAlgorithmForOperation("hashing", "linear_probing_4", "hash-resize-rehash").title).toContain("HASH TABLE: Resize & Rehash");
   });
 });
 

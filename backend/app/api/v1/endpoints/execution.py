@@ -166,6 +166,31 @@ def run_execution(
                 vertex_v=v,
                 weight=request.weight,
             )
+        if topic in ("hashing", "hash", "hash-tables", "hash_tables"):
+            mode = request.impl_mode.lower()
+            hash_map = {
+                "chaining": 0,
+                "separate_chaining": 0,
+                "open_hashing": 0,
+                "linear": 1,
+                "linear_probing": 1,
+                "quadratic": 2,
+                "quadratic_probing": 2,
+                "double": 3,
+                "double_hashing": 3,
+            }
+            impl_type = hash_map.get(mode, 1)
+            eff_key = request.key if request.key is not None else request.value
+            eff_val = request.value if request.key is not None else eff_key
+            return service.run_hash_operation(
+                initial_values=request.current_list,
+                serialized_state=request.serialized_state,
+                impl_type=impl_type,
+                capacity=request.capacity,
+                operation_type=request.operation,
+                key=eff_key,
+                value=eff_val,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -578,6 +603,46 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
                 "previous estimate 4 on V1, updating dist[V1] = 3 and pred[V1] = V2."
             ),
             "expected_event": "RELAX_EDGE",
+        },
+        "pred_hash_linear_wrap": {
+            "correct_option": "opt_hash_wrap_to_0",
+            "explanation": (
+                "14 % 5 = 4 hits occupied slot 4; Linear Probing steps (4 + 1) % 5 = 0, wrapping "
+                "around to slot 0 cleanly."
+            ),
+            "expected_event": "PROBE_STEP",
+        },
+        "pred_hash_quadratic_probe": {
+            "correct_option": "opt_hash_quad_slot_4",
+            "explanation": (
+                "With cap=7 and slots 0 & 1 occupied, inserting 14 (h1=0) probes +0^2=0, +1^2=1, "
+                "and lands cleanly at (0 + 2^2) % 7 = 4."
+            ),
+            "expected_event": "PROBE_STEP",
+        },
+        "pred_hash_double_step": {
+            "correct_option": "opt_hash_double_slot_1",
+            "explanation": (
+                "On cap=7 (R=5), key=10 has h1 = 10 % 7 = 3 and h2 = 5 - (10 % 5) = 5. "
+                "Since slot 3 collides, next probe is (3 + 5) % 7 = 1."
+            ),
+            "expected_event": "PROBE_STEP",
+        },
+        "pred_hash_tombstone_search": {
+            "correct_option": "opt_hash_skip_tombstone",
+            "explanation": (
+                "Search MUST treat TOMBSTONE at slot 1 as occupied-once and continue probing to "
+                "find key 15 at slot 2; stopping early only happens on EMPTY."
+            ),
+            "expected_event": "PROBE_STEP",
+        },
+        "pred_hash_chaining_delete": {
+            "correct_option": "opt_hash_unlink_head_14",
+            "explanation": (
+                "Deleting head node 7 from bucket 0's chain unlinks 7 and updates bucket[0] "
+                "directly to 14 -> NULL while keeping 14 intact."
+            ),
+            "expected_event": "UNLINK_CHAIN_NODE",
         },
     }
 
@@ -1329,6 +1394,88 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
             fixed_state=[0, 3, 1, 4],
         )
 
+    if request.challenge_id == "debug_hash_missing_modulo_wrap":
+        if request.action == "use_positive_mod_capacity":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Compute ((key % cap) + cap) % cap and (h + offset) % cap so probes "
+                    "safely handle negative keys and wrap around the end of the array."
+                ),
+                fixed_state=[0, 1, 2],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Unbounded index math crashes out of bounds or writes negative array offsets.",
+            fixed_state=[0, 1, 2],
+        )
+
+    if request.challenge_id == "debug_hash_delete_sets_empty":
+        if request.action == "mark_tombstone_instead":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Open addressing deletion marks TOMBSTONE so later keys in a probe "
+                    "chain remain searchable."
+                ),
+                fixed_state=[1, 2, 1],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Setting deleted open-addressing slots to EMPTY orphans downstream keys!",
+            fixed_state=[1, 2, 1],
+        )
+
+    if request.challenge_id == "debug_hash_search_stops_tombstone":
+        if request.action == "continue_past_tombstone":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Search repaired! Only SLOT_EMPTY terminates a probe search; TOMBSTONE slots "
+                    "keep probing forward."
+                ),
+                fixed_state=[15],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Halting Search on a tombstone causes false misses for keys shifted later.",
+            fixed_state=[15],
+        )
+
+    if request.challenge_id == "debug_hash_double_h2_zero":
+        if request.action == "h2_prime_minus_mod":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Double hashing uses h2(k) = R - (|k| % R) where R < cap is prime, "
+                    "guaranteeing non-zero step sizes in [1..R]."
+                ),
+                fixed_state=[3, 5],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message="Allowing h2(k) == 0 traps Double Hashing in an infinite self-probe loop!",
+            fixed_state=[3, 5],
+        )
+
+    if request.challenge_id == "debug_hash_chain_lose_head":
+        if request.action == "update_bucket_head_or_prev":
+            return DebuggingCheckResponse(
+                resolved=True,
+                message=(
+                    "Fixed! Unlinking the first node updates buckets[idx] = cur->next before "
+                    "freeing cur, preserving the rest of the bucket chain."
+                ),
+                fixed_state=[14],
+            )
+        return DebuggingCheckResponse(
+            resolved=False,
+            message=(
+                "Freeing head without reconnecting buckets[idx] loses remaining chain nodes."
+            ),
+            fixed_state=[14],
+        )
+
     raise HTTPException(status_code=404, detail="Debugging challenge not found")
 
 
@@ -1597,6 +1744,41 @@ def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
             "q6": (
                 "Dijkstra relies on non-negative edge weights so once the minimum unsettled "
                 "vertex is picked, no later path can reduce its shortest distance."
+            ),
+        }
+    elif topic in ("hashing", "hash", "hash_tables"):
+        correct_answers = {
+            "q1": "q1_opt_c",  # h(key) = ((key % cap) + cap) % cap maps key to bucket index
+            "q2": "q2_opt_a",  # Separate chaining stores collisions in per-bucket linked lists
+            "q3": "q3_opt_b",  # Linear probing (+1) suffers primary clustering
+            "q4": "q4_opt_a",  # Double hashing h2(k)=R-(k%R) avoids secondary clustering & 0 step
+            "q5": "q5_opt_c",  # Tombstones let open-address search continue past deleted slots
+            "q6": "q6_opt_b",  # Load factor = size / capacity; rehashing doubles size & moves keys
+        }
+        explanations = {
+            "q1": (
+                "A hash function compresses keys into bounded indices [0..capacity - 1] via "
+                "positive modulo arithmetic."
+            ),
+            "q2": (
+                "Open hashing / Separate Chaining attaches a linked list to each bucket index, "
+                "allowing multiple colliding keys to coexist without probing other buckets."
+            ),
+            "q3": (
+                "Linear probing checks consecutive slots (h1 + i) % cap, causing contiguous runs "
+                "of occupied cells to grow together (primary clustering)."
+            ),
+            "q4": (
+                "Double hashing computes a key-dependent non-zero step h2(k) = R - (|k| % R) "
+                "so keys colliding at h1 disperse along different probe sequences."
+            ),
+            "q5": (
+                "Marking deleted open-addressing slots as TOMBSTONE stops search from terminating "
+                "early while allowing future inserts to recycle the slot."
+            ),
+            "q6": (
+                "Load factor alpha = n / capacity triggers resizing + rehashing into a larger "
+                "prime capacity because modulo indices change when capacity changes."
             ),
         }
     else:

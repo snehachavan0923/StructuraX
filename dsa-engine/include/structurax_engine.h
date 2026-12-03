@@ -116,6 +116,17 @@ STRUCTURAX_API char *structurax_graph_execute(
     int weight
 );
 
+STRUCTURAX_API char *structurax_hash_execute(
+    const int *initial_values,
+    int initial_count,
+    const char *serialized_state,
+    int impl_type,
+    int capacity,
+    int operation_type,
+    int key,
+    int value
+);
+
 #ifdef __cplusplus
 }
 #endif
