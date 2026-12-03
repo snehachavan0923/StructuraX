@@ -1,8 +1,10 @@
 import * as React from "react";
-import { Activity, Menu } from "lucide-react";
+import { Activity, LogIn, LogOut, Menu, User } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { useAuthSession } from "../../auth/Auth0ProviderWithNavigate";
 import { ThemeToggle } from "../ui/theme-toggle";
 import { Breadcrumbs, type BreadcrumbItem } from "../ui/breadcrumbs";
+import { Button } from "../ui/button";
 import { CURRICULUM_TOPICS } from "../../data/navigation";
 import { fetchHealth, type HealthResponse } from "../../lib/api";
 
@@ -13,6 +15,8 @@ export interface AppHeaderProps {
 export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
   const location = useLocation();
   const [health, setHealth] = React.useState<HealthResponse | null>(null);
+  const { isConfigured, isAuthenticated, isLoading, user, studentProfile, loginWithGoogle, logout } =
+    useAuthSession();
 
   React.useEffect(() => {
     let isMounted = true;
@@ -40,6 +44,15 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
     }
     if (path === "/curriculum") {
       return [{ label: "Curriculum", active: true }];
+    }
+    if (path === "/login") {
+      return [{ label: "Sign In", active: true }];
+    }
+    if (path === "/profile") {
+      return [
+        { label: "Dashboard", href: "/dashboard" },
+        { label: "Profile", active: true },
+      ];
     }
 
     if (path.startsWith("/learn/")) {
@@ -123,6 +136,57 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
         </div>
 
         <ThemeToggle variant="buttons" />
+
+        {isConfigured && (
+          <div className="flex items-center gap-1.5">
+            {isLoading ? (
+              <span className="h-8 w-20 animate-pulse rounded-md border border-[var(--border-default)] bg-[var(--surface-panel)]" />
+            ) : isAuthenticated ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--surface-panel)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors"
+                  title="Open Student Profile"
+                >
+                  {studentProfile?.picture || user?.picture ? (
+                    <img
+                      src={studentProfile?.picture || user?.picture}
+                      alt={studentProfile?.name || user?.name || "Student avatar"}
+                      referrerPolicy="no-referrer"
+                      className="h-4 w-4 rounded-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-3.5 w-3.5 text-[var(--primary)]" />
+                  )}
+                  <span className="hidden lg:inline max-w-[120px] truncate">
+                    {studentProfile?.name || user?.name || user?.email || "Student"}
+                  </span>
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label="Sign out"
+                  title="Sign out"
+                  onClick={() => void logout()}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="Sign in with Google"
+                onClick={() => void loginWithGoogle(`${location.pathname}${location.search}`)}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign in with Google</span>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

@@ -181,3 +181,11 @@ ctest --test-dir dsa-engine/build-cmake-verify --output-on-failure -V
 cd backend
 DSA_ENGINE_LIBRARY_PATH=/Users/sujalchavan/Documents/StructureX/dsa-engine/build-cmake-verify/libstructurax_engine.dylib .venv/bin/python -c 'from app.engine_bridge.engine_loader.loader import load_engine; from app.engine_bridge.cffi_bridge.engine import get_ffi; h = load_engine(); ffi = get_ffi(); print("library:", h.path); print("version:", ffi.string(h.library.structurax_engine_version()).decode()); print("initialized:", h.library.structurax_engine_is_initialized()); t = h.library.structurax_test_operation(2, 3); print("trace:", ffi.string(t).decode()); h.library.structurax_free_string(t)'
 ```
+
+
+## Auth0 Google Authentication Setup Notes
+
+- Set frontend environment variables in `frontend/.env` (from `frontend/.env.example`): `VITE_API_BASE_URL`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`, `VITE_AUTH0_REDIRECT_URI`.
+- Set backend Auth0 environment variables in `backend/.env` or root `.env` (from `.env.example`): `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`.
+- Never place an Auth0 Client Secret in frontend env files or commit `.env` files.
+- Run `cd backend && .venv/bin/alembic upgrade head` before starting the API so revision `0003` (`students`, `student_learning_states`, and user-scoped `topic_progress`/`execution_logs`) is present.

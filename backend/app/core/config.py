@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     ai_provider_api_key: str = ""
 
+    auth0_domain: str = ""
+    auth0_audience: str = ""
+
     dsa_engine_library_path: str | None = None
 
     @model_validator(mode="after")
@@ -48,12 +51,32 @@ class Settings(BaseSettings):
             raise ValueError("POSTGRES_PASSWORD must be set in the environment")
         if not self.jwt_secret:
             raise ValueError("JWT_SECRET must be set in the environment")
+        if self.auth0_domain:
+            normalized = self.auth0_domain.strip()
+            if normalized.startswith("https://"):
+                normalized = normalized[len("https://") :]
+            elif normalized.startswith("http://"):
+                normalized = normalized[len("http://") :]
+            self.auth0_domain = normalized.rstrip("/")
+        self.auth0_audience = self.auth0_audience.strip()
         if not self.database_url:
             self.database_url = (
                 f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password}"
                 f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
             )
         return self
+
+    @property
+    def auth0_issuer(self) -> str:
+        if not self.auth0_domain:
+            return ""
+        return f"https://{self.auth0_domain}/"
+
+    @property
+    def auth0_jwks_url(self) -> str:
+        if not self.auth0_domain:
+            return ""
+        return f"https://{self.auth0_domain}/.well-known/jwks.json"
 
     @property
     def allowed_origins(self) -> list[str]:

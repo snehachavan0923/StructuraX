@@ -2,7 +2,14 @@ from logging.config import fileConfig
 
 from alembic import context
 from app.core.config import settings
-from app.models import Base, SystemMetadata  # noqa: F401
+from app.models import (  # noqa: F401
+    Base,
+    ExecutionLog,
+    Student,
+    StudentLearningState,
+    SystemMetadata,
+    TopicProgress,
+)
 from sqlalchemy import engine_from_config, pool
 
 config = context.config

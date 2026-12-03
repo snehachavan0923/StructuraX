@@ -1,7 +1,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
+from app.api.deps import get_optional_principal, get_optional_student
+from app.core.database import get_session
+from app.core.security import AuthenticatedPrincipal
+from app.models.student import Student
+from app.repositories.student_repository import record_execution_log
 from app.schemas.execution import (
     DebuggingCheckRequest,
     DebuggingCheckResponse,
@@ -27,8 +33,34 @@ def get_engine_service() -> EngineService:
 def run_execution(
     request: ExecutionRunRequest,
     service: Annotated[EngineService, Depends(get_engine_service)],
+    current_student: Annotated[Student | None, Depends(get_optional_student)],
+    session: Annotated[Session, Depends(get_session)],
 ) -> ExecutionTrace:
     topic = request.topic.lower().replace("-", "_")
+    trace = _dispatch_execution(topic, request, service)
+    if current_student is not None:
+        record_execution_log(
+            session,
+            student_id=current_student.id,
+            topic_id=topic,
+            operation=trace.operation,
+            input_state={
+                "operation": request.operation,
+                "current_list": request.current_list,
+                "impl_mode": request.impl_mode,
+            },
+            output_state=trace.final_state,
+            event_count=len(trace.events),
+            is_valid=trace.validation.valid,
+        )
+    return trace
+
+
+def _dispatch_execution(
+    topic: str,
+    request: ExecutionRunRequest,
+    service: EngineService,
+) -> ExecutionTrace:
     try:
         if topic in ("doubly_linked_list", "doubly"):
             return service.run_dll_operation(
@@ -203,7 +235,10 @@ def run_execution(
 
 
 @router.post("/predict/check", response_model=PredictionCheckResponse)
-def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse:
+def check_prediction(
+    request: PredictionCheckRequest,
+    _principal: Annotated[AuthenticatedPrincipal | None, Depends(get_optional_principal)],
+) -> PredictionCheckResponse:
     scenarios = {
         "pred_insert_front": {
             "correct_option": "opt_set_next",
@@ -659,7 +694,10 @@ def check_prediction(request: PredictionCheckRequest) -> PredictionCheckResponse
 
 
 @router.post("/debug/check", response_model=DebuggingCheckResponse)
-def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
+def check_debugging(
+    request: DebuggingCheckRequest,
+    _principal: Annotated[AuthenticatedPrincipal | None, Depends(get_optional_principal)],
+) -> DebuggingCheckResponse:
     if request.challenge_id == "debug_cycle_broken":
         if request.action == "disconnect_cycle":
             return DebuggingCheckResponse(
@@ -1480,7 +1518,10 @@ def check_debugging(request: DebuggingCheckRequest) -> DebuggingCheckResponse:
 
 
 @router.post("/quiz/submit", response_model=QuizSubmitResponse)
-def submit_quiz(request: QuizSubmitRequest) -> QuizSubmitResponse:
+def submit_quiz(
+    request: QuizSubmitRequest,
+    _principal: Annotated[AuthenticatedPrincipal | None, Depends(get_optional_principal)],
+) -> QuizSubmitResponse:
     topic = request.topic.lower().replace("-", "_")
 
     if topic in ("doubly_linked_list", "doubly"):

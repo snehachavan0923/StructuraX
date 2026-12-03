@@ -1,5 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import {
+  resetMyTopicProgress,
+  saveMyLearningState,
+  upsertMyTopicProgress,
+  type ProgressSnapshotResponse,
+} from "../lib/api";
 
 export interface ActivityEvent {
   id: string;
@@ -42,7 +48,22 @@ export type TopicActivityCategory =
   | "debuggingSolved"
   | "tutorQuestionsAsked";
 
+interface GuestProgressSnapshot {
+  lastVisitedTopic: {
+    id: string;
+    title: string;
+    path: string;
+  } | null;
+  completedStages: Record<string, string[]>;
+  topicDetails: Record<string, TopicMasteryDetails>;
+  recentActivity: ActivityEvent[];
+  savedTopics: string[];
+}
+
+const DEFAULT_GUEST_SAVED_TOPICS = ["singly-linked-list", "static-dynamic-memory"];
+
 export interface ProgressState {
+  activeUserSub: string | null;
   lastVisitedTopic: {
     id: string;
     title: string;
@@ -52,10 +73,16 @@ export interface ProgressState {
   topicDetails: Record<string, TopicMasteryDetails>; // topicId -> granular authentic tracking
   recentActivity: ActivityEvent[];
   savedTopics: string[]; // topicIds
+  guestSnapshot: GuestProgressSnapshot;
 
   // Actions
   recordVisit: (topicId: string, title: string, path: string) => void;
-  recordStageComplete: (topicId: string, topicTitle: string, stageId: string, stageTitle: string) => void;
+  recordStageComplete: (
+    topicId: string,
+    topicTitle: string,
+    stageId: string,
+    stageTitle: string,
+  ) => void;
   recordTopicActivity: (
     topicId: string,
     category: TopicActivityCategory,
@@ -64,21 +91,75 @@ export interface ProgressState {
   recordTopicQuizScore: (topicId: string, score: number, total: number) => void;
   resetTopicProgress: (topicId: string) => void;
   toggleSaveTopic: (topicId: string) => void;
+  hydrateForAuthenticatedStudent: (sub: string, snapshot: ProgressSnapshotResponse) => void;
+  clearAuthenticatedSession: () => void;
+}
+
+function buildGuestSnapshot(state: ProgressState): GuestProgressSnapshot {
+  if (state.activeUserSub !== null) {
+    return state.guestSnapshot;
+  }
+  return {
+    lastVisitedTopic: state.lastVisitedTopic,
+    completedStages: state.completedStages,
+    topicDetails: state.topicDetails,
+    recentActivity: state.recentActivity,
+    savedTopics: state.savedTopics,
+  };
+}
+
+function syncStateToServer(state: ProgressState): void {
+  if (!state.activeUserSub) return;
+  void saveMyLearningState({
+    last_visited_topic: state.lastVisitedTopic,
+    recent_activity: state.recentActivity,
+    saved_topics: state.savedTopics,
+  }).catch(() => undefined);
+}
+
+function syncTopicToServer(state: ProgressState, topicId: string): void {
+  if (!state.activeUserSub) return;
+  const completedStages = state.completedStages[topicId] || [];
+  const topicDetails = {
+    ...EMPTY_TOPIC_DETAILS,
+    ...(state.topicDetails?.[topicId] ?? {}),
+  };
+  void upsertMyTopicProgress(topicId, {
+    completed_stages: completedStages,
+    topic_details: topicDetails,
+  }).catch(() => undefined);
 }
 
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set, get) => ({
+      activeUserSub: null,
       lastVisitedTopic: null,
       completedStages: {},
       topicDetails: {},
       recentActivity: [],
-      savedTopics: ["singly-linked-list", "static-dynamic-memory"],
+      savedTopics: DEFAULT_GUEST_SAVED_TOPICS,
+      guestSnapshot: {
+        lastVisitedTopic: null,
+        completedStages: {},
+        topicDetails: {},
+        recentActivity: [],
+        savedTopics: DEFAULT_GUEST_SAVED_TOPICS,
+      },
 
       recordVisit: (topicId, title, path) => {
-        set({
-          lastVisitedTopic: { id: topicId, title, path },
+        const nextVisited = { id: topicId, title, path };
+        set((state) => {
+          const nextState = {
+            ...state,
+            lastVisitedTopic: nextVisited,
+          };
+          return {
+            lastVisitedTopic: nextVisited,
+            guestSnapshot: buildGuestSnapshot(nextState),
+          };
         });
+        syncStateToServer(get());
       },
 
       recordStageComplete: (topicId, topicTitle, stageId, stageTitle) => {
@@ -97,10 +178,22 @@ export const useProgressStore = create<ProgressState>()(
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           };
 
-          set({
-            completedStages: updatedStages,
-            recentActivity: [newEvent, ...get().recentActivity.slice(0, 9)],
+          const updatedActivity = [newEvent, ...get().recentActivity.slice(0, 9)];
+          set((state) => {
+            const nextState = {
+              ...state,
+              completedStages: updatedStages,
+              recentActivity: updatedActivity,
+            };
+            return {
+              completedStages: updatedStages,
+              recentActivity: updatedActivity,
+              guestSnapshot: buildGuestSnapshot(nextState),
+            };
           });
+          const after = get();
+          syncTopicToServer(after, topicId);
+          syncStateToServer(after);
         }
       },
 
@@ -110,30 +203,48 @@ export const useProgressStore = create<ProgressState>()(
         const existingList = current[category] ?? [];
         if (existingList.includes(itemId)) return;
 
-        set({
-          topicDetails: {
-            ...get().topicDetails,
-            [topicId]: {
-              ...current,
-              [category]: [...existingList, itemId],
-            },
+        const nextDetails = {
+          ...get().topicDetails,
+          [topicId]: {
+            ...current,
+            [category]: [...existingList, itemId],
           },
+        };
+        set((state) => {
+          const nextState = {
+            ...state,
+            topicDetails: nextDetails,
+          };
+          return {
+            topicDetails: nextDetails,
+            guestSnapshot: buildGuestSnapshot(nextState),
+          };
         });
+        syncTopicToServer(get(), topicId);
       },
 
       recordTopicQuizScore: (topicId, score, total) => {
         const raw = get().topicDetails?.[topicId];
         const current: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...raw };
-        set({
-          topicDetails: {
-            ...get().topicDetails,
-            [topicId]: {
-              ...current,
-              quizScore: score,
-              quizTotal: total,
-            },
+        const nextDetails = {
+          ...get().topicDetails,
+          [topicId]: {
+            ...current,
+            quizScore: score,
+            quizTotal: total,
           },
+        };
+        set((state) => {
+          const nextState = {
+            ...state,
+            topicDetails: nextDetails,
+          };
+          return {
+            topicDetails: nextDetails,
+            guestSnapshot: buildGuestSnapshot(nextState),
+          };
         });
+        syncTopicToServer(get(), topicId);
       },
 
       resetTopicProgress: (topicId) => {
@@ -141,24 +252,113 @@ export const useProgressStore = create<ProgressState>()(
         delete nextCompleted[topicId];
         const nextDetails = { ...get().topicDetails };
         delete nextDetails[topicId];
-        set({
-          completedStages: nextCompleted,
-          topicDetails: nextDetails,
-          recentActivity: get().recentActivity.filter((ev) => ev.topicId !== topicId),
+        const nextActivity = get().recentActivity.filter((ev) => ev.topicId !== topicId);
+
+        set((state) => {
+          const nextState = {
+            ...state,
+            completedStages: nextCompleted,
+            topicDetails: nextDetails,
+            recentActivity: nextActivity,
+          };
+          return {
+            completedStages: nextCompleted,
+            topicDetails: nextDetails,
+            recentActivity: nextActivity,
+            guestSnapshot: buildGuestSnapshot(nextState),
+          };
         });
+
+        const after = get();
+        if (after.activeUserSub) {
+          void resetMyTopicProgress(topicId).catch(() => undefined);
+          syncStateToServer(after);
+        }
       },
 
       toggleSaveTopic: (topicId) => {
         const saved = get().savedTopics;
-        if (saved.includes(topicId)) {
-          set({ savedTopics: saved.filter((id) => id !== topicId) });
-        } else {
-          set({ savedTopics: [...saved, topicId] });
+        const nextSaved = saved.includes(topicId)
+          ? saved.filter((id) => id !== topicId)
+          : [...saved, topicId];
+        set((state) => {
+          const nextState = {
+            ...state,
+            savedTopics: nextSaved,
+          };
+          return {
+            savedTopics: nextSaved,
+            guestSnapshot: buildGuestSnapshot(nextState),
+          };
+        });
+        syncStateToServer(get());
+      },
+
+      hydrateForAuthenticatedStudent: (sub, snapshot) => {
+        const current = get();
+        const preservedGuest = buildGuestSnapshot(current);
+
+        const nextCompleted: Record<string, string[]> = {};
+        const nextDetails: Record<string, TopicMasteryDetails> = {};
+        for (const [topicId, item] of Object.entries(snapshot.topics || {})) {
+          nextCompleted[topicId] = item.completed_stages || [];
+          nextDetails[topicId] = {
+            ...EMPTY_TOPIC_DETAILS,
+            ...(item.topic_details as Partial<TopicMasteryDetails>),
+          };
         }
+
+        set({
+          activeUserSub: sub,
+          guestSnapshot: preservedGuest,
+          lastVisitedTopic: snapshot.last_visited_topic ?? null,
+          completedStages: nextCompleted,
+          topicDetails: nextDetails,
+          recentActivity: snapshot.recent_activity || [],
+          savedTopics: snapshot.saved_topics || [],
+        });
+      },
+
+      clearAuthenticatedSession: () => {
+        const current = get();
+        if (current.activeUserSub === null) return;
+        const guest = current.guestSnapshot || {
+          lastVisitedTopic: null,
+          completedStages: {},
+          topicDetails: {},
+          recentActivity: [],
+          savedTopics: DEFAULT_GUEST_SAVED_TOPICS,
+        };
+        set({
+          activeUserSub: null,
+          lastVisitedTopic: guest.lastVisitedTopic,
+          completedStages: guest.completedStages,
+          topicDetails: guest.topicDetails,
+          recentActivity: guest.recentActivity,
+          savedTopics: guest.savedTopics,
+        });
       },
     }),
     {
       name: "structurax-learner-progress",
+      partialize: (state) => ({
+        lastVisitedTopic: state.activeUserSub
+          ? state.guestSnapshot.lastVisitedTopic
+          : state.lastVisitedTopic,
+        completedStages: state.activeUserSub
+          ? state.guestSnapshot.completedStages
+          : state.completedStages,
+        topicDetails: state.activeUserSub
+          ? state.guestSnapshot.topicDetails
+          : state.topicDetails,
+        recentActivity: state.activeUserSub
+          ? state.guestSnapshot.recentActivity
+          : state.recentActivity,
+        savedTopics: state.activeUserSub
+          ? state.guestSnapshot.savedTopics
+          : state.savedTopics,
+        guestSnapshot: buildGuestSnapshot(state),
+      }),
     },
   ),
 );

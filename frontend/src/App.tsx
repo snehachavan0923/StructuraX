@@ -1,6 +1,7 @@
 import * as React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Auth0ProviderWithNavigate } from "./auth/Auth0ProviderWithNavigate";
 import { AppRoutes } from "./routes";
 import { useThemeStore } from "./stores/theme-store";
 
@@ -23,7 +24,9 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AppRoutes />
+        <Auth0ProviderWithNavigate>
+          <AppRoutes />
+        </Auth0ProviderWithNavigate>
       </BrowserRouter>
     </QueryClientProvider>
   );

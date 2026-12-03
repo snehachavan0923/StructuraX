@@ -1,5 +1,19 @@
 import axios from "axios";
 
+export type AccessTokenProvider = () => Promise<string | null>;
+export type UnauthorizedHandler = (status: number, detail?: string) => void;
+
+let accessTokenProvider: AccessTokenProvider | null = null;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function registerAccessTokenProvider(provider: AccessTokenProvider | null): void {
+  accessTokenProvider = provider;
+}
+
+export function registerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
 export interface ComponentHealth {
   status: string;
   detail?: string;
@@ -23,6 +37,31 @@ export const apiClient = axios.create({
   },
   timeout: 8000,
 });
+
+apiClient.interceptors.request.use(async (config) => {
+  if (accessTokenProvider) {
+    const token = await accessTokenProvider();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    if (status === 401 || status === 403) {
+      const detail =
+        axios.isAxiosError(error) && typeof error.response?.data?.detail === "string"
+          ? error.response.data.detail
+          : undefined;
+      unauthorizedHandler?.(status, detail);
+    }
+    return Promise.reject(error);
+  },
+);
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await apiClient.get<HealthResponse>("/health");
@@ -584,5 +623,118 @@ export async function submitQuiz(
     topic,
     answers,
   });
+  return response.data;
+}
+
+export interface StudentProfileResponse {
+  id: number;
+  auth0_sub: string;
+  email: string | null;
+  email_verified: boolean;
+  name: string | null;
+  picture: string | null;
+  last_login_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentProfileSyncPayload {
+  email?: string;
+  email_verified?: boolean;
+  name?: string;
+  picture?: string;
+}
+
+export interface RemoteTopicProgressItem {
+  topic_id: string;
+  completed_stages: string[];
+  topic_details: Record<string, unknown>;
+  concepts_viewed: boolean;
+  operations_explored: string[];
+  interactive_attempts: number;
+  predictions_answered: number;
+  debugging_completed: number;
+  quiz_score: number;
+  quiz_total: number;
+  updated_at: string;
+}
+
+export interface ProgressSnapshotResponse {
+  student_id: number;
+  last_visited_topic: { id: string; title: string; path: string } | null;
+  recent_activity: Array<{
+    id: string;
+    topicId: string;
+    topicTitle: string;
+    stageTitle: string;
+    timestamp: string;
+  }>;
+  saved_topics: string[];
+  topics: Record<string, RemoteTopicProgressItem>;
+}
+
+export interface ExecutionLogItem {
+  id: number;
+  topic_id: string;
+  operation: string;
+  input_state: Record<string, unknown>;
+  output_state: Record<string, unknown>;
+  event_count: number;
+  is_valid: boolean;
+  created_at: string;
+}
+
+export async function fetchCurrentStudent(): Promise<StudentProfileResponse> {
+  const response = await apiClient.get<StudentProfileResponse>("/auth/me");
+  return response.data;
+}
+
+export async function syncCurrentStudentProfile(
+  payload: StudentProfileSyncPayload,
+): Promise<StudentProfileResponse> {
+  const response = await apiClient.put<StudentProfileResponse>("/auth/me", payload);
+  return response.data;
+}
+
+export async function fetchMyProgress(): Promise<ProgressSnapshotResponse> {
+  const response = await apiClient.get<ProgressSnapshotResponse>("/progress");
+  return response.data;
+}
+
+export async function saveMyLearningState(payload: {
+  last_visited_topic: { id: string; title: string; path: string } | null;
+  recent_activity: Array<{
+    id: string;
+    topicId: string;
+    topicTitle: string;
+    stageTitle: string;
+    timestamp: string;
+  }>;
+  saved_topics: string[];
+}): Promise<ProgressSnapshotResponse> {
+  const response = await apiClient.put<ProgressSnapshotResponse>("/progress/state", payload);
+  return response.data;
+}
+
+export async function upsertMyTopicProgress(
+  topicId: string,
+  payload: {
+    completed_stages: string[];
+    topic_details: Record<string, unknown>;
+  },
+): Promise<RemoteTopicProgressItem> {
+  const response = await apiClient.put<RemoteTopicProgressItem>(
+    `/progress/topics/${encodeURIComponent(topicId)}`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function resetMyTopicProgress(topicId: string): Promise<void> {
+  await apiClient.delete(`/progress/topics/${encodeURIComponent(topicId)}`);
+}
+
+export async function fetchMyExecutions(): Promise<ExecutionLogItem[]> {
+  const response = await apiClient.get<ExecutionLogItem[]>("/progress/executions");
   return response.data;
 }

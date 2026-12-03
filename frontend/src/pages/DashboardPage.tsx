@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuthSession } from "../auth/Auth0ProviderWithNavigate";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -19,6 +20,7 @@ import { useProgressStore } from "../stores/progress-store";
 import { CURRICULUM_TOPICS } from "../data/navigation";
 
 export default function DashboardPage() {
+  const { isConfigured, isAuthenticated, studentProfile, user, loginWithGoogle } = useAuthSession();
   const {
     lastVisitedTopic,
     completedStages,
@@ -80,11 +82,30 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <Link to="/curriculum">
-          <Button variant="primary" size="sm">
-            <Compass className="h-4 w-4 mr-1.5" /> Browse All Topics
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {isConfigured && !isAuthenticated && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loginWithGoogle("/dashboard")}
+            >
+              Sign in with Google to Sync
+            </Button>
+          )}
+          {isConfigured && isAuthenticated && (
+            <Link to="/profile">
+              <Button variant="outline" size="sm">
+                {studentProfile?.name || user?.name || "Student Profile"}
+              </Button>
+            </Link>
+          )}
+          <Link to="/curriculum">
+            <Button variant="primary" size="sm">
+              <Compass className="h-4 w-4 mr-1.5" /> Browse All Topics
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* 2. Continue Learning Hero Card */}
