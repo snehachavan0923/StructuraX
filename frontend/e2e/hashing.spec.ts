@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 12: Hashing Learning Studio (Native C11 Engine)", () => {
   test("exercises all 8 stages, Chaining, Linear/Quadratic/Double probing, Tombstones, Rehash, themes & reload", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 12: Hashing Learning Studio (Native C11 Engine)", () => {
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/hashing");
+    await openProtectedPath(page, "/learn/hashing");
 
     // 01 Learn Concept
     await expect(page.getByText(/Stage 01: Learn Hashing Concepts/i)).toBeVisible();
@@ -133,7 +138,7 @@ test.describe("Topic 12: Hashing Learning Studio (Native C11 Engine)", () => {
 
   test("mobile layout (375x667) renders cleanly without horizontal overflow", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/hashing");
+    await openProtectedPath(page, "/learn/hashing");
     await page.getByRole("button", { name: "Animation", exact: true }).click();
     await expect(page.locator('[data-testid="algorithm-panel"]')).toBeVisible();
     const hasOverflow = await page.evaluate(

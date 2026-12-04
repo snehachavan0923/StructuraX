@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 3: Doubly Linked List Complete Studio (Native C11 Engine)", () => {
   test("exercises all 8 stages, live C11 operations, bidirectional visualizer, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 3: Doubly Linked List Complete Studio (Native C11 Engine)",
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/doubly-linked-list");
+    await openProtectedPath(page, "/learn/doubly-linked-list");
 
     // 1. Verify full-width workspace without right-side Stage Guide
     await expect(
@@ -117,7 +122,7 @@ test.describe("Topic 3: Doubly Linked List Complete Studio (Native C11 Engine)",
   test("keeps the DLL studio usable on a narrow screen with reduced motion", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/learn/doubly-linked-list");
+    await openProtectedPath(page, "/learn/doubly-linked-list");
 
     await expect(page.getByRole("heading", { name: "Doubly Linked List", exact: true }).first()).toBeVisible();
     await page.getByRole("button", { name: "Next learning stage" }).click();

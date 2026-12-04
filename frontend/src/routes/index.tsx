@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
-import { AppShell } from "../components/layout/AppShell";
+import { DashboardLayout } from "../components/layout/DashboardLayout";
+import { PublicLayout } from "../components/layout/PublicLayout";
 
 const HomePage = lazy(() => import("../pages/HomePage"));
 const DashboardPage = lazy(() => import("../pages/DashboardPage"));
@@ -23,15 +24,23 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route element={<AppShell />}>
+        {/* Public pages without dashboard sidebar or student progress */}
+        <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/curriculum" element={<CurriculumPage />} />
-          <Route path="/learn/:topicId" element={<StudioTopicPage />} />
-          <Route element={<ProtectedRoute />}>
+        </Route>
+
+        {/* Protected student workspace routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/curriculum" element={<CurriculumPage />} />
+            <Route path="/learn/:topicId" element={<StudioTopicPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
+        </Route>
+
+        <Route element={<PublicLayout />}>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)", () => {
   test("exercises all 8 stages, live C11 operations, circular visualizer, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/circular-linked-list");
+    await openProtectedPath(page, "/learn/circular-linked-list");
 
     // 1. Verify full-width workspace without right-side Stage Guide
     await expect(
@@ -132,7 +137,7 @@ test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)
   test("verifies responsive mobile layout and dark/light themes", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/learn/circular-linked-list");
+    await openProtectedPath(page, "/learn/circular-linked-list");
 
     // Title visible on mobile
     await expect(

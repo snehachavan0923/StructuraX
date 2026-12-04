@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Applications)", () => {
   test("exercises all 8 stages, Array & Linked List live C operations, applications, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Appl
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/stacks");
+    await openProtectedPath(page, "/learn/stacks");
 
     // 01 Learn Concept
     await expect(
@@ -138,7 +143,7 @@ test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Appl
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/stacks");
+    await openProtectedPath(page, "/learn/stacks");
 
     await expect(
       page.getByRole("heading", { name: "Array & Linked Stacks", exact: true }).first(),

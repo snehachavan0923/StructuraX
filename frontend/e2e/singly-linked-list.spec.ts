@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 2: Singly Linked List Complete Studio (Native C11 Engine)", () => {
   test("exercises all 8 stages, live C11 operations, edge cases, themes, and progress persistence", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 2: Singly Linked List Complete Studio (Native C11 Engine)",
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/singly-linked-list");
+    await openProtectedPath(page, "/learn/singly-linked-list");
 
     // Verify full-width workspace without right-side Stage Guide
     await expect(
@@ -157,7 +162,7 @@ test.describe("Topic 2: Singly Linked List Complete Studio (Native C11 Engine)",
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/singly-linked-list");
+    await openProtectedPath(page, "/learn/singly-linked-list");
 
     await expect(
       page.getByRole("heading", { name: "Singly Linked List", exact: true }).first(),

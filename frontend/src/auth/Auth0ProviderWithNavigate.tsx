@@ -134,6 +134,7 @@ function Auth0SessionBridge({ children }: { children: React.ReactNode }) {
       };
     }
 
+    useProgressStore.getState().beginAuthenticatedStudentSwitch(user.sub);
     syncedSubRef.current = user.sub;
 
     (async () => {
@@ -157,6 +158,10 @@ function Auth0SessionBridge({ children }: { children: React.ReactNode }) {
       } catch {
         if (!cancelled) {
           syncedSubRef.current = null;
+          useProgressStore.getState().setHydrationStatus(
+            "error",
+            "Could not restore persisted learning data. Please retry.",
+          );
         }
       }
     })();
@@ -259,7 +264,7 @@ export function Auth0ProviderWithNavigate({ children }: { children: React.ReactN
         audience: config.audience,
         scope: "openid profile email",
       }}
-      cacheLocation="memory"
+      cacheLocation="localstorage"
       useRefreshTokens={true}
       onRedirectCallback={handleRedirectCallback}
     >

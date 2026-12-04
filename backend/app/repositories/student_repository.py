@@ -7,7 +7,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.security import AuthenticatedPrincipal
-from app.models.learning import ExecutionLog, TopicProgress
+from app.models.learning import (
+    ExecutionLog,
+    StudentActivity,
+    StudentBookmark,
+    TopicProgress,
+)
 from app.models.student import Student, StudentLearningState
 
 
@@ -19,6 +24,8 @@ def upsert_student_from_principal(session: Session, principal: AuthenticatedPrin
         "email_verified": principal.email_verified,
         "name": principal.name,
         "picture": principal.picture,
+        "role": "student",
+        "account_status": "active",
     }
     update_values: dict[str, Any] = {
         "last_login_at": func.now(),
@@ -103,23 +110,17 @@ def upsert_student_learning_state(
     student_id: int,
     *,
     last_visited_topic: dict[str, Any] | None,
-    recent_activity: list[dict[str, Any]],
-    saved_topics: list[str],
 ) -> StudentLearningState:
     stmt = (
         pg_insert(StudentLearningState)
         .values(
             student_id=student_id,
             last_visited_topic=last_visited_topic,
-            recent_activity=recent_activity,
-            saved_topics=saved_topics,
         )
         .on_conflict_do_update(
             index_elements=[StudentLearningState.student_id],
             set_={
                 "last_visited_topic": last_visited_topic,
-                "recent_activity": recent_activity,
-                "saved_topics": saved_topics,
                 "updated_at": func.now(),
             },
         )
@@ -245,6 +246,98 @@ def list_student_execution_logs(
         select(ExecutionLog)
         .where(ExecutionLog.student_id == student_id)
         .order_by(ExecutionLog.created_at.desc(), ExecutionLog.id.desc())
+        .limit(limit)
+    ).scalars()
+    return list(rows)
+
+
+def list_student_bookmarks(session: Session, student_id: int) -> list[StudentBookmark]:
+    rows = session.execute(
+        select(StudentBookmark)
+        .where(StudentBookmark.student_id == student_id)
+        .order_by(StudentBookmark.created_at.asc(), StudentBookmark.topic_id.asc())
+    ).scalars()
+    return list(rows)
+
+
+def save_student_bookmark(session: Session, student_id: int, topic_id: str) -> StudentBookmark:
+    existing = session.execute(
+        select(StudentBookmark).where(
+            StudentBookmark.student_id == student_id,
+            StudentBookmark.topic_id == topic_id,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+
+    bookmark = StudentBookmark(student_id=student_id, topic_id=topic_id)
+    session.add(bookmark)
+    session.commit()
+    session.refresh(bookmark)
+    return bookmark
+
+
+def delete_student_bookmark(session: Session, student_id: int, topic_id: str) -> bool:
+    existing = session.execute(
+        select(StudentBookmark).where(
+            StudentBookmark.student_id == student_id,
+            StudentBookmark.topic_id == topic_id,
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        return False
+    session.execute(
+        delete(StudentBookmark).where(
+            StudentBookmark.student_id == student_id,
+            StudentBookmark.topic_id == topic_id,
+        )
+    )
+    session.commit()
+    return True
+
+
+def record_student_activity(
+    session: Session,
+    *,
+    student_id: int,
+    activity_type: str,
+    topic_id: str | None,
+    description: str,
+    stage_or_operation: str | None = None,
+) -> StudentActivity:
+    existing = session.execute(
+        select(StudentActivity).where(
+            StudentActivity.student_id == student_id,
+            StudentActivity.activity_type == activity_type,
+            StudentActivity.topic_id == topic_id,
+            StudentActivity.stage_or_operation == stage_or_operation,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+
+    activity = StudentActivity(
+        student_id=student_id,
+        activity_type=activity_type,
+        topic_id=topic_id,
+        description=description,
+        stage_or_operation=stage_or_operation,
+    )
+    session.add(activity)
+    session.commit()
+    session.refresh(activity)
+    return activity
+
+
+def list_student_activities(
+    session: Session,
+    student_id: int,
+    limit: int = 25,
+) -> list[StudentActivity]:
+    rows = session.execute(
+        select(StudentActivity)
+        .where(StudentActivity.student_id == student_id)
+        .order_by(StudentActivity.timestamp.desc())
         .limit(limit)
     ).scalars()
     return list(rows)

@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
   test("completes all 8 stages without Stage Guide, verifies simulation & progress separation", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/static-dynamic-memory");
+    await openProtectedPath(page, "/learn/static-dynamic-memory");
 
     // Verify Topic 1 loaded without right-side Stage Guide or Linked List content
     await expect(
@@ -142,7 +147,7 @@ test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/static-dynamic-memory");
+    await openProtectedPath(page, "/learn/static-dynamic-memory");
 
     await expect(
       page.getByRole("heading", { name: "Static & Dynamic Memory", exact: true }),

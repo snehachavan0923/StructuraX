@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 5: Polynomial Applications Studio (Native C11 Engine)", () => {
   test("exercises all 8 stages, AlgorithmPanel sync, Try It live C operations, validation, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 5: Polynomial Applications Studio (Native C11 Engine)", () 
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/polynomial-applications");
+    await openProtectedPath(page, "/learn/polynomial-applications");
 
     // Verify full-width studio without right-side Stage Guide
     await expect(
@@ -132,7 +137,7 @@ test.describe("Topic 5: Polynomial Applications Studio (Native C11 Engine)", () 
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/polynomial-applications");
+    await openProtectedPath(page, "/learn/polynomial-applications");
 
     await expect(
       page.getByRole("heading", { name: "Polynomial Applications", exact: true }).first(),

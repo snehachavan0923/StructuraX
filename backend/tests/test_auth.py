@@ -211,6 +211,9 @@ def test_student_upsert_idempotency_profile_sync_and_ownership_isolation(auth_te
     assert profile_a1["auth0_sub"] == sub_a
     assert profile_a1["email"] == f"alice-{run_id}@gmail.com"
     assert profile_a1["name"] == "Alice Student"
+    assert profile_a1["role"] == "student"
+    assert profile_a1["account_status"] == "active"
+    assert profile_a1["student_uuid"]
 
     me_a2 = client.get("/api/v1/auth/me", headers=headers_a)
     assert me_a2.status_code == 200
@@ -266,7 +269,26 @@ def test_student_upsert_idempotency_profile_sync_and_ownership_isolation(auth_te
         },
     )
     assert put_state_a.status_code == 200
-    assert put_state_a.json()["saved_topics"] == ["trees"]
+    assert put_state_a.json()["saved_topics"] == []
+
+    bookmark_a = client.put(
+        "/api/v1/progress/bookmarks/trees",
+        headers=headers_a,
+    )
+    assert bookmark_a.status_code == 200
+    assert bookmark_a.json()["topic_id"] == "trees"
+
+    activity_a = client.post(
+        "/api/v1/progress/activities",
+        headers=headers_a,
+        json={
+            "activity_type": "stage_completed",
+            "topic_id": "trees",
+            "description": "Completed 01 Learn Concept",
+            "stage_or_operation": "01 Learn Concept",
+        },
+    )
+    assert activity_a.status_code == 201
 
     exec_a = client.post(
         "/api/v1/execution/run",
@@ -289,6 +311,15 @@ def test_student_upsert_idempotency_profile_sync_and_ownership_isolation(auth_te
     assert data_b["topics"] == {}
     assert data_b["saved_topics"] == []
     assert data_b["last_visited_topic"] is None
+    assert data_b["recent_activity"] == []
+
+    bookmarks_b = client.get("/api/v1/progress/bookmarks", headers=headers_b)
+    assert bookmarks_b.status_code == 200
+    assert bookmarks_b.json() == []
+
+    activities_b = client.get("/api/v1/progress/activities", headers=headers_b)
+    assert activities_b.status_code == 200
+    assert activities_b.json() == []
 
     logs_b = client.get("/api/v1/progress/executions", headers=headers_b)
     assert logs_b.status_code == 200
@@ -298,3 +329,8 @@ def test_student_upsert_idempotency_profile_sync_and_ownership_isolation(auth_te
     assert logs_a.status_code == 200
     assert len(logs_a.json()) == 1
     assert logs_a.json()[0]["topic_id"] == "singly_linked_list"
+
+    progress_a_again = client.get("/api/v1/progress", headers=headers_a)
+    assert progress_a_again.status_code == 200
+    assert progress_a_again.json()["saved_topics"] == ["trees"]
+    assert len(progress_a_again.json()["recent_activity"]) >= 1

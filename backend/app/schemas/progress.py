@@ -1,4 +1,5 @@
 import datetime
+import uuid
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -84,3 +85,31 @@ class ExecutionLogResponse(BaseModel):
     event_count: int
     is_valid: bool
     created_at: datetime.datetime
+
+
+class BookmarkResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    topic_id: str
+    created_at: datetime.datetime
+
+
+class ActivityCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    activity_type: str = Field(min_length=1, max_length=50)
+    topic_id: str | None = Field(default=None, max_length=50)
+    description: str = Field(min_length=1, max_length=500)
+    stage_or_operation: str | None = Field(default=None, max_length=200)
+
+
+class ActivityResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    activity_type: str
+    topic_id: str | None
+    description: str
+    stage_or_operation: str | None
+    timestamp: datetime.datetime

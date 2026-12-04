@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Unified Linked List Studios & Shared Algorithm Panel", () => {
   test("synchronizes real C engine trace with Algorithm Panel across SLL, DLL, and CLL", async ({
     page,
   }) => {
     // 1. SINGLY LINKED LIST STUDIO
-    await page.goto("/learn/singly-linked-list");
+    await openProtectedPath(page, "/learn/singly-linked-list");
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
 
     const sllPanel = page.locator('[data-testid="algorithm-panel"]');
@@ -20,7 +25,7 @@ test.describe("Unified Linked List Studios & Shared Algorithm Panel", () => {
     await expect(sllPanel.locator(".animate-pulse")).toBeVisible();
 
     // 2. DOUBLY LINKED LIST STUDIO
-    await page.goto("/learn/doubly-linked-list");
+    await openProtectedPath(page, "/learn/doubly-linked-list");
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
 
     const dllPanel = page.locator('[data-testid="algorithm-panel"]');
@@ -32,7 +37,7 @@ test.describe("Unified Linked List Studios & Shared Algorithm Panel", () => {
     await expect(dllPanel.locator(".animate-pulse")).toBeVisible();
 
     // 3. CIRCULAR LINKED LIST STUDIO
-    await page.goto("/learn/circular-linked-list");
+    await openProtectedPath(page, "/learn/circular-linked-list");
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
 
     const cllPanel = page.locator('[data-testid="algorithm-panel"]');
@@ -49,7 +54,7 @@ test.describe("Unified Linked List Studios & Shared Algorithm Panel", () => {
   }) => {
     // Desktop layout
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/learn/circular-linked-list");
+    await openProtectedPath(page, "/learn/circular-linked-list");
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
 
     const visualizer = page.locator(".lg\\:col-span-7");

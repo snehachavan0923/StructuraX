@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 11: Graphs Learning Studio (Native C11 Graph Engine)", () => {
   test("exercises all 8 stages, Matrix/List parity, BFS, DFS, Cycle, Components, Dijkstra, themes & reload persistence", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 11: Graphs Learning Studio (Native C11 Graph Engine)", () =
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/graphs");
+    await openProtectedPath(page, "/learn/graphs");
 
     // 01 Learn Concept
     await expect(page.getByText(/Stage 01: Learn Graph Concepts/i)).toBeVisible();
@@ -128,7 +133,7 @@ test.describe("Topic 11: Graphs Learning Studio (Native C11 Graph Engine)", () =
 
   test("mobile layout (375x667) renders cleanly without horizontal overflow", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/graphs");
+    await openProtectedPath(page, "/learn/graphs");
     await page.getByRole("button", { name: "Animation", exact: true }).click();
     await expect(page.locator('[data-testid="algorithm-panel"]')).toBeVisible();
     const hasOverflow = await page.evaluate(

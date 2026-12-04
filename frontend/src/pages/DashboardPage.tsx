@@ -26,8 +26,11 @@ export default function DashboardPage() {
     completedStages,
     recentActivity,
     savedTopics,
+    hydrationStatus,
+    hydrationError,
     toggleSaveTopic,
   } = useProgressStore();
+  const isHydrating = isAuthenticated && hydrationStatus !== "hydrated";
 
   // Recommended tracks
   const recommendedTopics = [
@@ -123,10 +126,16 @@ export default function DashboardPage() {
           </div>
 
           <CardTitle className="text-xl font-bold text-[var(--text-primary)] mt-2">
-            {lastVisitedTopic ? lastVisitedTopic.title : "Static & Dynamic Memory"}
+            {isHydrating
+              ? "Restoring your learning progress..."
+              : lastVisitedTopic
+                ? lastVisitedTopic.title
+                : "Static & Dynamic Memory"}
           </CardTitle>
           <CardDescription className="text-xs sm:text-sm max-w-xl">
-            {lastVisitedTopic
+            {isHydrating
+              ? "Please wait while your persisted dashboard data is loaded."
+              : lastVisitedTopic
               ? "Resume where you left off. The 8-stage interactive studio preserves your current stage."
               : "Recommended starting point: Master memory frames, heap allocations, and pointer safety."}
           </CardDescription>
@@ -157,7 +166,7 @@ export default function DashboardPage() {
               Topics in Progress
             </span>
             <CardTitle className="text-2xl font-bold text-[var(--text-primary)]">
-              {activeTopicEntries.length}
+              {isHydrating ? "—" : activeTopicEntries.length}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0 text-xs text-[var(--text-secondary)]">
@@ -173,7 +182,7 @@ export default function DashboardPage() {
               Stages Mastered
             </span>
             <CardTitle className="text-2xl font-bold text-[var(--accent-cyan)]">
-              {totalStagesCompleted}
+              {isHydrating ? "—" : totalStagesCompleted}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0 text-xs text-[var(--text-secondary)]">
@@ -187,7 +196,7 @@ export default function DashboardPage() {
               Saved Topics
             </span>
             <CardTitle className="text-2xl font-bold text-[var(--secondary)]">
-              {savedTopics.length}
+              {isHydrating ? "—" : savedTopics.length}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0 text-xs text-[var(--text-secondary)]">
@@ -283,7 +292,15 @@ export default function DashboardPage() {
           </div>
 
           <Card className="p-4">
-            {recentActivity.length === 0 ? (
+            {isHydrating ? (
+              <div className="py-8 text-center">
+                <p className="text-xs text-[var(--text-muted)]">Restoring recent activity...</p>
+              </div>
+            ) : hydrationError ? (
+              <div className="py-8 text-center">
+                <p className="text-xs text-[var(--error)]">{hydrationError}</p>
+              </div>
+            ) : recentActivity.length === 0 ? (
               <div className="py-8 text-center space-y-2">
                 <RotateCcw className="h-6 w-6 text-[var(--text-muted)] mx-auto opacity-50" />
                 <p className="text-xs font-medium text-[var(--text-primary)]">

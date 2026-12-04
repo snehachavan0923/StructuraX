@@ -55,7 +55,18 @@ def get_current_student(
     principal: Annotated[AuthenticatedPrincipal, Depends(require_authenticated_principal)],
     session: Annotated[Session, Depends(get_session)],
 ) -> Student:
-    return upsert_student_from_principal(session, principal)
+    student = upsert_student_from_principal(session, principal)
+    if student.account_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Student account is not active",
+        )
+    if student.role != "student":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Student role is required",
+        )
+    return student
 
 
 def get_optional_student(
@@ -64,4 +75,7 @@ def get_optional_student(
 ) -> Student | None:
     if principal is None:
         return None
-    return upsert_student_from_principal(session, principal)
+    student = upsert_student_from_principal(session, principal)
+    if student.account_status != "active" or student.role != "student":
+        return None
+    return student

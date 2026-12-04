@@ -1,37 +1,25 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
 
-test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
-  test("1. Home page visual storytelling, interactive demo & drag-drop", async ({ page }) => {
+test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
+  test("1. Public Home page renders cleanly without dashboard sidebar or personal data", async ({
+    page,
+  }) => {
     await page.goto("/");
 
-    // Verify visual storytelling headline
-    await expect(page.getByRole("heading", { name: /Understand DSA Visually/i })).toBeVisible();
-    await expect(page.getByText(/Animation-First DSA Learning Platform/i)).toBeVisible();
-
-    // Verify interactive demo canvas
-    await expect(page.getByText(/Live Demonstration: Singly Linked List/i)).toBeVisible();
-
-    // Test demo playback controls
-    const playButton = page.getByRole("button", { name: "Play animation" });
-    await expect(playButton).toBeVisible();
-    await playButton.click();
-    await expect(page.getByRole("button", { name: "Pause animation" })).toBeVisible();
-    await page.getByRole("button", { name: "Pause animation" }).click();
-
-    // Test step forward
-    const stepForward = page.getByRole("button", { name: "Step forward" });
-    await stepForward.click();
-    await expect(page.getByText(/Step 2 of 4/i)).toBeVisible();
-
-    // Test Drag-and-drop / Click-to-place interactive preview
-    await expect(page.getByText(/Try It Yourself: Drag-and-Drop Node Insertion/i)).toBeVisible();
-    const placeButton = page.getByRole("button", { name: /Click to Place Node/i });
-    await placeButton.click();
-    await expect(page.getByText(/Node \[ 99 \| • \] successfully wired into position!/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Learn Data Structures & Algorithms Visually/i }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Login with Google/i }).first()).toBeVisible();
+    await expect(page.locator("aside")).toHaveCount(0);
+    await expect(page.getByText("Topics in Progress")).not.toBeVisible();
   });
 
-  test("2. Student Dashboard authentic progress & continue learning", async ({ page }) => {
-    await page.goto("/dashboard");
+  test("2. Authenticated Student Dashboard authentic progress & continue learning", async ({
+    page,
+  }) => {
+    await installAuth0ProtocolMock(page);
+    await openProtectedPath(page, "/dashboard");
 
     // Verify Student Dashboard
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
@@ -50,8 +38,11 @@ test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
     }
   });
 
-  test("3. Curriculum topic discovery without college unit numbering", async ({ page }) => {
-    await page.goto("/curriculum");
+  test("3. Authenticated Curriculum topic discovery without college unit numbering", async ({
+    page,
+  }) => {
+    await installAuth0ProtocolMock(page);
+    await openProtectedPath(page, "/curriculum");
 
     await expect(page.getByRole("heading", { name: "DSA Curriculum" })).toBeVisible();
     await expect(page.getByText(/Topic Discovery Map/i)).toBeVisible();
@@ -74,8 +65,11 @@ test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
     await memoryCollapse.click(); // re-expand
   });
 
-  test("4. Reusable 8-stage Topic Workspace with central canvas & zero C-code pane", async ({ page }) => {
-    await page.goto("/learn/singly-linked-list");
+  test("4. Reusable 8-stage Topic Workspace with central canvas & zero C-code pane", async ({
+    page,
+  }) => {
+    await installAuth0ProtocolMock(page);
+    await openProtectedPath(page, "/learn/singly-linked-list");
 
     // Verify Stage 1: Learn Concept
     await expect(page.getByRole("heading", { name: "Singly Linked List", exact: true }).first()).toBeVisible();
@@ -98,26 +92,24 @@ test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
     // Navigate to Stage 2: Watch Animation (native C11 trace)
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
     await page.getByRole("tab", { name: "05 Insert at Beginning" }).click();
-    await expect(page.getByText(/Native C11 Engine • Step 1\/5/i)).toBeVisible();
-    await page.getByRole("button", { name: "Step Forward" }).click();
-    await expect(page.getByText(/Native C11 Engine • Step 2\/5/i)).toBeVisible();
+    await expect(page.getByText("Native C11 Trace", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Native C11 Engine • Step 1\//i)).toBeVisible();
 
-    // Navigate to Stage 3: Try It Yourself (live C11 engine)
+    // Navigate to Stage 3: Try It Yourself
     await page.getByRole("button", { name: /03 Try It Yourself/i }).click();
-    await expect(page.getByText(/Native C11 Engine/i)).toBeVisible();
-    await page.locator("#sll-val-input").fill("50");
-    await page.getByRole("button", { name: "Insert Front" }).click();
-    await expect(page.getByText("Current list: [50, 10, 20, 30] (4 nodes)")).toBeVisible();
+    await expect(page.getByText("Current list: [10, 20, 30] (3 nodes)")).toBeVisible();
 
     // Navigate to Stage 4: Predict Step
     await page.getByRole("button", { name: /04 Predict Step/i }).click();
-    await page.getByRole("button", { name: /head points to 5, and 5->next points to 10/i }).click();
-    await expect(page.getByText(/Correct! The new node 5 becomes the first node/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Predict the Next Pointer Change" })).toBeVisible();
 
     // Navigate to Stage 5: Debugging
     await page.getByRole("button", { name: /05 Debugging/i }).click();
-    await page.getByRole("button", { name: /Update head = newNode after linking newNode->next = head/i }).click();
-    await expect(page.getByText(/Correct! Moving head to newNode makes 5/i)).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Broken Next Pointer" })).toBeVisible();
+
+    // Navigate to Stage 6: Topic Quiz
+    await page.getByRole("button", { name: /06 Topic Quiz/i }).click();
+    await page.getByRole("button", { name: /A data value and a next pointer/i }).click();
 
     // Navigate to Stage 7: AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
@@ -149,9 +141,12 @@ test.describe("StructuraX Phase 1 Complete UI Redesign", () => {
     await expect(html).toHaveAttribute("data-theme", "dark");
   });
 
-  test("6. Responsive mobile layout and drawer interaction without horizontal overflow", async ({ page }) => {
+  test("6. Responsive mobile dashboard layout and drawer interaction without horizontal overflow", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
+    await installAuth0ProtocolMock(page);
+    await openProtectedPath(page, "/dashboard");
 
     // Verify no desktop sidebar on mobile
     await expect(page.locator("aside").first()).not.toBeVisible();

@@ -214,8 +214,21 @@ export function QueuesStudio({
           <span className="font-mono text-xs text-[var(--text-muted)]">
             Step {animStep + 1} / {animTotalSteps}
           </span>
+          <input
+            type="range"
+            aria-label="Animation timeline"
+            min={0}
+            max={Math.max(0, animTotalSteps - 1)}
+            value={animStep}
+            disabled={!activeFrames || animTotalSteps <= 1}
+            onChange={(event) => {
+              setIsAnimPlaying(false);
+              setAnimStep(Number(event.target.value));
+            }}
+            className="w-32 accent-[var(--accent-cyan)]"
+          />
           <div className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] p-0.5">
-            {[0.5, 1, 1.5, 2].map((spd) => (
+            {[0.5, 1, 2].map((spd) => (
               <button
                 key={spd}
                 type="button"

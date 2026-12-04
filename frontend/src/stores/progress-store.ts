@@ -1,8 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  createMyActivity,
+  removeMyBookmark,
   resetMyTopicProgress,
   saveMyLearningState,
+  saveMyBookmark,
   upsertMyTopicProgress,
   type ProgressSnapshotResponse,
 } from "../lib/api";
@@ -60,10 +63,12 @@ interface GuestProgressSnapshot {
   savedTopics: string[];
 }
 
-const DEFAULT_GUEST_SAVED_TOPICS = ["singly-linked-list", "static-dynamic-memory"];
+const DEFAULT_GUEST_SAVED_TOPICS: string[] = [];
 
 export interface ProgressState {
   activeUserSub: string | null;
+  hydrationStatus: "idle" | "hydrating" | "hydrated" | "error";
+  hydrationError: string | null;
   lastVisitedTopic: {
     id: string;
     title: string;
@@ -76,22 +81,24 @@ export interface ProgressState {
   guestSnapshot: GuestProgressSnapshot;
 
   // Actions
-  recordVisit: (topicId: string, title: string, path: string) => void;
+  recordVisit: (topicId: string, title: string, path: string) => Promise<void>;
   recordStageComplete: (
     topicId: string,
     topicTitle: string,
     stageId: string,
     stageTitle: string,
-  ) => void;
+  ) => Promise<void>;
   recordTopicActivity: (
     topicId: string,
     category: TopicActivityCategory,
     itemId: string,
-  ) => void;
-  recordTopicQuizScore: (topicId: string, score: number, total: number) => void;
-  resetTopicProgress: (topicId: string) => void;
-  toggleSaveTopic: (topicId: string) => void;
+  ) => Promise<void>;
+  recordTopicQuizScore: (topicId: string, score: number, total: number) => Promise<void>;
+  resetTopicProgress: (topicId: string) => Promise<void>;
+  toggleSaveTopic: (topicId: string) => Promise<void>;
+  beginAuthenticatedStudentSwitch: (sub: string) => void;
   hydrateForAuthenticatedStudent: (sub: string, snapshot: ProgressSnapshotResponse) => void;
+  setHydrationStatus: (status: "idle" | "hydrating" | "hydrated" | "error", error?: string | null) => void;
   clearAuthenticatedSession: () => void;
 }
 
@@ -108,32 +115,34 @@ function buildGuestSnapshot(state: ProgressState): GuestProgressSnapshot {
   };
 }
 
-function syncStateToServer(state: ProgressState): void {
+async function syncStateToServer(state: ProgressState): Promise<void> {
   if (!state.activeUserSub) return;
-  void saveMyLearningState({
+  await saveMyLearningState({
     last_visited_topic: state.lastVisitedTopic,
     recent_activity: state.recentActivity,
     saved_topics: state.savedTopics,
-  }).catch(() => undefined);
+  });
 }
 
-function syncTopicToServer(state: ProgressState, topicId: string): void {
+async function syncTopicToServer(state: ProgressState, topicId: string): Promise<void> {
   if (!state.activeUserSub) return;
   const completedStages = state.completedStages[topicId] || [];
   const topicDetails = {
     ...EMPTY_TOPIC_DETAILS,
     ...(state.topicDetails?.[topicId] ?? {}),
   };
-  void upsertMyTopicProgress(topicId, {
+  await upsertMyTopicProgress(topicId, {
     completed_stages: completedStages,
     topic_details: topicDetails,
-  }).catch(() => undefined);
+  });
 }
 
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set, get) => ({
       activeUserSub: null,
+      hydrationStatus: "idle",
+      hydrationError: null,
       lastVisitedTopic: null,
       completedStages: {},
       topicDetails: {},
@@ -147,7 +156,7 @@ export const useProgressStore = create<ProgressState>()(
         savedTopics: DEFAULT_GUEST_SAVED_TOPICS,
       },
 
-      recordVisit: (topicId, title, path) => {
+      recordVisit: async (topicId, title, path) => {
         const nextVisited = { id: topicId, title, path };
         set((state) => {
           const nextState = {
@@ -159,10 +168,27 @@ export const useProgressStore = create<ProgressState>()(
             guestSnapshot: buildGuestSnapshot(nextState),
           };
         });
-        syncStateToServer(get());
+        try {
+          await syncStateToServer(get());
+        } catch (error) {
+          set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to save learning state" });
+          return;
+        }
+        if (get().activeUserSub) {
+          try {
+            await createMyActivity({
+              activity_type: "topic_opened",
+              topic_id: topicId,
+              description: `Opened ${title}`,
+              stage_or_operation: "topic visit",
+            });
+          } catch (error) {
+            set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to record activity" });
+          }
+        }
       },
 
-      recordStageComplete: (topicId, topicTitle, stageId, stageTitle) => {
+      recordStageComplete: async (topicId, topicTitle, stageId, stageTitle) => {
         const currentStages = get().completedStages[topicId] || [];
         if (!currentStages.includes(stageId)) {
           const updatedStages = {
@@ -192,12 +218,34 @@ export const useProgressStore = create<ProgressState>()(
             };
           });
           const after = get();
-          syncTopicToServer(after, topicId);
-          syncStateToServer(after);
+          try {
+            await syncTopicToServer(after, topicId);
+            await syncStateToServer(after);
+            if (get().activeUserSub) {
+              await createMyActivity({
+                activity_type: "stage_completed",
+                topic_id: topicId,
+                description: `Completed ${stageTitle}`,
+                stage_or_operation: stageTitle,
+              });
+            }
+          } catch (error) {
+            set({
+              completedStages:
+                updatedStages[topicId]?.length
+                  ? {
+                      ...updatedStages,
+                      [topicId]: updatedStages[topicId].filter((id) => id !== stageId),
+                    }
+                  : updatedStages,
+              recentActivity: get().recentActivity.filter((event) => event.id !== newEvent.id),
+            });
+            set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to save learning progress" });
+          }
         }
       },
 
-      recordTopicActivity: (topicId, category, itemId) => {
+      recordTopicActivity: async (topicId, category, itemId) => {
         const raw = get().topicDetails?.[topicId];
         const current: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...raw };
         const existingList = current[category] ?? [];
@@ -220,10 +268,14 @@ export const useProgressStore = create<ProgressState>()(
             guestSnapshot: buildGuestSnapshot(nextState),
           };
         });
-        syncTopicToServer(get(), topicId);
+        try {
+          await syncTopicToServer(get(), topicId);
+        } catch (error) {
+          set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to save topic activity" });
+        }
       },
 
-      recordTopicQuizScore: (topicId, score, total) => {
+      recordTopicQuizScore: async (topicId, score, total) => {
         const raw = get().topicDetails?.[topicId];
         const current: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...raw };
         const nextDetails = {
@@ -244,10 +296,14 @@ export const useProgressStore = create<ProgressState>()(
             guestSnapshot: buildGuestSnapshot(nextState),
           };
         });
-        syncTopicToServer(get(), topicId);
+        try {
+          await syncTopicToServer(get(), topicId);
+        } catch (error) {
+          set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to save quiz progress" });
+        }
       },
 
-      resetTopicProgress: (topicId) => {
+      resetTopicProgress: async (topicId) => {
         const nextCompleted = { ...get().completedStages };
         delete nextCompleted[topicId];
         const nextDetails = { ...get().topicDetails };
@@ -271,13 +327,18 @@ export const useProgressStore = create<ProgressState>()(
 
         const after = get();
         if (after.activeUserSub) {
-          void resetMyTopicProgress(topicId).catch(() => undefined);
-          syncStateToServer(after);
+          try {
+            await resetMyTopicProgress(topicId);
+            await syncStateToServer(after);
+          } catch (error) {
+            set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to reset topic progress" });
+          }
         }
       },
 
-      toggleSaveTopic: (topicId) => {
+      toggleSaveTopic: async (topicId) => {
         const saved = get().savedTopics;
+        const previousSaved = [...saved];
         const nextSaved = saved.includes(topicId)
           ? saved.filter((id) => id !== topicId)
           : [...saved, topicId];
@@ -291,7 +352,37 @@ export const useProgressStore = create<ProgressState>()(
             guestSnapshot: buildGuestSnapshot(nextState),
           };
         });
-        syncStateToServer(get());
+        if (get().activeUserSub) {
+          try {
+            if (get().savedTopics.includes(topicId)) {
+              await saveMyBookmark(topicId);
+            } else {
+              await removeMyBookmark(topicId);
+            }
+          } catch (error) {
+            set({ savedTopics: previousSaved });
+            set({ hydrationStatus: "error", hydrationError: error instanceof Error ? error.message : "Failed to update bookmark" });
+          }
+        }
+      },
+
+      beginAuthenticatedStudentSwitch: (sub) => {
+        const current = get();
+        set({
+          activeUserSub: sub,
+          hydrationStatus: "hydrating",
+          hydrationError: null,
+          guestSnapshot: buildGuestSnapshot(current),
+          lastVisitedTopic: null,
+          completedStages: {},
+          topicDetails: {},
+          recentActivity: [],
+          savedTopics: [],
+        });
+      },
+
+      setHydrationStatus: (status, error = null) => {
+        set({ hydrationStatus: status, hydrationError: error });
       },
 
       hydrateForAuthenticatedStudent: (sub, snapshot) => {
@@ -310,6 +401,8 @@ export const useProgressStore = create<ProgressState>()(
 
         set({
           activeUserSub: sub,
+          hydrationStatus: "hydrated",
+          hydrationError: null,
           guestSnapshot: preservedGuest,
           lastVisitedTopic: snapshot.last_visited_topic ?? null,
           completedStages: nextCompleted,
@@ -331,6 +424,8 @@ export const useProgressStore = create<ProgressState>()(
         };
         set({
           activeUserSub: null,
+          hydrationStatus: "idle",
+          hydrationError: null,
           lastVisitedTopic: guest.lastVisitedTopic,
           completedStages: guest.completedStages,
           topicDetails: guest.topicDetails,

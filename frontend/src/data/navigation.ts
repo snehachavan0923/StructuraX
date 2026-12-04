@@ -5,7 +5,6 @@ import {
   GitCommit,
   GitFork,
   Hash,
-  Home,
   LayoutDashboard,
   Layers,
   Network,
@@ -15,12 +14,6 @@ import {
 import type { NavCategory } from "../types/navigation";
 
 export const MAIN_NAV_ITEMS: NavCategory[] = [
-  {
-    id: "home",
-    title: "Home",
-    path: "/",
-    icon: Home,
-  },
   {
     id: "dashboard",
     title: "Dashboard",

@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)", () => {
   test("exercises all 8 stages, live C11 BST operations & traversals, edge cases, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/trees");
+    await openProtectedPath(page, "/learn/trees");
 
     // 01 Learn Concept
     await expect(page.getByText(/Stage 01: Learn Tree Concepts/i)).toBeVisible();
@@ -119,7 +124,7 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/trees");
+    await openProtectedPath(page, "/learn/trees");
 
     await expect(page.getByText(/Stage 01: Learn Tree Concepts/i)).toBeVisible();
     await page.getByRole("button", { name: "Animation", exact: true }).click();

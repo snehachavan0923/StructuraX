@@ -1,8 +1,9 @@
 import datetime
+import uuid
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -60,3 +61,57 @@ class ExecutionLog(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class StudentBookmark(Base):
+    __tablename__ = "student_bookmarks"
+    __table_args__ = (
+        UniqueConstraint("student_id", "topic_id", name="uq_student_bookmark_student_topic"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    student_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("students.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    topic_id: Mapped[str] = mapped_column(String(50), index=True, nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    student: Mapped["Student"] = relationship()
+
+
+class StudentActivity(Base):
+    __tablename__ = "student_activities"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    student_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("students.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    activity_type: Mapped[str] = mapped_column(String(50), index=True, nullable=False)
+    topic_id: Mapped[str | None] = mapped_column(String(50), index=True, nullable=True)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    stage_or_operation: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    timestamp: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    student: Mapped["Student"] = relationship()

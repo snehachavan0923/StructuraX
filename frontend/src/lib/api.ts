@@ -628,6 +628,9 @@ export async function submitQuiz(
 
 export interface StudentProfileResponse {
   id: number;
+  student_uuid: string;
+  role: string;
+  account_status: string;
   auth0_sub: string;
   email: string | null;
   email_verified: boolean;
@@ -736,5 +739,51 @@ export async function resetMyTopicProgress(topicId: string): Promise<void> {
 
 export async function fetchMyExecutions(): Promise<ExecutionLogItem[]> {
   const response = await apiClient.get<ExecutionLogItem[]>("/progress/executions");
+  return response.data;
+}
+
+export interface BookmarkItem {
+  id: string;
+  topic_id: string;
+  created_at: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  activity_type: string;
+  topic_id: string | null;
+  description: string;
+  stage_or_operation: string | null;
+  timestamp: string;
+}
+
+export async function fetchMyBookmarks(): Promise<BookmarkItem[]> {
+  const response = await apiClient.get<BookmarkItem[]>("/progress/bookmarks");
+  return response.data;
+}
+
+export async function saveMyBookmark(topicId: string): Promise<BookmarkItem> {
+  const response = await apiClient.put<BookmarkItem>(
+    `/progress/bookmarks/${encodeURIComponent(topicId)}`,
+  );
+  return response.data;
+}
+
+export async function removeMyBookmark(topicId: string): Promise<void> {
+  await apiClient.delete(`/progress/bookmarks/${encodeURIComponent(topicId)}`);
+}
+
+export async function fetchMyActivities(): Promise<ActivityItem[]> {
+  const response = await apiClient.get<ActivityItem[]>("/progress/activities");
+  return response.data;
+}
+
+export async function createMyActivity(payload: {
+  activity_type: string;
+  topic_id?: string;
+  description: string;
+  stage_or_operation?: string;
+}): Promise<ActivityItem> {
+  const response = await apiClient.post<ActivityItem>("/progress/activities", payload);
   return response.data;
 }

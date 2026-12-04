@@ -1,4 +1,5 @@
 import datetime
+import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -7,6 +8,9 @@ class StudentProfileResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    student_uuid: uuid.UUID
+    role: str = "student"
+    account_status: str = "active"
     auth0_sub: str
     email: str | None = None
     email_verified: bool = False

@@ -7,7 +7,7 @@ from app.api.deps import get_optional_principal, get_optional_student
 from app.core.database import get_session
 from app.core.security import AuthenticatedPrincipal
 from app.models.student import Student
-from app.repositories.student_repository import record_execution_log
+from app.repositories.student_repository import record_execution_log, record_student_activity
 from app.schemas.execution import (
     DebuggingCheckRequest,
     DebuggingCheckResponse,
@@ -52,6 +52,14 @@ def run_execution(
             output_state=trace.final_state,
             event_count=len(trace.events),
             is_valid=trace.validation.valid,
+        )
+        record_student_activity(
+            session,
+            student_id=current_student.id,
+            activity_type="operation_executed",
+            topic_id=topic,
+            description=f"Executed {trace.operation}",
+            stage_or_operation=trace.operation,
         )
     return trace
 

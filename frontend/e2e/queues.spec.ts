@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 7: Complete Queue Learning Studio (Native C11 Engine)", () => {
   test("exercises all 8 stages, all 5 queue variants on C11 engine, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 7: Complete Queue Learning Studio (Native C11 Engine)", () 
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/queues");
+    await openProtectedPath(page, "/learn/queues");
 
     // 01 Learn Concept
     await expect(page.getByText(/Stage 01: Learn Queue Concepts/i)).toBeVisible();
@@ -116,7 +121,7 @@ test.describe("Topic 7: Complete Queue Learning Studio (Native C11 Engine)", () 
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/queues");
+    await openProtectedPath(page, "/learn/queues");
 
     await expect(page.getByText(/Stage 01: Learn Queue Concepts/i)).toBeVisible();
     await page.getByRole("button", { name: "Animation", exact: true }).click();

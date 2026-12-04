@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
+
+test.beforeEach(async ({ page }) => {
+  await installAuth0ProtocolMock(page);
+});
 
 test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)", () => {
   test("exercises all 8 stages, Max/Min Heap ops, Build Heap, Heap Sort, themes, and progress", async ({
@@ -11,7 +16,7 @@ test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)"
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("/learn/heaps");
+    await openProtectedPath(page, "/learn/heaps");
 
     // 01 Learn Concept
     await expect(page.getByText(/Stage 01: Learn Heap Concepts/i)).toBeVisible();
@@ -112,7 +117,7 @@ test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)"
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/learn/heaps");
+    await openProtectedPath(page, "/learn/heaps");
 
     await expect(page.getByText(/Stage 01: Learn Heap Concepts/i)).toBeVisible();
     await page.getByRole("button", { name: "Animation", exact: true }).click();

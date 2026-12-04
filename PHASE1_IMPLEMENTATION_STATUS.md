@@ -8,6 +8,7 @@
 - Dashboard and Curriculum routes converted to lazy-loaded pages.
 - Route-level code splitting added via `React.lazy`/`Suspense`; initial JS chunk reduced to ~305 kB.
 - Removed unused `Placeholders.tsx` dead code.
+
 - Curriculum labels changed from college units to topic groups.
 
 ## Verification (Phase 1A final)

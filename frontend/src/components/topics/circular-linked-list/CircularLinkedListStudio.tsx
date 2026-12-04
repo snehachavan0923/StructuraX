@@ -359,14 +359,19 @@ export function CircularLinkedListStudio({
           <span className="text-xs font-mono text-[var(--text-muted)]">
             {animStep + 1} / {totalSteps}
           </span>
-          <div className="flex-1 h-1.5 rounded-full bg-[var(--surface-elevated)] overflow-hidden">
-            <div
-              className="h-full bg-[var(--accent-cyan)] transition-all duration-200"
-              style={{
-                width: `${((animStep + 1) / totalSteps) * 100}%`,
-              }}
-            />
-          </div>
+          <input
+            type="range"
+            aria-label="Animation timeline"
+            min={0}
+            max={Math.max(0, totalSteps - 1)}
+            value={animStep}
+            disabled={!activeFrames || totalSteps <= 1}
+            onChange={(event) => {
+              setIsAnimPlaying(false);
+              setAnimStep(Number(event.target.value));
+            }}
+            className="flex-1 accent-[var(--accent-cyan)]"
+          />
         </div>
 
         <div className="flex items-center gap-2">
