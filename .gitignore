@@ -9,6 +9,7 @@ frontend/.env
 __pycache__/
 *.py[cod]
 .venv/
+backend/.venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -25,6 +26,8 @@ test-results/
 
 # C engine build output
 dsa-engine/build/
+dsa-engine/build-*/
+dsa-engine/.cache/
 
 # Editors / OS
 .DS_Store
