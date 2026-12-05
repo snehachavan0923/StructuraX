@@ -49,6 +49,27 @@ describe("TopicWorkspaceLayout 8-Stage Architecture", () => {
     expect(onSelectStage).toHaveBeenCalledWith("animation");
   });
 
+  it("marks completed stages while preserving the active stage indicator", () => {
+    render(
+      <TopicWorkspaceLayout
+        topicTitle="Singly Linked List"
+        categoryTitle="Linked Lists"
+        currentStage="animation"
+        completedStageIds={["concept"]}
+        onSelectStage={vi.fn()}
+        canvasContent={<div>Canvas Content</div>}
+      />,
+    );
+
+    const conceptTab = screen.getByRole("button", { name: /01 Learn Concept.*Completed/i });
+    const animationTab = screen.getByRole("button", { name: /02 Watch Animation/i });
+
+    expect(conceptTab).toHaveAttribute("data-completed", "true");
+    expect(conceptTab).not.toHaveAttribute("aria-current");
+    expect(animationTab).toHaveAttribute("aria-current", "step");
+    expect(animationTab).toHaveAttribute("data-completed", "false");
+  });
+
   it("toggles the supporting panel", () => {
     render(
       <TopicWorkspaceLayout

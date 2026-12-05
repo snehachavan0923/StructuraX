@@ -349,6 +349,7 @@ export function MemoryAllocationStudio({
       topicTitle={topicTitle}
       categoryTitle={categoryTitle}
       currentStage={currentStage}
+      completedStageIds={currentCompleted}
       onSelectStage={(stage) => {
         setIsAnimPlaying(false);
         setCurrentStage(stage);

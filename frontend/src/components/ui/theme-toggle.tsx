@@ -6,9 +6,10 @@ import { cn } from "../../lib/utils";
 export interface ThemeToggleProps {
   className?: string;
   variant?: "buttons" | "select";
+  tone?: "default" | "nav";
 }
 
-export function ThemeToggle({ className, variant = "buttons" }: ThemeToggleProps) {
+export function ThemeToggle({ className, variant = "buttons", tone = "default" }: ThemeToggleProps) {
   const { theme, setTheme } = useTheme();
 
   if (variant === "select") {
@@ -38,12 +39,17 @@ export function ThemeToggle({ className, variant = "buttons" }: ThemeToggleProps
     { value: "system", label: "System", icon: Laptop },
   ];
 
+  const isNav = tone === "nav";
+
   return (
     <div
       role="group"
       aria-label="Color theme"
       className={cn(
-        "inline-flex items-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] p-0.5",
+        "inline-flex items-center rounded-lg border p-0.5",
+        isNav
+          ? "border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)]"
+          : "border-[var(--border-default)] bg-[var(--surface-subtle)]",
         className,
       )}
     >
@@ -56,12 +62,17 @@ export function ThemeToggle({ className, variant = "buttons" }: ThemeToggleProps
             type="button"
             onClick={() => setTheme(value)}
             aria-pressed={isActive}
+            aria-label={label}
             title={`${label} theme`}
             className={cn(
               "inline-flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
               isActive
-                ? "bg-[var(--surface-elevated)] text-[var(--primary)] shadow-sm font-semibold"
-                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                ? isNav
+                  ? "bg-[var(--nav-active)] text-[var(--nav-fg)] font-semibold shadow-sm ring-1 ring-[var(--nav-active-border)]"
+                  : "bg-[var(--surface-elevated)] text-[var(--primary)] shadow-sm font-semibold"
+                : isNav
+                  ? "text-[var(--nav-fg-secondary)] hover:bg-[var(--nav-surface-hover)] hover:text-[var(--nav-fg)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
             )}
           >
             <Icon className="h-3.5 w-3.5 mr-1" />

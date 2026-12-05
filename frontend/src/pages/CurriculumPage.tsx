@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronDown,
   ChevronRight,
+  Compass,
   Search,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -47,46 +48,50 @@ export default function CurriculumPage() {
   }, [searchQuery, selectedFilter]);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="sx-page space-y-8">
       {/* 1. Header with search and filters */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold text-[var(--primary)] uppercase tracking-wider">
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-subtle)] pb-6 md:flex-row md:items-end">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-[var(--primary)]/20 bg-[var(--primary-subtle)] px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
+              <Compass className="h-3 w-3" />
               Topic Discovery Map
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            DSA Curriculum
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-            Explore data structures by conceptual domain. Jump directly into any interactive studio to study concepts, step through animations, and solve prediction challenges.
-          </p>
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+              DSA Curriculum
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
+              Explore data structures by conceptual domain. Jump directly into any interactive studio
+              to study concepts, step through animations, and solve prediction challenges.
+            </p>
+          </div>
         </div>
 
         {/* Search input */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)]" />
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search topics (e.g. Linked List)..."
               aria-label="Search curriculum topics"
-              className="h-9 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="h-9 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-panel)] pl-9 pr-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
             />
           </div>
 
-          <div className="flex rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] p-0.5 text-xs">
+          <div className="flex rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] p-0.5 text-xs shadow-inner">
             {(["all", "ready", "planned"] as const).map((filter) => (
               <button
                 key={filter}
                 type="button"
                 onClick={() => setSelectedFilter(filter)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
                   selectedFilter === filter
-                    ? "bg-[var(--surface-elevated)] text-[var(--primary)] font-semibold shadow-xs"
+                    ? "bg-[var(--surface-panel)] text-[var(--primary)] font-semibold shadow-sm"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -107,24 +112,24 @@ export default function CurriculumPage() {
           return (
             <div
               key={category.id}
-              className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] overflow-hidden shadow-xs"
+              className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] shadow-[var(--shadow-card)]"
             >
               {/* Category Header Bar with Collapse Toggle */}
               <div
                 onClick={() => toggleCategory(category.id)}
-                className="flex items-center justify-between p-4 sm:p-5 bg-[var(--surface-subtle)]/70 border-b border-[var(--border-subtle)] cursor-pointer select-none hover:bg-[var(--surface-subtle)] transition-colors"
+                className="flex cursor-pointer select-none items-center justify-between border-b border-[var(--border-subtle)] bg-gradient-to-r from-[var(--surface-subtle)] to-[var(--surface-panel)] p-4 transition-colors hover:from-[var(--interactive-hover)] sm:p-5"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-[var(--surface-elevated)] text-[var(--primary)]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--primary-subtle)] to-[var(--secondary-subtle)] text-[var(--primary)] ring-1 ring-[var(--border-subtle)]">
                     {Icon && <Icon className="h-4 w-4" />}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                      <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                         {category.title}
                       </h2>
                       {hasReadyTopic && (
-                        <Badge variant="cyan" className="text-[10px] hidden sm:inline-flex">
+                        <Badge variant="cyan" className="hidden text-[10px] sm:inline-flex">
                           Studio Active
                         </Badge>
                       )}
@@ -136,7 +141,7 @@ export default function CurriculumPage() {
                 </div>
 
                 <div className="flex items-center gap-2 text-[var(--text-muted)]">
-                  <span className="text-xs hidden sm:inline">
+                  <span className="hidden text-xs sm:inline">
                     {isCollapsed ? "Expand" : "Collapse"}
                   </span>
                   {isCollapsed ? (
@@ -149,19 +154,20 @@ export default function CurriculumPage() {
 
               {/* Subtopics Grid (when expanded) */}
               {!isCollapsed && (
-                <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2">
                   {category.subtopics?.map((sub) => {
                     const isSaved = savedTopics.includes(sub.id);
                     const completedCount = completedStages[sub.id]?.length || 0;
+                    const progressPct = Math.round((completedCount / 8) * 100);
 
                     return (
                       <Card
                         key={sub.id}
-                        className="hover:border-[var(--primary)]/40 transition-all flex flex-col justify-between bg-[var(--surface-elevated)]"
+                        className="group flex flex-col justify-between bg-[var(--surface-panel)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)]/40 hover:shadow-[var(--shadow-elevated)]"
                       >
                         <CardHeader className="p-4 pb-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
                               {category.title}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -182,23 +188,28 @@ export default function CurriculumPage() {
                                   toggleSaveTopic(sub.id);
                                 }}
                                 title={isSaved ? "Remove bookmark" : "Save topic"}
-                                className={isSaved ? "text-[var(--secondary)]" : "text-[var(--text-muted)]"}
+                                className={
+                                  isSaved ? "text-[var(--secondary)]" : "text-[var(--text-muted)]"
+                                }
                               >
-                                <Bookmark className="h-3.5 w-3.5" fill={isSaved ? "currentColor" : "none"} />
+                                <Bookmark
+                                  className="h-3.5 w-3.5"
+                                  fill={isSaved ? "currentColor" : "none"}
+                                />
                               </Button>
                             </div>
                           </div>
 
-                          <CardTitle className="text-base font-semibold text-[var(--text-primary)] mt-1">
+                          <CardTitle className="mt-1 font-display text-base font-bold text-[var(--text-primary)]">
                             <Link
                               to={sub.path}
-                              className="hover:text-[var(--primary)] transition-colors"
+                              className="transition-colors hover:text-[var(--primary)]"
                             >
                               {sub.title}
                             </Link>
                           </CardTitle>
 
-                          <CardDescription className="text-xs leading-relaxed mt-1">
+                          <CardDescription className="mt-1 text-xs leading-relaxed">
                             {sub.isReady
                               ? "Complete 8-stage interactive learning workspace: concept, animation, try-it, prediction, debugging, quiz, AI tutor, and progress."
                               : "Comprehensive curriculum module scheduled in future roadmap delivery."}
@@ -206,9 +217,17 @@ export default function CurriculumPage() {
                         </CardHeader>
 
                         <CardContent className="p-4 pt-2">
+                          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--accent-cyan)] transition-all duration-500"
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
                           <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                              {completedCount > 0 ? `${completedCount} / 8 stages done` : "0 / 8 stages"}
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              {completedCount > 0
+                                ? `${completedCount} / 8 stages done`
+                                : "0 / 8 stages"}
                             </span>
 
                             <Link to={sub.path}>
@@ -217,7 +236,8 @@ export default function CurriculumPage() {
                                 size="sm"
                                 className="h-7 text-xs"
                               >
-                                {sub.isReady ? "Launch Studio" : "Inspect Track"} <ArrowRight className="h-3 w-3 ml-1" />
+                                {sub.isReady ? "Launch Studio" : "Inspect Track"}{" "}
+                                <ArrowRight className="ml-1 h-3 w-3" />
                               </Button>
                             </Link>
                           </div>

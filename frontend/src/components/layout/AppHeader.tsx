@@ -7,6 +7,8 @@ import { Breadcrumbs, type BreadcrumbItem } from "../ui/breadcrumbs";
 import { Button } from "../ui/button";
 import { CURRICULUM_TOPICS } from "../../data/navigation";
 import { fetchHealth, type HealthResponse } from "../../lib/api";
+import { cn } from "../../lib/utils";
+import { StructuraXLogo } from "../brand/StructuraXLogo";
 
 export interface AppHeaderProps {
   onToggleMobileNav?: () => void;
@@ -87,65 +89,70 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
   const isEngineHealthy = health?.engine?.status === "healthy";
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-[var(--border-default)] bg-[var(--surface-sidebar)]/80 px-4 backdrop-blur-md transition-colors">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-[var(--nav-border)] bg-[var(--nav-bg-translucent)] px-4 text-[var(--nav-fg)] shadow-[var(--nav-shadow)] backdrop-blur-md transition-colors">
+      <div className="flex min-w-0 items-center gap-3">
         {onToggleMobileNav && (
           <button
             type="button"
             onClick={onToggleMobileNav}
             aria-label="Open navigation menu"
-            className="md:hidden p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]"
+            className="md:hidden rounded-lg p-2 text-[var(--nav-fg-secondary)] transition-colors hover:bg-[var(--nav-surface-hover)] hover:text-[var(--nav-fg)]"
           >
             <Menu className="h-5 w-5" />
           </button>
         )}
 
-        <Link to="/" className="flex items-center gap-2 mr-2">
-          <div className="h-7 w-7 rounded-lg bg-[var(--primary)]/15 border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] font-bold text-xs">
-            SX
-          </div>
-          <span className="font-semibold text-sm tracking-tight text-[var(--text-primary)] hidden sm:inline">
-            StructuraX
-          </span>
+        <Link
+          to="/"
+          aria-label="StructuraX Home"
+          className="mr-1 flex shrink-0 items-center transition-opacity hover:opacity-90"
+        >
+          <StructuraXLogo size="md" tone="nav" wordmarkClassName="hidden sm:flex" />
         </Link>
 
-        <div className="hidden sm:block h-4 w-px bg-[var(--border-subtle)]" />
+        <div className="hidden h-5 w-px bg-[var(--nav-border)] sm:block" />
 
-        <div className="hidden sm:block">
-          <Breadcrumbs items={breadcrumbItems} />
+        <div className="hidden min-w-0 max-w-[240px] overflow-hidden md:block xl:max-w-[420px]">
+          <Breadcrumbs items={breadcrumbItems} tone="nav" />
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2.5">
         {/* C Engine connection status indicator */}
         <div
           title={isEngineHealthy ? "Native C DSA Engine: Online" : "Native C DSA Engine: Offline / Initializing"}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-[var(--surface-panel)] border border-[var(--border-default)]"
+          className="hidden items-center gap-1.5 rounded-lg border border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)] px-2.5 py-1.5 font-mono text-xs xl:flex"
         >
           <Activity
-            className={`h-3.5 w-3.5 ${
-              isEngineHealthy ? "text-[var(--success)]" : "text-[var(--warning)] animate-pulse"
-            }`}
+            className={cn(
+              "h-3.5 w-3.5",
+              isEngineHealthy
+                ? "text-[var(--nav-status-online)]"
+                : "animate-pulse text-[var(--nav-status-pending)]",
+            )}
           />
-          <span className="hidden md:inline text-[var(--text-secondary)]">C-Engine</span>
+          <span className="hidden text-[var(--nav-fg-secondary)] md:inline">C-Engine</span>
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isEngineHealthy ? "bg-[var(--success)]" : "bg-[var(--warning)]"
-            }`}
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              isEngineHealthy
+                ? "bg-[var(--nav-status-online)]"
+                : "bg-[var(--nav-status-pending)]",
+            )}
           />
         </div>
 
-        <ThemeToggle variant="buttons" />
+        <ThemeToggle variant="buttons" tone="nav" />
 
         {isConfigured && (
           <div className="flex items-center gap-1.5">
             {isLoading ? (
-              <span className="h-8 w-20 animate-pulse rounded-md border border-[var(--border-default)] bg-[var(--surface-panel)]" />
+              <span className="sx-skeleton h-8 w-20 rounded-lg border border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)]" />
             ) : isAuthenticated ? (
               <>
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--surface-panel)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors"
+                  className="flex items-center gap-2 rounded-lg border border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--nav-fg)] transition-colors hover:border-[var(--nav-active-border)] hover:bg-[var(--nav-surface-hover)]"
                   title="Open Student Profile"
                 >
                   {studentProfile?.picture || user?.picture ? (
@@ -153,12 +160,14 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
                       src={studentProfile?.picture || user?.picture}
                       alt={studentProfile?.name || user?.name || "Student avatar"}
                       referrerPolicy="no-referrer"
-                      className="h-4 w-4 rounded-full object-cover"
+                      className="h-5 w-5 rounded-full object-cover ring-1 ring-[var(--nav-brand-ring)]"
                     />
                   ) : (
-                    <User className="h-3.5 w-3.5 text-[var(--primary)]" />
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--nav-accent-subtle)] text-[var(--nav-accent)]">
+                      <User className="h-3 w-3" />
+                    </span>
                   )}
-                  <span className="hidden lg:inline max-w-[120px] truncate">
+                  <span className="hidden max-w-[120px] truncate lg:inline">
                     {studentProfile?.name || user?.name || user?.email || "Student"}
                   </span>
                 </Link>
@@ -168,6 +177,7 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
                   size="iconSm"
                   aria-label="Sign out"
                   title="Sign out"
+                  className="text-[var(--nav-fg-secondary)] hover:bg-[var(--nav-surface-hover)] hover:text-[var(--nav-fg)]"
                   onClick={() => void logout()}
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -179,6 +189,7 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
                 variant="outline"
                 size="sm"
                 aria-label="Sign in with Google"
+                className="border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)] text-[var(--nav-fg)] hover:border-[var(--nav-active-border)] hover:bg-[var(--nav-surface-hover)] hover:text-[var(--nav-fg)]"
                 onClick={() => void loginWithGoogle(`${location.pathname}${location.search}`)}
               >
                 <LogIn className="h-3.5 w-3.5" />

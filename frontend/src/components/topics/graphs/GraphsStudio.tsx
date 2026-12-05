@@ -360,6 +360,7 @@ export function GraphsStudio({
       topicTitle={topicTitle}
       categoryTitle={categoryTitle}
       currentStage={currentStage}
+      completedStageIds={currentCompleted}
       onSelectStage={(stage) => {
         setIsAnimPlaying(false);
         setCurrentStage(stage);

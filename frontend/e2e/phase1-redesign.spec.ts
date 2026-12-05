@@ -2,17 +2,44 @@ import { expect, test } from "@playwright/test";
 import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
 
 test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
-  test("1. Public Home page renders cleanly without dashboard sidebar or personal data", async ({
+  test("1. Public Home page renders Interactive DSA Universe, 12 topics, and no dashboard sidebar", async ({
     page,
   }) => {
     await page.goto("/");
 
     await expect(
-      page.getByRole("heading", { name: /Learn Data Structures & Algorithms Visually/i }),
+      page.getByRole("heading", { name: /Understand Data Structures\./i }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Login with Google/i }).first()).toBeVisible();
+    await expect(page.getByTestId("interactive-dsa-universe")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Login$/i }).first()).toBeVisible();
     await expect(page.locator("aside")).toHaveCount(0);
     await expect(page.getByText("Topics in Progress")).not.toBeVisible();
+
+    // Interactive Hero switching + 8-stage timeline + AlgorithmPanel product preview
+    await page.getByRole("tab", { name: "Binary Tree" }).click();
+    await expect(
+      page.getByRole("img", { name: /Interactive Binary Tree visualization/i }),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: /04.*Predict Next Step/i }).click();
+    await expect(page.getByText(/Forecast pointer mutations before reveal/i)).toBeVisible();
+    await expect(page.getByTestId("algorithm-panel")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Binary Search Trees/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Hashing/i })).toBeVisible();
+
+    // Verify Light and Dark themes on Public Home Page
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    // Verify mobile menu & zero horizontal overflow on /
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(page.getByRole("navigation", { name: "Mobile" })).toBeVisible();
+    await page.getByRole("button", { name: "Close menu" }).click();
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 2);
   });
 
   test("2. Authenticated Student Dashboard authentic progress & continue learning", async ({
@@ -137,7 +164,7 @@ test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
           getComputedStyle(element).getPropertyValue("--background").trim(),
         ),
       )
-      .toBe("#f3f6fb");
+      .toBe("#f3f7fd");
     await expect
       .poll(() =>
         html.evaluate((element) =>

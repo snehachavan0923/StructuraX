@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { AppSidebar } from "./AppSidebar";
 import { useReducedMotion } from "../../hooks/use-reduced-motion";
+import { StructuraXLogo } from "../brand/StructuraXLogo";
 
 export interface MobileNavProps {
   open: boolean;
@@ -43,7 +44,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.18 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-[var(--nav-backdrop)] backdrop-blur-sm"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -53,18 +54,25 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
             initial={{ x: "-100%" }}
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
-            transition={{ type: "spring", stiffness: 350, damping: 35 }}
-            className="relative z-50 flex h-full w-72 flex-col bg-[var(--surface-sidebar)] shadow-2xl"
+            transition={
+              prefersReduced
+                ? { duration: 0.01 }
+                : { type: "spring", stiffness: 360, damping: 34 }
+            }
+            className="relative z-50 flex h-full w-72 flex-col border-r border-[var(--nav-border)] bg-[var(--nav-bg)] text-[var(--nav-fg)] shadow-2xl"
           >
-            <div className="flex h-14 items-center justify-between px-4 border-b border-[var(--border-default)]">
-              <span className="font-semibold text-sm text-[var(--text-primary)]">
-                StructuraX Navigation
-              </span>
+            <div className="flex h-16 items-center justify-between border-b border-[var(--nav-border)] px-4">
+              <div className="flex items-center gap-2.5">
+                <StructuraXLogo size="md" showWordmark={false} />
+                <span className="font-display text-sm font-semibold text-[var(--nav-fg)]">
+                  StructuraX Navigation
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close navigation"
-                className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]"
+                className="rounded-md p-1.5 text-[var(--nav-fg-muted)] transition-colors hover:bg-[var(--nav-surface-hover)] hover:text-[var(--nav-fg)]"
               >
                 <X className="h-4 w-4" />
               </button>

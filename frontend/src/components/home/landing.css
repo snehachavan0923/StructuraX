@@ -1,0 +1,79 @@
+/* Scoped landing page utilities — keeps authenticated dashboard and topic studio CSS untouched */
+
+.sx-landing-root {
+  --sx-landing-grid-line: rgba(56, 103, 214, 0.08);
+  --sx-landing-glow-a: rgba(57, 121, 232, 0.14);
+  --sx-landing-glow-b: rgba(121, 107, 232, 0.11);
+  --sx-landing-band-bg: #edf4ff;
+  --sx-landing-stage-bg: #ffffff;
+  --sx-landing-stage-inner: #f5f8ff;
+}
+
+[data-theme="dark"] .sx-landing-root {
+  --sx-landing-grid-line: rgba(86, 139, 255, 0.08);
+  --sx-landing-glow-a: rgba(86, 139, 255, 0.22);
+  --sx-landing-glow-b: rgba(139, 124, 250, 0.18);
+  --sx-landing-band-bg: #0d1421;
+  --sx-landing-stage-bg: #131d2d;
+  --sx-landing-stage-inner: #0b111d;
+}
+
+.sx-landing-grid {
+  background-image:
+    linear-gradient(to right, var(--sx-landing-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sx-landing-grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.sx-hero-backdrop {
+  background-image:
+    radial-gradient(62% 52% at 74% 32%, var(--sx-landing-glow-a), transparent 68%),
+    radial-gradient(48% 46% at 18% 18%, var(--sx-landing-glow-b), transparent 64%);
+}
+
+.sx-band-surface {
+  background-color: var(--sx-landing-band-bg);
+}
+
+.sx-stage-surface {
+  background-color: var(--sx-landing-stage-bg);
+}
+
+.sx-stage-canvas {
+  background-color: var(--sx-landing-stage-inner);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sx-edge-flow {
+    stroke-dasharray: 6 6;
+    animation: sx-dash-flow 1.8s linear infinite;
+  }
+
+  .sx-float-gentle {
+    animation: sx-float-y 6s ease-in-out infinite;
+  }
+}
+
+.sx-edge-flow.is-paused,
+.sx-float-gentle.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes sx-dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sx-float-y {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}

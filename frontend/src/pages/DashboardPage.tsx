@@ -1,23 +1,28 @@
 import {
+  Activity,
   ArrowRight,
   Bookmark,
+  BookMarked,
   CheckCircle2,
   Clock,
   Compass,
   Cpu,
   GitCommit,
+  GraduationCap,
   Layers,
   PlayCircle,
   RotateCcw,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuthSession } from "../auth/Auth0ProviderWithNavigate";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { useProgressStore } from "../stores/progress-store";
 import { CURRICULUM_TOPICS } from "../data/navigation";
+import { cn } from "../lib/utils";
 
 export default function DashboardPage() {
   const { isConfigured, isAuthenticated, studentProfile, user, loginWithGoogle } = useAuthSession();
@@ -67,22 +72,74 @@ export default function DashboardPage() {
     0,
   );
 
+  const resumeTitle = lastVisitedTopic ? lastVisitedTopic.title : "Static & Dynamic Memory";
+  const resumePath = lastVisitedTopic ? lastVisitedTopic.path : "/learn/static-dynamic-memory";
+  const resumeCompleted = lastVisitedTopic
+    ? completedStages[lastVisitedTopic.id]?.length ?? 0
+    : completedStages["static-dynamic-memory"]?.length ?? 0;
+  const ResumeIcon = lastVisitedTopic
+    ? CURRICULUM_TOPICS.find((cat) =>
+        cat.subtopics?.some(
+          (sub) => sub.id === lastVisitedTopic.id || sub.path === lastVisitedTopic.path,
+        ),
+      )?.icon ?? Cpu
+    : Cpu;
+
+  const displayName = studentProfile?.name || user?.name || "Learner";
+
+  const statCards = [
+    {
+      label: "Topics in Progress",
+      value: isHydrating ? "—" : activeTopicEntries.length,
+      description:
+        activeTopicEntries.length > 0
+          ? `${activeTopicEntries.length} topic${activeTopicEntries.length > 1 ? "s" : ""} practiced this session`
+          : "Start an interactive topic to begin tracking stages.",
+      icon: Activity,
+      accent: "primary" as const,
+    },
+    {
+      label: "Stages Mastered",
+      value: isHydrating ? "—" : totalStagesCompleted,
+      description: "Across concepts, animations, prediction, and debugging.",
+      icon: Trophy,
+      accent: "cyan" as const,
+    },
+    {
+      label: "Saved Topics",
+      value: isHydrating ? "—" : savedTopics.length,
+      description: "Pinned for quick reference in your workspace.",
+      icon: BookMarked,
+      accent: "secondary" as const,
+    },
+  ];
+
+  const accentClasses = {
+    primary: "bg-[var(--primary-subtle)] text-[var(--primary)]",
+    cyan: "bg-[var(--accent-cyan-subtle)] text-[var(--accent-cyan)]",
+    secondary: "bg-[var(--secondary-subtle)] text-[var(--secondary)]",
+  };
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* 1. Header with Breadcrumbs & Context */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold text-[var(--primary)] uppercase tracking-wider">
+    <div className="sx-page mx-auto w-full max-w-7xl space-y-8">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-5 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-end">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-[var(--primary)]/20 bg-[var(--primary-subtle)] px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
+              <GraduationCap className="h-3 w-3" />
               Student Learning Hub
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            Dashboard
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
-            Resume your visual DSA studies, inspect real stage progress, and practice operations.
-          </p>
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+              Dashboard
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
+              Welcome back, {displayName}. Resume your visual DSA studies, inspect real stage
+              progress, and practice operations.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -105,121 +162,195 @@ export default function DashboardPage() {
           )}
           <Link to="/curriculum">
             <Button variant="primary" size="sm">
-              <Compass className="h-4 w-4 mr-1.5" /> Browse All Topics
+              <Compass className="mr-1.5 h-4 w-4" /> Browse All Topics
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* 2. Continue Learning Hero Card */}
-      <Card className="relative overflow-hidden border-[var(--primary)]/30 bg-gradient-to-r from-[var(--surface-panel)] to-[var(--surface-subtle)]">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <Badge variant="cyan" className="text-[10px]">
-              <Sparkles className="h-3 w-3 mr-1" /> Continue Learning
-            </Badge>
-            {lastVisitedTopic && (
-              <span className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1">
-                <Clock className="h-3 w-3" /> Last Active Session
+      {/* Continue Learning Hero */}
+      <section
+        className="relative overflow-hidden rounded-2xl border p-6 shadow-[var(--shadow-elevated)] sm:p-8"
+        style={{
+          background: "var(--hero-bg)",
+          borderColor: "var(--hero-border)",
+          color: "var(--hero-fg)",
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "var(--hero-veil)" }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full blur-3xl"
+          style={{ background: "var(--hero-orb)" }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full blur-3xl"
+          style={{ background: "var(--hero-orb)" }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.18]"
+          style={{
+            backgroundImage:
+              "radial-gradient(currentColor 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em]"
+                style={{
+                  borderColor: "var(--hero-border)",
+                  background: "var(--hero-chip-bg)",
+                  color: "var(--hero-fg)",
+                }}
+              >
+                <Sparkles className="h-3 w-3" style={{ color: "var(--hero-accent)" }} />
+                Continue Learning
               </span>
-            )}
+              {lastVisitedTopic && (
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px]"
+                  style={{
+                    borderColor: "var(--hero-border)",
+                    background: "var(--hero-chip-bg)",
+                    color: "var(--hero-muted)",
+                  }}
+                >
+                  <Clock className="h-3 w-3" /> Last Active Session
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                {isHydrating ? "Restoring your learning progress..." : resumeTitle}
+              </h2>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--hero-muted)" }}>
+                {isHydrating
+                  ? "Please wait while your persisted dashboard data is loaded."
+                  : lastVisitedTopic
+                    ? "Resume where you left off. The 8-stage interactive studio preserves your current stage."
+                    : "Recommended starting point: Master memory frames, heap allocations, and pointer safety."}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to={resumePath}>
+                <Button
+                  variant="secondary"
+                  className="border-0 bg-white text-[#274cae] shadow-lg hover:bg-white/90"
+                >
+                  <PlayCircle className="mr-1.5 h-4 w-4" />
+                  {lastVisitedTopic ? "Resume Learning Studio" : "Start First Topic"}
+                </Button>
+              </Link>
+              <Link to="/curriculum">
+                <Button
+                  variant="outline"
+                  className="border-white/30 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white"
+                >
+                  Change Topic
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          <CardTitle className="text-xl font-bold text-[var(--text-primary)] mt-2">
-            {isHydrating
-              ? "Restoring your learning progress..."
-              : lastVisitedTopic
-                ? lastVisitedTopic.title
-                : "Static & Dynamic Memory"}
-          </CardTitle>
-          <CardDescription className="text-xs sm:text-sm max-w-xl">
-            {isHydrating
-              ? "Please wait while your persisted dashboard data is loaded."
-              : lastVisitedTopic
-              ? "Resume where you left off. The 8-stage interactive studio preserves your current stage."
-              : "Recommended starting point: Master memory frames, heap allocations, and pointer safety."}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="pt-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to={lastVisitedTopic ? lastVisitedTopic.path : "/learn/static-dynamic-memory"}>
-              <Button variant="primary">
-                <PlayCircle className="h-4 w-4 mr-1.5" />
-                {lastVisitedTopic ? "Resume Learning Studio" : "Start First Topic"}
-              </Button>
-            </Link>
-            <Link to="/curriculum">
-              <Button variant="outline">
-                Change Topic
-              </Button>
-            </Link>
+          <div className="hidden flex-shrink-0 lg:block">
+            <div
+              className="relative flex h-40 w-40 items-center justify-center rounded-3xl border shadow-inner"
+              style={{
+                borderColor: "var(--hero-border)",
+                background: "var(--hero-chip-bg)",
+              }}
+            >
+              <ResumeIcon className="h-16 w-16" style={{ color: "var(--hero-accent)" }} />
+              <div
+                className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full border px-3 py-1 font-mono text-[10px] font-semibold whitespace-nowrap"
+                style={{
+                  borderColor: "var(--hero-border)",
+                  background: "var(--hero-bg)",
+                  color: "var(--hero-fg)",
+                }}
+              >
+                {resumeCompleted} / 8 stages
+              </div>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      {/* 3. Real Progress Overview Grid (Never Invented Metrics) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="p-4 pb-2">
-            <span className="text-xs font-medium text-[var(--text-muted)]">
-              Topics in Progress
-            </span>
-            <CardTitle className="text-2xl font-bold text-[var(--text-primary)]">
-              {isHydrating ? "—" : activeTopicEntries.length}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 text-xs text-[var(--text-secondary)]">
-            {activeTopicEntries.length > 0
-              ? `${activeTopicEntries.length} topic${activeTopicEntries.length > 1 ? "s" : ""} practiced this session`
-              : "Start an interactive topic to begin tracking stages."}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2">
-            <span className="text-xs font-medium text-[var(--text-muted)]">
-              Stages Mastered
-            </span>
-            <CardTitle className="text-2xl font-bold text-[var(--accent-cyan)]">
-              {isHydrating ? "—" : totalStagesCompleted}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 text-xs text-[var(--text-secondary)]">
-            Across concepts, animations, prediction, and debugging.
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2">
-            <span className="text-xs font-medium text-[var(--text-muted)]">
-              Saved Topics
-            </span>
-            <CardTitle className="text-2xl font-bold text-[var(--secondary)]">
-              {isHydrating ? "—" : savedTopics.length}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 text-xs text-[var(--text-secondary)]">
-            Pinned for quick reference in your workspace.
-          </CardContent>
-        </Card>
+      {/* Progress Overview */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {statCards.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Card
+              key={stat.label}
+              className="group relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-elevated)]"
+            >
+              <CardContent className="flex items-start justify-between gap-4 p-5">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    {stat.label}
+                  </p>
+                  <p className="font-display text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+                    {stat.value}
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    {stat.description}
+                  </p>
+                </div>
+                <div
+                  className={cn(
+                    "flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110",
+                    accentClasses[stat.accent],
+                  )}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+              </CardContent>
+              <div
+                className={cn(
+                  "absolute inset-x-0 bottom-0 h-0.5 opacity-70",
+                  stat.accent === "primary"
+                    ? "bg-[var(--primary)]"
+                    : stat.accent === "cyan"
+                      ? "bg-[var(--accent-cyan)]"
+                      : "bg-[var(--secondary)]",
+                )}
+              />
+            </Card>
+          );
+        })}
       </div>
 
-      {/* 4. Two-Column Layout: Recommended Track & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Recommended Learning Path */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
+      {/* Recommended + Activity */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Recommended Learning Path */}
+        <div className="space-y-4 lg:col-span-2">
+          <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 Recommended Learning Path
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
                 Syllabus-aligned progression from foundational to advanced structures
               </p>
             </div>
-            <Link to="/curriculum" className="text-xs font-medium text-[var(--primary)] hover:underline">
-              View all tracks &rarr;
+            <Link
+              to="/curriculum"
+              className="flex items-center gap-1 text-xs font-semibold text-[var(--primary)] transition-colors hover:text-[var(--primary-hover)]"
+            >
+              View all tracks <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -232,32 +363,36 @@ export default function DashboardPage() {
               return (
                 <Card
                   key={topic.id}
-                  className="hover:border-[var(--border-strong)] transition-all flex flex-col sm:flex-row sm:items-center justify-between p-4 gap-4"
+                  className="group flex flex-col justify-between gap-4 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)]/40 hover:shadow-[var(--shadow-elevated)] sm:flex-row sm:items-center"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div className="p-2.5 rounded-xl bg-[var(--surface-elevated)] text-[var(--primary)] mt-0.5">
+                    <div className="relative flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--primary-subtle)] to-[var(--secondary-subtle)] text-[var(--primary)] ring-1 ring-[var(--border-subtle)] transition-transform duration-200 group-hover:scale-105">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-muted)]">
                           STEP 0{index + 1}
                         </span>
-                        <span className="text-xs text-[var(--text-muted)]">•</span>
                         <span className="text-xs font-medium text-[var(--text-secondary)]">
                           {topic.category}
                         </span>
+                        {completedCount > 0 && (
+                          <Badge variant="success" className="text-[9px]">
+                            {completedCount}/8 done
+                          </Badge>
+                        )}
                       </div>
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
                         {topic.title}
                       </h3>
-                      <p className="text-xs text-[var(--text-secondary)] max-w-md leading-relaxed">
+                      <p className="max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
                         {topic.desc}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2.5 flex-shrink-0">
+                  <div className="flex flex-shrink-0 items-center justify-end gap-2.5">
                     <Button
                       variant="ghost"
                       size="iconSm"
@@ -270,7 +405,8 @@ export default function DashboardPage() {
 
                     <Link to={topic.path}>
                       <Button variant="subtle" size="sm" className="h-8">
-                        {completedCount > 0 ? "Continue" : "Launch"} <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                        {completedCount > 0 ? "Continue" : "Launch"}{" "}
+                        <ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                       </Button>
                     </Link>
                   </div>
@@ -280,10 +416,10 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Right Column: Authentic Recent Activity */}
+        {/* Activity + Bookmarks */}
         <div className="space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Recent Activity
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -291,54 +427,69 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <Card className="p-4">
-            {isHydrating ? (
-              <div className="py-8 text-center">
-                <p className="text-xs text-[var(--text-muted)]">Restoring recent activity...</p>
-              </div>
-            ) : hydrationError ? (
-              <div className="py-8 text-center">
-                <p className="text-xs text-[var(--error)]">{hydrationError}</p>
-              </div>
-            ) : recentActivity.length === 0 ? (
-              <div className="py-8 text-center space-y-2">
-                <RotateCcw className="h-6 w-6 text-[var(--text-muted)] mx-auto opacity-50" />
-                <p className="text-xs font-medium text-[var(--text-primary)]">
-                  No activity recorded yet
-                </p>
-                <p className="text-[11px] text-[var(--text-muted)] max-w-xs mx-auto">
-                  Complete concept checks, animations, or debugging challenges in the studio to log your journey.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {recentActivity.map((act) => (
-                  <div
-                    key={act.id}
-                    className="flex items-start gap-2.5 pb-2.5 border-b border-[var(--border-subtle)] last:border-0 last:pb-0 text-xs"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-[var(--success)] flex-shrink-0 mt-0.5" />
-                    <div className="flex-1 space-y-0.5">
-                      <div className="font-medium text-[var(--text-primary)]">
-                        {act.topicTitle}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
-                        {act.stageTitle}
+          <Card className="overflow-hidden">
+            <CardContent className="p-4">
+              {isHydrating ? (
+                <div className="space-y-3 py-2">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <div className="sx-skeleton h-7 w-7 rounded-full" />
+                      <div className="flex-1 space-y-1.5">
+                        <div className="sx-skeleton h-3 w-3/4 rounded" />
+                        <div className="sx-skeleton h-2.5 w-1/2 rounded" />
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                      {act.timestamp}
-                    </span>
+                  ))}
+                </div>
+              ) : hydrationError ? (
+                <div className="py-8 text-center">
+                  <p className="text-xs text-[var(--error)]">{hydrationError}</p>
+                </div>
+              ) : recentActivity.length === 0 ? (
+                <div className="space-y-2 py-8 text-center">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-subtle)]">
+                    <RotateCcw className="h-5 w-5 text-[var(--text-muted)] opacity-70" />
                   </div>
-                ))}
-              </div>
-            )}
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
+                    No activity recorded yet
+                  </p>
+                  <p className="mx-auto max-w-xs text-[11px] text-[var(--text-muted)]">
+                    Complete concept checks, animations, or debugging challenges in the studio to log
+                    your journey.
+                  </p>
+                </div>
+              ) : (
+                <div className="relative space-y-3">
+                  <span
+                    className="absolute bottom-3 left-[13px] top-3 w-px bg-[var(--border-subtle)]"
+                    aria-hidden="true"
+                  />
+                  {recentActivity.map((act) => (
+                    <div key={act.id} className="relative flex items-start gap-3 text-xs">
+                      <span className="relative z-10 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border border-[var(--success)]/25 bg-[var(--success-subtle)] text-[var(--success)]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-0.5 pb-1">
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          {act.topicTitle}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)]">{act.stageTitle}</div>
+                      </div>
+                      <span className="flex-shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                        {act.timestamp}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
           </Card>
 
-          {/* Bookmarked Topics Card */}
-          <Card className="p-4 space-y-3">
+          {/* Bookmarked Topics */}
+          <Card className="space-y-3 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--text-primary)]">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+                <Bookmark className="h-3.5 w-3.5 text-[var(--secondary)]" />
                 Bookmarked Topics
               </span>
               <Badge variant="default" className="text-[10px]">
@@ -346,32 +497,40 @@ export default function DashboardPage() {
               </Badge>
             </div>
 
-            <div className="space-y-1.5">
-              {savedTopics.map((id) => {
-                let title = id;
-                let path = `/learn/${id}`;
+            {savedTopics.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--surface-subtle)]/60 px-3 py-4 text-center">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Bookmark a topic to pin it here for quick access.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {savedTopics.map((id) => {
+                  let title = id;
+                  let path = `/learn/${id}`;
 
-                for (const cat of CURRICULUM_TOPICS) {
-                  const sub = cat.subtopics?.find((s) => s.id === id);
-                  if (sub) {
-                    title = sub.title;
-                    path = sub.path;
-                    break;
+                  for (const cat of CURRICULUM_TOPICS) {
+                    const sub = cat.subtopics?.find((s) => s.id === id);
+                    if (sub) {
+                      title = sub.title;
+                      path = sub.path;
+                      break;
+                    }
                   }
-                }
 
-                return (
-                  <Link
-                    key={id}
-                    to={path}
-                    className="flex items-center justify-between text-xs py-1 px-2 rounded-md hover:bg-[var(--surface-elevated)] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  >
-                    <span className="truncate">{title}</span>
-                    <ArrowRight className="h-3 w-3 text-[var(--text-muted)]" />
-                  </Link>
-                );
-              })}
-            </div>
+                  return (
+                    <Link
+                      key={id}
+                      to={path}
+                      className="group flex items-center justify-between rounded-md px-2 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]"
+                    >
+                      <span className="truncate">{title}</span>
+                      <ArrowRight className="h-3 w-3 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </Card>
         </div>
       </div>

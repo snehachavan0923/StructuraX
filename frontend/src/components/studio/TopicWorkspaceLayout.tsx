@@ -14,6 +14,7 @@ import {
   Trophy,
   Wrench,
   Zap,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -54,6 +55,7 @@ export interface TopicWorkspaceLayoutProps {
   topicTitle: string;
   categoryTitle: string;
   currentStage: LearningStageId;
+  completedStageIds?: string[];
   onSelectStage: (stage: LearningStageId) => void;
   canvasContent: React.ReactNode;
   supportingPanelContent?: React.ReactNode;
@@ -66,6 +68,7 @@ export function TopicWorkspaceLayout({
   topicTitle,
   categoryTitle,
   currentStage,
+  completedStageIds = [],
   onSelectStage,
   canvasContent,
   supportingPanelContent,
@@ -79,29 +82,30 @@ export function TopicWorkspaceLayout({
   const { resolvedTheme } = useTheme();
   const animateStageTransition = resolvedTheme === "light" && !prefersReducedMotion;
   const currentStageDef = LEARNING_STAGES.find((s) => s.id === currentStage) || LEARNING_STAGES[0];
+  const stageProgress = (currentStageDef.index / LEARNING_STAGES.length) * 100;
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--text-primary)]">
       {/* 1. Master Workspace Header */}
-      <div className="flex flex-shrink-0 flex-col border-b border-[var(--border-default)] bg-[var(--surface-panel)] select-none">
+      <div className="flex flex-shrink-0 select-none flex-col border-b border-[var(--border-default)] bg-[var(--surface-panel)]">
         {/* Top title and utility actions */}
-        <div className="flex h-12 items-center justify-between px-4 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-medium text-[var(--text-muted)]">
+        <div className="flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="hidden rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] sm:inline-flex">
               {categoryTitle}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">/</span>
-            <h1 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            <span className="hidden text-xs text-[var(--text-muted)] sm:inline">/</span>
+            <h1 className="truncate font-display text-base font-bold tracking-tight text-[var(--text-primary)]">
               {topicTitle}
             </h1>
-            <Badge variant="cyan" className="text-[10px] hidden sm:inline-flex ml-1">
+            <Badge variant="cyan" className="ml-1 hidden text-[10px] sm:inline-flex">
               8-Stage Studio
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-shrink-0 items-center gap-2">
             {/* Prev / Next Stage navigation */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface-subtle)] p-0.5">
               <Button
                 variant="ghost"
                 size="iconSm"
@@ -112,7 +116,7 @@ export function TopicWorkspaceLayout({
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <span className="text-xs font-mono text-[var(--text-secondary)] px-1">
+              <span className="px-1 font-mono text-xs text-[var(--text-secondary)]">
                 {currentStageDef.index} / 8
               </span>
               <Button
@@ -151,44 +155,72 @@ export function TopicWorkspaceLayout({
         </div>
 
         {/* Eight-Stage Navigation Bar */}
-        <div className="flex items-center overflow-x-auto px-3 py-1.5 gap-1.5 bg-[var(--surface-subtle)] no-scrollbar">
+        <div
+          data-ui="stage-navigation"
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto bg-[var(--surface-subtle)] px-3 py-2"
+        >
           {LEARNING_STAGES.map((st) => {
             const Icon = st.icon;
             const isActive = st.id === currentStage;
+            const isCompleted = completedStageIds.includes(st.id);
+            const showCompletedIndicator = resolvedTheme === "light" && isCompleted;
 
             return (
               <button
                 key={st.id}
                 data-ui="stage-tab"
+                data-completed={isCompleted}
                 type="button"
                 onClick={() => onSelectStage(st.id)}
                 aria-current={isActive ? "step" : undefined}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap cursor-pointer",
+                  "flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all",
                   isActive
-                    ? "bg-[var(--surface-elevated)] text-[var(--primary)] shadow-xs border border-[var(--primary)]/30 font-semibold"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-elevated)]",
+                    ? "border border-[var(--primary)]/30 bg-[var(--surface-panel)] font-semibold text-[var(--primary)] shadow-sm"
+                    : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--interactive-hover)] hover:text-[var(--text-primary)]",
                 )}
               >
-                <Icon className={cn("h-3.5 w-3.5", isActive ? "text-[var(--primary)]" : "text-[var(--text-muted)]")} />
+                <span
+                  className={cn(
+                    "flex h-5 w-5 items-center justify-center rounded-md transition-colors",
+                    isActive
+                      ? "bg-[var(--primary-subtle)] text-[var(--primary)]"
+                      : "text-[var(--text-muted)]",
+                  )}
+                >
+                  {showCompletedIndicator ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </span>
                 <span className="hidden md:inline">{st.label}</span>
                 <span className="md:hidden">{st.shortLabel}</span>
+                {isCompleted && <span className="sr-only">Completed</span>}
               </button>
             );
           })}
         </div>
+
+        {/* Stage progress rail */}
+        <div className="h-0.5 w-full bg-[var(--border-subtle)]">
+          <div
+            className="h-full bg-gradient-to-r from-[var(--primary)] to-[var(--accent-cyan)] transition-all duration-500 ease-out"
+            style={{ width: `${stageProgress}%` }}
+          />
+        </div>
       </div>
 
       {/* 2. Central Visual Experience (Canvas + Supporting Panel) */}
-      <div className="flex flex-1 flex-col lg:flex-row overflow-y-auto lg:overflow-hidden min-h-0">
-        {/* Central Visual Canvas (HERO OF THE EXPERIENCE) */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        {/* Central Visual Canvas */}
         <div
           data-ui="workspace-canvas"
-          className="relative flex flex-1 flex-col lg:min-h-0 lg:overflow-hidden bg-[var(--background)]"
+          className="relative flex flex-1 flex-col bg-[var(--background)] lg:min-h-0 lg:overflow-hidden"
         >
           {/* Subtle Canvas Dot Grid Pattern */}
           <div
-            className="absolute inset-0 opacity-[0.035] pointer-events-none"
+            className="pointer-events-none absolute inset-0 opacity-[0.035]"
             style={{
               backgroundImage: "radial-gradient(var(--text-primary) 1px, transparent 1px)",
               backgroundSize: "24px 24px",
@@ -215,20 +247,23 @@ export function TopicWorkspaceLayout({
 
           {/* Bottom Timeline Controls (if current stage uses it) */}
           {timelineControls && (
-            <div className="flex-shrink-0 border-t border-[var(--border-default)] bg-[var(--surface-panel)]/95 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 select-none">
+            <div
+              data-ui="timeline-controls"
+              className="flex flex-shrink-0 select-none flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] bg-[var(--surface-panel)]/95 px-4 py-2.5 backdrop-blur-md"
+            >
               {timelineControls}
             </div>
           )}
         </div>
 
-        {/* 3. Supporting Contextual Panel (Collapsible, only rendered when provided) */}
+        {/* 3. Supporting Contextual Panel */}
         {hasSupportingPanel && panelOpen && (
           <aside
             aria-label="Supporting stage information"
-            className="w-full lg:w-80 flex-shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--border-default)] bg-[var(--surface-panel)] flex flex-col lg:overflow-hidden transition-all duration-200"
+            className="flex w-full flex-shrink-0 flex-col border-t border-[var(--border-default)] bg-[var(--surface-panel)] transition-all duration-200 lg:w-80 lg:overflow-hidden lg:border-l lg:border-t-0"
           >
-            <div className="flex items-center justify-between border-b border-[var(--border-default)] px-4 py-3 bg-[var(--surface-subtle)]">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--surface-subtle)] px-4 py-3">
+              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--accent-cyan)]" />
                 Stage Guide
               </span>
@@ -237,9 +272,7 @@ export function TopicWorkspaceLayout({
               </Badge>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {supportingPanelContent}
-            </div>
+            <div className="flex-1 space-y-4 overflow-y-auto p-4">{supportingPanelContent}</div>
           </aside>
         )}
       </div>

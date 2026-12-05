@@ -126,11 +126,11 @@ describe("Auth0 Google Authentication & Layout Separation", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: /Learn Data Structures & Algorithms Visually/i }),
+      await screen.findByRole("heading", { name: /Understand Data Structures\./i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("DSA Topics")).not.toBeInTheDocument();
 
-    const loginButtons = screen.getAllByRole("button", { name: /Login with Google/i });
+    const loginButtons = screen.getAllByRole("button", { name: /^Login$/i });
     fireEvent.click(loginButtons[0]);
 
     await waitFor(() => {
@@ -167,17 +167,11 @@ describe("Auth0 Google Authentication & Layout Separation", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("link", { name: /^Dashboard$/i })).toHaveAttribute(
-      "href",
-      "/dashboard",
-    );
-    expect(screen.getByRole("link", { name: /Open Dashboard/i })).toHaveAttribute(
-      "href",
-      "/dashboard",
-    );
+    const continueLinks = await screen.findAllByRole("link", { name: /Continue Learning/i });
+    expect(continueLinks[0]).toHaveAttribute("href", "/dashboard");
     expect(screen.queryByText("DSA Topics")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Logout/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Logout$/i }));
     await waitFor(() => {
       expect(mockLogout).toHaveBeenCalledTimes(1);
     });

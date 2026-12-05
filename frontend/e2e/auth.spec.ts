@@ -13,23 +13,24 @@ test.describe("Auth0 Google Authentication & Public/Dashboard Separation", () =>
     await page.goto("/");
 
     await expect(
-      page.getByRole("heading", { name: /Learn Data Structures & Algorithms Visually/i }),
+      page.getByRole("heading", { name: /Understand Data Structures\./i }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Login with Google/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Login$/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Get Started$/i }).first()).toBeVisible();
 
     // Dashboard sidebar and student progress metrics must not be rendered on /
     await expect(page.locator("aside")).toHaveCount(0);
-    await expect(page.getByText("DSA Topics")).not.toBeVisible();
+    await expect(page.getByText("DSA Topics", { exact: true })).not.toBeVisible();
     await expect(page.getByText("Topics in Progress")).not.toBeVisible();
   });
 
-  test("3-4. Clicking Login with Google initiates google-oauth2 PKCE login and redirects to /dashboard", async ({
+  test("3-4. Clicking Login/Get Started initiates google-oauth2 PKCE login and redirects to /dashboard", async ({
     page,
   }) => {
     const mock = await installAuth0ProtocolMock(page, DEFAULT_E2E_STUDENT);
     await page.goto("/");
 
-    await page.getByRole("button", { name: /Login with Google/i }).first().click();
+    await page.getByRole("button", { name: /^Get Started$/i }).first().click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
@@ -79,19 +80,18 @@ test.describe("Auth0 Google Authentication & Public/Dashboard Separation", () =>
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByText(DEFAULT_E2E_STUDENT.name).first()).toBeVisible();
 
-    // Navigating to / while authenticated shows public home with Dashboard & Logout
+    // Navigating to / while authenticated shows public home with Continue Learning & Logout
     await page.goto("/");
-    await expect(page.getByRole("link", { name: /^Dashboard$/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Open Dashboard/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Continue Learning/i }).first()).toBeVisible();
     await expect(page.locator("aside")).toHaveCount(0);
 
-    // 8. Logout returns to public home / and shows Login with Google again
+    // 8. Logout returns to public home / and shows Login again
     await Promise.all([
       page.waitForResponse((res) => res.url().includes("/v2/logout")),
-      page.getByRole("button", { name: /Logout/i }).click(),
+      page.getByRole("button", { name: /^Logout$/i }).click(),
     ]);
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
-    await expect(page.getByRole("button", { name: /Login with Google/i }).first()).toBeVisible({
+    await expect(page.getByRole("button", { name: /^Login$/i }).first()).toBeVisible({
       timeout: 15000,
     });
   });
@@ -161,7 +161,7 @@ test.describe("Auth0 Google Authentication & Public/Dashboard Separation", () =>
 
     // Switch account to Bob and log back in
     mock.setStudent(SECOND_E2E_STUDENT);
-    await page.getByRole("button", { name: /Login with Google/i }).first().click();
+    await page.getByRole("button", { name: /^Login$/i }).first().click();
     await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 15000 });
     await expect(page.getByText(SECOND_E2E_STUDENT.name).first()).toBeVisible();
 
