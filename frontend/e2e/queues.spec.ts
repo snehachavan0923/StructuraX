@@ -93,7 +93,7 @@ test.describe("Topic 7: Complete Queue Learning Studio (Native C11 Engine)", () 
 
     // 07 AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live Gemini \/ LLM API calls are not enabled/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /Why does a Simple Linear Array Queue trigger False Overflow/i })
       .click();

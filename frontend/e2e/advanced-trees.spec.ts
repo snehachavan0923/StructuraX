@@ -110,7 +110,7 @@ test.describe("Topic 10: Advanced Trees Learning Studio (Native C11 Engine)", ()
 
     // 07 AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live Gemini \/ LLM API calls are not connected yet/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /How does a B\+ Tree leaf split differ from a B-Tree split\?/i })
       .click();

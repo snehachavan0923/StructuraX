@@ -2,7 +2,17 @@ import datetime
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -92,6 +102,40 @@ class StudentBookmark(Base):
 
 class StudentActivity(Base):
     __tablename__ = "student_activities"
+    __table_args__ = (
+        Index(
+            "uq_student_activities_student_type_topic_stage",
+            "student_id",
+            "activity_type",
+            "topic_id",
+            "stage_or_operation",
+            unique=True,
+            postgresql_where=text("topic_id IS NOT NULL AND stage_or_operation IS NOT NULL"),
+        ),
+        Index(
+            "uq_student_activities_student_type_topic_null_stage",
+            "student_id",
+            "activity_type",
+            "topic_id",
+            unique=True,
+            postgresql_where=text("topic_id IS NOT NULL AND stage_or_operation IS NULL"),
+        ),
+        Index(
+            "uq_student_activities_student_type_null_topic_stage",
+            "student_id",
+            "activity_type",
+            "stage_or_operation",
+            unique=True,
+            postgresql_where=text("topic_id IS NULL AND stage_or_operation IS NOT NULL"),
+        ),
+        Index(
+            "uq_student_activities_student_type_null_topic_null_stage",
+            "student_id",
+            "activity_type",
+            unique=True,
+            postgresql_where=text("topic_id IS NULL AND stage_or_operation IS NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

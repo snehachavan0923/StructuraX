@@ -288,7 +288,7 @@ describe("CircularLinkedListStudio Component Suite", () => {
     // Switch to Stage 07 Tutor
     const tutorButton = screen.getByRole("button", { name: /07 AI Tutor/i });
     fireEvent.click(tutorButton);
-    expect(screen.getByText(/Stage 07: AI Tutor/i)).toBeInTheDocument();
+    expect(screen.getByText(/Circular Linked List Study Tutor/i)).toBeInTheDocument();
 
     // Switch to Stage 08 Progress
     const progressButton = screen.getByRole("button", { name: /08 Progress/i });

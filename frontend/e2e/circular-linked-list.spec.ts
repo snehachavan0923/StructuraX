@@ -111,8 +111,8 @@ test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)
 
     // 07 AI Tutor: curated prompt exploration
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Stage 07: AI Tutor/i)).toBeVisible();
-    await expect(page.getByText(/Offline Curated Circular Linked List Tutor/i)).toBeVisible();
+    await expect(page.getByText(/Circular Linked List Study Tutor/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
 
     // Click first prompt
     await page.getByText(/How does a Circular Linked List fundamentally differ/i).click();

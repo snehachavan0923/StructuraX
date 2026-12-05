@@ -296,6 +296,6 @@ describe("AdvancedTreesStudio UI", () => {
     expect(screen.getByRole("button", { name: "Prefix Search" })).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: /07 AI Tutor/i }));
-    expect(screen.getByText(/Live Gemini \/ LLM API calls are not connected yet/i)).toBeDefined();
+    expect(screen.getByText(/Live Gemini \+ Curated Offline/i)).toBeDefined();
   });
 });

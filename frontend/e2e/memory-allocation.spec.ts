@@ -113,7 +113,7 @@ test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
 
     // 07 AI Tutor: verify offline notice & expand a question
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live AI is not connected yet/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /Why does malloc\(\) leave boxes uninitialized/i })
       .click();

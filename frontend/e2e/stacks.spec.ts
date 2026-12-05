@@ -112,7 +112,7 @@ test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Appl
 
     // 07 AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live AI is not connected yet/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /Should I choose an Array Stack or a Linked-List Stack/i })
       .click();

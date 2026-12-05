@@ -101,9 +101,10 @@ test.describe("Topic 3: Doubly Linked List Complete Studio (Native C11 Engine)",
 
     // 07 AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Offline Curated Doubly Linked List Tutor/i)).toBeVisible();
+    await expect(page.getByText(/Doubly Linked List Study Tutor/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page.getByText(/Why would I use a Doubly Linked List instead of a Singly Linked List\?/i).click();
-    await expect(page.getByText(/Mental Analogy:/i)).toBeVisible();
+    await expect(page.getByText(/Use a DLL when you need two-way traversal/i)).toBeVisible();
 
     // 08 Progress
     await page.getByRole("button", { name: /08 Progress/i }).click();

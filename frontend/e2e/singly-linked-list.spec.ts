@@ -131,7 +131,7 @@ test.describe("Topic 2: Singly Linked List Complete Studio (Native C11 Engine)",
 
     // 07 AI Tutor
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live AI is not connected yet/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page.getByRole("button", { name: /Why do we set new_node->next = head BEFORE/i }).click();
     await expect(page.getByText(/head is your only bookmark to the first node/i)).toBeVisible();
 

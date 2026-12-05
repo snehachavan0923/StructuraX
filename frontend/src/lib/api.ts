@@ -35,7 +35,7 @@ export const apiClient = axios.create({
   headers: {
     Accept: "application/json",
   },
-  timeout: 8000,
+  timeout: 35000,
 });
 
 apiClient.interceptors.request.use(async (config) => {
@@ -786,4 +786,67 @@ export async function createMyActivity(payload: {
 }): Promise<ActivityItem> {
   const response = await apiClient.post<ActivityItem>("/progress/activities", payload);
   return response.data;
+}
+
+export interface TutorHistoryMessage {
+  role: "student" | "tutor";
+  content: string;
+}
+
+export interface TutorChatRequest {
+  question: string;
+  topic_id: string;
+  learning_stage: string;
+  selected_operation?: string | null;
+  execution_context?: Record<string, unknown> | null;
+  history: TutorHistoryMessage[];
+}
+
+export interface TutorChatResponse {
+  answer: string;
+  provider: "live_gemini" | "curated_offline";
+  model: string | null;
+  fallback_reason: string | null;
+}
+
+export class TutorResponseError extends Error {
+  readonly incomplete: boolean;
+
+  constructor(incomplete: boolean) {
+    super(
+      incomplete
+        ? "The tutor response was incomplete."
+        : "The tutor returned an invalid response.",
+    );
+    this.name = "TutorResponseError";
+    this.incomplete = incomplete;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isTutorChatResponse(value: unknown): value is TutorChatResponse {
+  return (
+    isRecord(value) &&
+    typeof value.answer === "string" &&
+    value.answer.trim().length > 0 &&
+    (value.provider === "live_gemini" || value.provider === "curated_offline") &&
+    (typeof value.model === "string" || value.model === null) &&
+    (typeof value.fallback_reason === "string" || value.fallback_reason === null)
+  );
+}
+
+export async function chatWithTutor(
+  payload: TutorChatRequest,
+): Promise<TutorChatResponse> {
+  const response = await apiClient.post<TutorChatResponse>("/ai-tutor/chat", payload);
+  const data: unknown = response.data;
+  if (!isTutorChatResponse(data)) {
+    const hasPartialAnswer =
+      isRecord(data) && typeof data.answer === "string" && data.answer.trim().length > 0;
+    throw new TutorResponseError(hasPartialAnswer);
+  }
+  return data;
 }

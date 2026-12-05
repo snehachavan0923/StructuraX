@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _ROOT = Path(__file__).resolve().parents[3]
@@ -38,7 +38,12 @@ class Settings(BaseSettings):
     )
 
     jwt_secret: str = ""
-    ai_provider_api_key: str = ""
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    gemini_max_attempts: int = Field(default=3, ge=1, le=5)
+    gemini_retry_base_seconds: float = Field(default=1.0, gt=0, le=10)
+    gemini_retry_max_seconds: float = Field(default=30.0, gt=0, le=120)
 
     auth0_domain: str = ""
     auth0_audience: str = ""
@@ -47,6 +52,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def resolve_secrets_and_database_url(self) -> "Settings":
+        if self.gemini_retry_max_seconds < self.gemini_retry_base_seconds:
+            raise ValueError(
+                "GEMINI_RETRY_MAX_SECONDS must be at least GEMINI_RETRY_BASE_SECONDS"
+            )
         if not self.postgres_password:
             raise ValueError("POSTGRES_PASSWORD must be set in the environment")
         if not self.jwt_secret:

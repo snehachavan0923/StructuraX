@@ -164,6 +164,6 @@ describe("TreesStudio UI", () => {
     expect(screen.getAllByText(/5\. Tree Traversals/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /AI Tutor/i }));
-    expect(screen.getByText(/Live Gemini \/ LLM API calls are not connected yet/i)).toBeDefined();
+    expect(screen.getByText(/Live Gemini \+ Curated Offline/i)).toBeDefined();
   });
 });

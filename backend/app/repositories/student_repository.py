@@ -305,28 +305,33 @@ def record_student_activity(
     description: str,
     stage_or_operation: str | None = None,
 ) -> StudentActivity:
-    existing = session.execute(
+    statement = (
+        pg_insert(StudentActivity)
+        .values(
+            student_id=student_id,
+            activity_type=activity_type,
+            topic_id=topic_id,
+            description=description,
+            stage_or_operation=stage_or_operation,
+        )
+        .on_conflict_do_nothing()
+        .returning(StudentActivity.id)
+    )
+    activity_id = session.execute(statement).scalar_one_or_none()
+    session.commit()
+    if activity_id is not None:
+        return session.execute(
+            select(StudentActivity).where(StudentActivity.id == activity_id)
+        ).scalar_one()
+
+    return session.execute(
         select(StudentActivity).where(
             StudentActivity.student_id == student_id,
             StudentActivity.activity_type == activity_type,
             StudentActivity.topic_id == topic_id,
             StudentActivity.stage_or_operation == stage_or_operation,
         )
-    ).scalar_one_or_none()
-    if existing is not None:
-        return existing
-
-    activity = StudentActivity(
-        student_id=student_id,
-        activity_type=activity_type,
-        topic_id=topic_id,
-        description=description,
-        stage_or_operation=stage_or_operation,
-    )
-    session.add(activity)
-    session.commit()
-    session.refresh(activity)
-    return activity
+    ).scalar_one()
 
 
 def list_student_activities(

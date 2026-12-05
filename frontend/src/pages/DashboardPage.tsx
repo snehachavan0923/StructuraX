@@ -418,15 +418,14 @@ export default function DashboardPage() {
 
         {/* Activity + Bookmarks */}
         <div className="space-y-4">
-          <div>
+          {/* <div>
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Recent Activity
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Live log of your practicing sessions
             </p>
-          </div>
-
+          </div> 
           <Card className="overflow-hidden">
             <CardContent className="p-4">
               {isHydrating ? (
@@ -484,7 +483,7 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>
-
+              */}
           {/* Bookmarked Topics */}
           <Card className="space-y-3 p-4">
             <div className="flex items-center justify-between">

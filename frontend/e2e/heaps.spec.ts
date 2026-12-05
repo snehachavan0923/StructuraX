@@ -89,7 +89,7 @@ test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)"
 
     // 07 AI Tutor (honest offline disclosure)
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live Gemini \/ LLM API calls are not connected yet/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /How does a Binary Heap differ from a Binary Search Tree/i })
       .click();

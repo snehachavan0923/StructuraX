@@ -96,7 +96,7 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
 
     // 07 AI Tutor (honest offline disclosure)
     await page.getByRole("button", { name: /07 AI Tutor/i }).click();
-    await expect(page.getByText(/Live Gemini \/ LLM API calls are not connected yet/i)).toBeVisible();
+    await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /How does BST deletion handle a node with two children/i })
       .click();
