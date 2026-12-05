@@ -49,6 +49,7 @@ export function AlgorithmPanel({
 
   return (
     <div
+      data-ui="algorithm-panel"
       data-testid="algorithm-panel"
       className="w-full flex flex-col rounded-2xl border border-[var(--border-default)] bg-[var(--surface-panel)] shadow-sm overflow-hidden"
     >

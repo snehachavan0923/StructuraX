@@ -131,6 +131,20 @@ test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
     // Switch to Light theme
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await expect(html).toHaveAttribute("data-theme", "light");
+    await expect
+      .poll(() =>
+        html.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--background").trim(),
+        ),
+      )
+      .toBe("#f3f6fb");
+    await expect
+      .poll(() =>
+        html.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--text-muted").trim(),
+        ),
+      )
+      .toBe("#66758a");
 
     // Reload and check persistence
     await page.reload();
@@ -139,6 +153,27 @@ test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
     // Switch to Dark theme
     await page.getByRole("button", { name: "Dark", exact: true }).click();
     await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect
+      .poll(() =>
+        html.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--background").trim(),
+        ),
+      )
+      .toBe("#080d16");
+    await expect
+      .poll(() =>
+        html.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--surface-panel").trim(),
+        ),
+      )
+      .toBe("#131d2d");
+    await expect
+      .poll(() =>
+        html.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue("--text-muted").trim(),
+        ),
+      )
+      .toBe("#64748b");
   });
 
   test("6. Responsive mobile dashboard layout and drawer interaction without horizontal overflow", async ({

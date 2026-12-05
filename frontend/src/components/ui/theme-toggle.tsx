@@ -52,6 +52,7 @@ export function ThemeToggle({ className, variant = "buttons" }: ThemeToggleProps
         return (
           <button
             key={value}
+            data-ui="theme-option"
             type="button"
             onClick={() => setTheme(value)}
             aria-pressed={isActive}

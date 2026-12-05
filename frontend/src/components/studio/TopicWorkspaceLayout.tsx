@@ -1,4 +1,5 @@
 import * as React from "react";
+import { motion } from "framer-motion";
 import {
   BookOpen,
   Bot,
@@ -17,6 +18,8 @@ import {
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { cn } from "../../lib/utils";
+import { useReducedMotion } from "../../hooks/use-reduced-motion";
+import { useTheme } from "../../hooks/use-theme";
 
 export type LearningStageId =
   | "concept"
@@ -72,6 +75,9 @@ export function TopicWorkspaceLayout({
 }: TopicWorkspaceLayoutProps) {
   const [panelOpen, setPanelOpen] = React.useState(true);
   const hasSupportingPanel = Boolean(supportingPanelContent);
+  const prefersReducedMotion = useReducedMotion();
+  const { resolvedTheme } = useTheme();
+  const animateStageTransition = resolvedTheme === "light" && !prefersReducedMotion;
   const currentStageDef = LEARNING_STAGES.find((s) => s.id === currentStage) || LEARNING_STAGES[0];
 
   return (
@@ -153,6 +159,7 @@ export function TopicWorkspaceLayout({
             return (
               <button
                 key={st.id}
+                data-ui="stage-tab"
                 type="button"
                 onClick={() => onSelectStage(st.id)}
                 aria-current={isActive ? "step" : undefined}
@@ -175,7 +182,10 @@ export function TopicWorkspaceLayout({
       {/* 2. Central Visual Experience (Canvas + Supporting Panel) */}
       <div className="flex flex-1 flex-col lg:flex-row overflow-y-auto lg:overflow-hidden min-h-0">
         {/* Central Visual Canvas (HERO OF THE EXPERIENCE) */}
-        <div className="relative flex flex-1 flex-col lg:min-h-0 lg:overflow-hidden bg-[var(--background)]">
+        <div
+          data-ui="workspace-canvas"
+          className="relative flex flex-1 flex-col lg:min-h-0 lg:overflow-hidden bg-[var(--background)]"
+        >
           {/* Subtle Canvas Dot Grid Pattern */}
           <div
             className="absolute inset-0 opacity-[0.035] pointer-events-none"
@@ -192,9 +202,15 @@ export function TopicWorkspaceLayout({
               hasSupportingPanel ? "p-4 sm:p-6" : "p-4 sm:p-6 lg:px-10 lg:py-6",
             )}
           >
-            <div className="my-auto flex w-full flex-col items-center">
+            <motion.div
+              key={currentStage}
+              initial={animateStageTransition ? { opacity: 0, y: 8 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: animateStageTransition ? 0.18 : 0, ease: "easeOut" }}
+              className="my-auto flex w-full flex-col items-center"
+            >
               {canvasContent}
-            </div>
+            </motion.div>
           </div>
 
           {/* Bottom Timeline Controls (if current stage uses it) */}

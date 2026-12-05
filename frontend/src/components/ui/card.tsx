@@ -7,6 +7,8 @@ export const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
+    data-ui="card"
+    data-interactive={Boolean(props.onClick || props.role === "button" || props.tabIndex !== undefined)}
     className={cn(
       "rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] text-[var(--text-primary)] shadow-sm transition-all",
       className,
