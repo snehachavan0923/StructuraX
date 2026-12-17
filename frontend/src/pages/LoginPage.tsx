@@ -42,7 +42,7 @@ export default function LoginPage() {
             <Lock className="h-4 w-4 text-[var(--text-muted)]" />
           </div>
           <CardTitle className="text-xl text-[var(--text-primary)]">
-            Sign in to StructuraX
+            Sign in to StructureX
           </CardTitle>
           <CardDescription className="text-sm text-[var(--text-secondary)]">
             Continue with your Google account to sync your DSA mastery progress, saved topics, and
@@ -87,7 +87,7 @@ export default function LoginPage() {
           </Button>
 
           <p className="text-center text-xs text-[var(--text-muted)]">
-            Google single sign-on via Auth0 PKCE. No password is stored in StructuraX.
+            Google single sign-on via Auth0 PKCE. No password is stored in StructureX.
           </p>
         </CardContent>
       </Card>

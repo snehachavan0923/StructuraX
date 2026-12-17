@@ -80,7 +80,7 @@ export function StructuraXLogo({
               tone === "nav" ? "text-[var(--nav-fg)]" : "text-[var(--text-primary)]",
             )}
           >
-            Structura<span className="text-[var(--primary)]">X</span>
+            Structure<span className="text-[var(--primary)]">X</span>
           </span>
         </span>
       )}

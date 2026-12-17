@@ -98,7 +98,7 @@ export function LearningJourney() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-10">
         <div className="max-w-2xl space-y-2.5">
           <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-            How StructuraX Works
+            How StructureX Works
           </span>
           <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             One Guided Eight-Stage Learning Journey

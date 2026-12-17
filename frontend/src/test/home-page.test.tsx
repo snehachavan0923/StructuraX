@@ -110,7 +110,7 @@ describe("Premium Home Page — Interactive DSA Universe", () => {
     expect(
       screen.getByRole("heading", { name: /Stop Memorizing\. Start Understanding\./i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/© 2026 StructuraX/i)).toBeInTheDocument();
+    expect(screen.getByText(/© 2026 StructureX/i)).toBeInTheDocument();
   });
 
   it("supports interactive hero mode switching, node inspection, pause toggle, stage timeline selection, and AlgorithmPanel preview stepping", () => {

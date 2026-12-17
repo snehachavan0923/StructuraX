@@ -104,7 +104,7 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
 
         <Link
           to="/"
-          aria-label="StructuraX Home"
+          aria-label="StructureX Home"
           className="mr-1 flex shrink-0 items-center transition-opacity hover:opacity-90"
         >
           <StructuraXLogo size="md" tone="nav" wordmarkClassName="hidden sm:flex" />

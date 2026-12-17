@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 
-describe("StructuraX Public Home & Platform Shell", () => {
+describe("StructureX Public Home & Platform Shell", () => {
   it("renders the Interactive DSA Universe home page on / without the authenticated dashboard sidebar", async () => {
     render(<App />);
     expect(

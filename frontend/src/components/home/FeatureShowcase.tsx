@@ -120,7 +120,7 @@ export function FeatureShowcase() {
             Built Around Active Algorithm Comprehension
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Every StructuraX module pairs deterministic state transitions with hands-on challenges so
+            Every StructureX module pairs deterministic state transitions with hands-on challenges so
             you learn why every pointer moves.
           </p>
         </div>

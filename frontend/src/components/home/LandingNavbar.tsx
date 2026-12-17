@@ -94,7 +94,7 @@ export function LandingNavbar() {
     <header className="sticky top-0 z-40 border-b border-[var(--nav-border)] bg-[var(--nav-bg-translucent)] backdrop-blur-md shadow-[var(--nav-shadow)] transition-colors">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <Link to="/" aria-label="StructuraX Home" className="shrink-0">
+          <Link to="/" aria-label="StructureX Home" className="shrink-0">
             <StructuraXLogo size="md" tone="nav" />
           </Link>
         </div>

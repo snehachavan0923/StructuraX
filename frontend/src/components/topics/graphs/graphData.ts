@@ -506,7 +506,7 @@ export function getCuratedGraphTutorReply(prompt: string): {
   if (q.includes("dijkstra") || q.includes("shortest") || q.includes("relax") || q.includes("negative")) {
     return {
       answer:
-        "Dijkstra initializes `dist[source] = 0` and all other `dist[v] = INF` (`null`). Each round picks the unsettled vertex `u` with minimum `dist[u]`, settles it, and relaxes outgoing edges: `if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; pred[v] = u; }`. Negative weights violate this greedy choice, so StructuraX's C11 engine explicitly rejects weights < 0.",
+        "Dijkstra initializes `dist[source] = 0` and all other `dist[v] = INF` (`null`). Each round picks the unsettled vertex `u` with minimum `dist[u]`, settles it, and relaxes outgoing edges: `if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; pred[v] = u; }`. Negative weights violate this greedy choice, so StructureX's C11 engine explicitly rejects weights < 0.",
       keyRule: "Greedy settle min(dist[u]) + relax dist[u]+w < dist[v]; non-negative weights required.",
     };
   }

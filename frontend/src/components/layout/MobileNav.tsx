@@ -65,7 +65,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
               <div className="flex items-center gap-2.5">
                 <StructuraXLogo size="md" showWordmark={false} />
                 <span className="font-display text-sm font-semibold text-[var(--nav-fg)]">
-                  StructuraX Navigation
+                  StructureX Navigation
                 </span>
               </div>
               <button

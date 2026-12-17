@@ -50,7 +50,7 @@ export function AppSidebar({ className, onItemClick }: AppSidebarProps) {
       <Link
         to="/dashboard"
         onClick={onItemClick}
-        aria-label="StructuraX Dashboard"
+        aria-label="StructureX Dashboard"
         className="group flex items-center gap-3 border-b border-[var(--nav-border)] px-4 py-4 transition-colors hover:bg-[var(--nav-surface-hover)]"
       >
         <div className="min-w-0">

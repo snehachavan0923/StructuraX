@@ -54,7 +54,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
           </div>
           <h1 className="text-lg font-semibold">Redirecting to Google Sign-In</h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Sign in with your Google account to access your StructuraX workspace and synced DSA
+            Sign in with your Google account to access your StructureX workspace and synced DSA
             progress.
           </p>
           <div className="flex flex-col gap-2 pt-2">

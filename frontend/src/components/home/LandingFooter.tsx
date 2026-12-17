@@ -17,7 +17,7 @@ export function LandingFooter() {
     <footer className="border-t border-[var(--border-default)] bg-[var(--surface-sidebar)]/60">
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center">
         <div className="space-y-1.5">
-          <Link to="/" aria-label="StructuraX Home">
+          <Link to="/" aria-label="StructureX Home">
             <StructuraXLogo size="sm" />
           </Link>
           <p className="max-w-sm text-xs text-[var(--text-secondary)]">
@@ -82,7 +82,7 @@ export function LandingFooter() {
         </nav>
 
         <p className="text-xs text-[var(--text-muted)]">
-          © 2026 StructuraX. All rights reserved.
+          © 2026 StructureX. All rights reserved.
         </p>
       </div>
     </footer>

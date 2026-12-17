@@ -161,7 +161,7 @@ export function ProductExperience() {
             Synchronized Canvas + Live Algorithm Panel
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Step through a real preview using StructuraX&apos;s actual Algorithm Panel—see how visual
+            Step through a real preview using StructureX&apos;s actual Algorithm Panel—see how visual
             node transitions stay locked to every highlighted line and pointer summary.
           </p>
         </div>

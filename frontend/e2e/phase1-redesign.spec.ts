@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { installAuth0ProtocolMock, openProtectedPath } from "./helpers/auth-mock";
 
-test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
+test.describe("StructureX Public Home, Dashboard & Unified Studio UI", () => {
   test("1. Public Home page renders Interactive DSA Universe, 12 topics, and no dashboard sidebar", async ({
     page,
   }) => {
@@ -219,7 +219,7 @@ test.describe("StructuraX Public Home, Dashboard & Unified Studio UI", () => {
     await menuBtn.click();
 
     // Verify navigation drawer
-    await expect(page.getByText("StructuraX Navigation")).toBeVisible();
+    await expect(page.getByText("StructureX Navigation")).toBeVisible();
     await page.getByRole("link", { name: "Curriculum", exact: true }).click();
     await expect(page).toHaveURL(/\/curriculum/);
 

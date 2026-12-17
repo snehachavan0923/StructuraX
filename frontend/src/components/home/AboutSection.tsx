@@ -40,7 +40,7 @@ export function AboutSection() {
           </h2>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             Most learners struggle with Data Structures not because syntax is hard, but because
-            memory references and structural invariants stay invisible. StructuraX brings every
+            memory references and structural invariants stay invisible. StructureX brings every
             transition into clear visual focus so you understand how structures adapt and why
             algorithms behave the way they do.
           </p>

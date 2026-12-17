@@ -92,13 +92,13 @@ class GeminiTutorService:
     def _system_prompt(self, payload: TutorChatRequest) -> str:
         topic_context = TOPIC_KNOWLEDGE.get(
             payload.topic_id,
-            f"Unknown topic ID {payload.topic_id}; stay within the current StructuraX syllabus.",
+            f"Unknown topic ID {payload.topic_id}; stay within the current StructureX syllabus.",
         )
         stage_name = STAGE_NAMES.get(payload.learning_stage, payload.learning_stage)
         operation = payload.selected_operation or "No specific operation selected"
 
         context_lines = [
-            "You are the StructuraX patient beginner-level DSA tutor.",
+            "You are the StructureX patient beginner-level DSA tutor.",
             f"Topic and syllabus scope: {topic_context}",
             f"Current learning stage: {stage_name}",
             f"Selected operation: {operation}",

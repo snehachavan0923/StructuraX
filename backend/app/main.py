@@ -22,9 +22,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="StructuraX API",
+    title="StructureX API",
     version="0.1.0",
-    description="Backend API for the StructuraX DSA learning platform",
+    description="Backend API for the StructureX DSA learning platform",
     lifespan=lifespan,
 )
 

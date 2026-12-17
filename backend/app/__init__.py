@@ -1,1 +1,1 @@
-"""StructuraX backend application package."""
+"""StructureX backend application package."""

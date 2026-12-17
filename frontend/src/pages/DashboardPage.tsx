@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Bookmark,
   BookMarked,
-  CheckCircle2,
   Clock,
   Compass,
   Cpu,
@@ -11,7 +10,6 @@ import {
   GraduationCap,
   Layers,
   PlayCircle,
-  RotateCcw,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -29,10 +27,8 @@ export default function DashboardPage() {
   const {
     lastVisitedTopic,
     completedStages,
-    recentActivity,
     savedTopics,
     hydrationStatus,
-    hydrationError,
     toggleSaveTopic,
   } = useProgressStore();
   const isHydrating = isAuthenticated && hydrationStatus !== "hydrated";
