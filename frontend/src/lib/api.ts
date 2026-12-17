@@ -841,7 +841,9 @@ function isTutorChatResponse(value: unknown): value is TutorChatResponse {
 export async function chatWithTutor(
   payload: TutorChatRequest,
 ): Promise<TutorChatResponse> {
-  const response = await apiClient.post<TutorChatResponse>("/ai-tutor/chat", payload);
+  const response = await apiClient.post<TutorChatResponse>("/ai-tutor/chat", payload, {
+    timeout: 100000,
+  });
   const data: unknown = response.data;
   if (!isTutorChatResponse(data)) {
     const hasPartialAnswer =

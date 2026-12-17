@@ -39,7 +39,7 @@ class Settings(BaseSettings):
 
     jwt_secret: str = ""
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-2.5-flash"
     gemini_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     gemini_max_attempts: int = Field(default=3, ge=1, le=5)
     gemini_retry_base_seconds: float = Field(default=1.0, gt=0, le=10)
