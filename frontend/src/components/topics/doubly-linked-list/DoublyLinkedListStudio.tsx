@@ -15,6 +15,7 @@ import { buildDllTraceFrames, type DllAnimationFrame } from "./dllTracePlayer";
 import { DllConceptStage } from "./DllConceptStage";
 import { DllAnimationStage } from "./DllAnimationStage";
 import { DllTryItStage } from "./DllTryItStage";
+import { LinkedListTryItWrapper } from "../linked-list-builder/LinkedListTryItWrapper";
 import { DllPredictStage } from "./DllPredictStage";
 import { DllDebugStage } from "./DllDebugStage";
 import { DllQuizStage } from "./DllQuizStage";
@@ -247,10 +248,12 @@ export function DoublyLinkedListStudio({
         );
       case "try_it":
         return (
-          <DllTryItStage
-            executedOps={details?.tryItOperations ?? []}
-            onOperationExecuted={handleTryItOp}
-          />
+          <LinkedListTryItWrapper kind="doubly" onOperationExecuted={handleTryItOp}>
+            <DllTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={handleTryItOp}
+            />
+          </LinkedListTryItWrapper>
         );
       case "predict":
         return (
