@@ -15,6 +15,7 @@ import { buildCllTraceFrames, type CllAnimationFrame } from "./cllTracePlayer";
 import { CllConceptStage } from "./CllConceptStage";
 import { CllAnimationStage } from "./CllAnimationStage";
 import { CllTryItStage } from "./CllTryItStage";
+import { LinkedListTryItWrapper } from "../linked-list-builder/LinkedListTryItWrapper";
 import { CllPredictStage } from "./CllPredictStage";
 import { CllDebugStage } from "./CllDebugStage";
 import { CllQuizStage } from "./CllQuizStage";
@@ -246,10 +247,12 @@ export function CircularLinkedListStudio({
         );
       case "try_it":
         return (
-          <CllTryItStage
-            executedOps={details?.tryItOperations ?? []}
-            onOperationExecuted={handleTryItOp}
-          />
+          <LinkedListTryItWrapper kind="circular" onOperationExecuted={handleTryItOp}>
+            <CllTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={handleTryItOp}
+            />
+          </LinkedListTryItWrapper>
         );
       case "predict":
         return (

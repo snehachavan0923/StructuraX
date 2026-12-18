@@ -15,6 +15,7 @@ import { buildSllTraceFrames, type SllAnimationFrame } from "./sllTracePlayer";
 import { SllConceptStage } from "./SllConceptStage";
 import { SllAnimationStage } from "./SllAnimationStage";
 import { SllTryItStage } from "./SllTryItStage";
+import { LinkedListTryItWrapper } from "../linked-list-builder/LinkedListTryItWrapper";
 import { SllPredictStage } from "./SllPredictStage";
 import { SllDebugStage } from "./SllDebugStage";
 import { SllQuizStage } from "./SllQuizStage";
@@ -246,10 +247,12 @@ export function SinglyLinkedListStudio({
         );
       case "try_it":
         return (
-          <SllTryItStage
-            executedOps={details?.tryItOperations ?? []}
-            onOperationExecuted={handleTryItOp}
-          />
+          <LinkedListTryItWrapper kind="singly" onOperationExecuted={handleTryItOp}>
+            <SllTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={handleTryItOp}
+            />
+          </LinkedListTryItWrapper>
         );
       case "predict":
         return (
