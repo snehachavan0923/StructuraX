@@ -15,6 +15,7 @@ import { buildQueueTraceFrames, type QueueAnimationFrame } from "./queueTracePla
 import { QueueConceptStage } from "./QueueConceptStage";
 import { QueueAnimationStage } from "./QueueAnimationStage";
 import { QueueTryItStage } from "./QueueTryItStage";
+import { QueueTryItWrapper } from "../queue-builder/QueueTryItWrapper";
 import { QueuePredictStage } from "./QueuePredictStage";
 import { QueueDebugStage } from "./QueueDebugStage";
 import { QueueQuizStage } from "./QueueQuizStage";
@@ -284,13 +285,20 @@ export function QueuesStudio({
         );
       case "try_it":
         return (
-          <QueueTryItStage
-            executedOps={details?.tryItOperations ?? []}
+          <QueueTryItWrapper
             onOperationExecuted={(opName) => {
               recordTopicActivity(topicId, "tryItOperations", opName);
               recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
             }}
-          />
+          >
+            <QueueTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={(opName) => {
+                recordTopicActivity(topicId, "tryItOperations", opName);
+                recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
+              }}
+            />
+          </QueueTryItWrapper>
         );
       case "predict":
         return (

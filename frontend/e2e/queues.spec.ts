@@ -117,6 +117,86 @@ test.describe("Topic 7: Complete Queue Learning Studio (Native C11 Engine)", () 
     expect(pageErrors).toEqual([]);
   });
 
+  test("supports Queue Build It Yourself across all 5 variants, themes, and mobile", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await openProtectedPath(page, "/learn/queues");
+    await page.getByRole("button", { name: /03 Try It Yourself/i }).click();
+    await page.getByRole("tab", { name: /Build It Yourself/i }).click();
+
+    await expect(page.getByRole("heading", { name: "Build It Yourself" })).toBeVisible();
+
+    // Linear Queue
+    await page.getByRole("button", { name: /Enqueue 10/i }).click();
+    await page.getByRole("button", { name: /Enqueue 20/i }).click();
+    await page.getByRole("button", { name: "Peek Front" }).click();
+    await expect(page.getByTestId("queue-builder-feedback")).toContainText(/Peek Front: 10/i);
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/FRONT → \[10, 20\] → REAR/);
+
+    // Circular Queue wraparound
+    await page.getByRole("button", { name: "Circular Queue" }).click();
+    await expect(page.getByTestId("circular-queue-ring")).toBeVisible();
+    await page.getByLabel("Queue capacity").selectOption("4");
+    await page.getByRole("button", { name: /Enqueue 10/i }).click();
+    await page.getByRole("button", { name: /Enqueue 20/i }).click();
+    await page.getByRole("button", { name: /Enqueue 30/i }).click();
+    await page.getByRole("button", { name: /Enqueue 40/i }).click();
+    await page.getByRole("button", { name: "Dequeue" }).click();
+    await page.getByRole("button", { name: /Enqueue 50/i }).click();
+    await expect(page.getByTestId("queue-builder-feedback")).toContainText(/Wrapped rear around/i);
+
+    // Priority Queue
+    await page.getByRole("button", { name: "Priority Queue" }).click();
+    await expect(page.getByTestId("priority-queue-vessel")).toBeVisible();
+    await page.getByLabel("Custom queue value").fill("10");
+    await page.getByLabel("Element priority").fill("4");
+    await page.getByRole("button", { name: /Enqueue 10 \(P4\)/i }).click();
+    await page.getByLabel("Custom queue value").fill("99");
+    await page.getByLabel("Element priority").fill("1");
+    await page.getByRole("button", { name: /Enqueue 99 \(P1\)/i }).click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/99\(P1\) → 10\(P4\)/);
+
+    // Linked Queue
+    await page.getByRole("button", { name: "Linked Queue" }).click();
+    await expect(page.getByTestId("linked-queue-vessel")).toBeVisible();
+    await page.getByRole("button", { name: /Enqueue 10/i }).click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/front → 10 → NULL/);
+
+    // Deque
+    await page.getByRole("button", { name: "Deque", exact: true }).click();
+    await expect(page.getByTestId("deque-vessel")).toBeVisible();
+    await page.getByRole("button", { name: "Insert Rear" }).click();
+    await page.getByLabel("Custom queue value").fill("5");
+    await page.getByRole("button", { name: "Insert Front" }).click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/FRONT → \[5, 10\] → REAR/);
+
+    // Themes + mobile check
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.setViewportSize({ width: 375, height: 667 });
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 1;
+    });
+    expect(hasHorizontalOverflow).toBe(false);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
   test("renders cleanly at mobile viewport (375x667) without horizontal overflow", async ({
     page,
   }) => {

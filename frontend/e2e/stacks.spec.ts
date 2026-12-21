@@ -139,6 +139,68 @@ test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Appl
     expect(pageErrors).toEqual([]);
   });
 
+  test("supports Stack Build It Yourself across Array & Linked-List variants, themes, and mobile", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await openProtectedPath(page, "/learn/stacks");
+    await page.getByRole("button", { name: /03 Try It Yourself/i }).click();
+    await page.getByRole("tab", { name: /Build It Yourself/i }).click();
+
+    await expect(page.getByRole("heading", { name: "Build It Yourself" })).toBeVisible();
+    await expect(page.getByTestId("array-stack-vessel")).toBeVisible();
+
+    // Empty check rejects
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("alert")).toContainText(/Stack is empty/i);
+
+    // Push custom value, Push auto, Peek, Check, Pop, Reset
+    await page.getByLabel("Custom stack value").fill("42");
+    await page.getByRole("button", { name: /Push 42/i }).click();
+    await page.getByRole("button", { name: /Push 52/i }).click();
+    await page.getByRole("button", { name: "Peek" }).click();
+    await expect(page.getByTestId("stack-builder-feedback")).toContainText(/Peek: TOP element is 52/i);
+
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/TOP → \[52 \| 42\] → Bottom/);
+
+    await page.getByRole("button", { name: "Pop" }).click();
+    await expect(page.getByTestId("stack-builder-feedback")).toContainText(/Popped 52 from TOP/i);
+
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByText(/Empty Stack \(top = -1\)/i)).toBeVisible();
+
+    // Switch to Linked-List Stack variant
+    await page.getByRole("button", { name: "Linked-List Stack" }).click();
+    await expect(page.getByTestId("linked-stack-vessel")).toBeVisible();
+    await page.getByRole("button", { name: /Push 10/i }).click();
+    await page.getByRole("button", { name: /Push 20/i }).click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/top → 20 → 10 → NULL/);
+
+    // Light & Dark theme check
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    // Mobile responsiveness check
+    await page.setViewportSize({ width: 375, height: 667 });
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 1;
+    });
+    expect(hasHorizontalOverflow).toBe(false);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
   test("renders cleanly at mobile viewport (375x667) without horizontal overflow", async ({
     page,
   }) => {

@@ -23,6 +23,7 @@ import {
 import { StackConceptStage } from "./StackConceptStage";
 import { StackAnimationStage, type StackAnyFrame } from "./StackAnimationStage";
 import { StackTryItStage } from "./StackTryItStage";
+import { StackTryItWrapper } from "../stack-builder/StackTryItWrapper";
 import { StackPredictStage } from "./StackPredictStage";
 import { StackDebugStage } from "./StackDebugStage";
 import { StackQuizStage } from "./StackQuizStage";
@@ -270,10 +271,12 @@ export function StacksStudio({
         );
       case "try_it":
         return (
-          <StackTryItStage
-            executedOps={details?.tryItOperations ?? []}
-            onOperationExecuted={handleTryItOp}
-          />
+          <StackTryItWrapper onOperationExecuted={handleTryItOp}>
+            <StackTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={handleTryItOp}
+            />
+          </StackTryItWrapper>
         );
       case "predict":
         return (
