@@ -15,6 +15,7 @@ import { buildTreeTraceFrames, type TreeAnimationFrame } from "./treeTracePlayer
 import { TreeConceptStage } from "./TreeConceptStage";
 import { TreeAnimationStage } from "./TreeAnimationStage";
 import { TreeTryItStage } from "./TreeTryItStage";
+import { TreeTryItWrapper } from "../tree-builder/TreeTryItWrapper";
 import { TreePredictStage } from "./TreePredictStage";
 import { TreeDebugStage } from "./TreeDebugStage";
 import { TreeQuizStage } from "./TreeQuizStage";
@@ -279,13 +280,21 @@ export function TreesStudio({
         );
       case "try_it":
         return (
-          <TreeTryItStage
-            executedOps={details?.tryItOperations ?? []}
+          <TreeTryItWrapper
+            defaultImpl="bst"
             onOperationExecuted={(opName) => {
               recordTopicActivity(topicId, "tryItOperations", opName);
               recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
             }}
-          />
+          >
+            <TreeTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={(opName) => {
+                recordTopicActivity(topicId, "tryItOperations", opName);
+                recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
+              }}
+            />
+          </TreeTryItWrapper>
         );
       case "predict":
         return (

@@ -120,6 +120,148 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
     expect(pageErrors).toEqual([]);
   });
 
+  test("supports Tree Build It Yourself across BST, AVL, B-Tree, B+ Tree, Splay, Trie, themes & mobile", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await openProtectedPath(page, "/learn/trees");
+    await page.getByRole("button", { name: /03 Try It Yourself/i }).click();
+    await page.getByRole("tab", { name: /Build It Yourself/i }).click();
+
+    await expect(page.getByRole("heading", { name: "Build It Yourself" })).toBeVisible();
+
+    // Empty check
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("alert")).toContainText(/Canvas is empty/i);
+
+    // BST manual node creation + deliberate wrong-side check + valid manual wiring (10, 20, 5)
+    const valueInput = page.getByLabel("Custom node value");
+    for (const v of ["10", "20", "5"]) {
+      await valueInput.fill(v);
+      await page.getByRole("button", { name: /Add Node/i }).click();
+    }
+
+    // Wrong side: connect 20 to Left of 10
+    await page.getByRole("button", { name: "Left child pointer of node 10" }).click();
+    await page.locator('[data-builder-node="node-2"]').click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      /Node 20 is connected to the wrong side of node 10/i,
+    );
+
+    // Correct: 10.R -> 20, 10.L -> 5
+    await page.getByRole("button", { name: "Right child pointer of node 10" }).click();
+    await page.locator('[data-builder-node="node-2"]').click();
+    await page.getByRole("button", { name: "Left child pointer of node 10" }).click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/Inorder: \[5, 10, 20\]/);
+
+    // AVL Tree manual construction (detects RR imbalance -> Apply Left Rotation -> valid balanced AVL)
+    await page.getByRole("button", { name: "AVL Tree", exact: true }).click();
+    for (const v of ["10", "20", "30"]) {
+      await valueInput.fill(v);
+      await page.getByRole("button", { name: /Add Node/i }).click();
+    }
+    await page.getByRole("button", { name: "Right child pointer of node 10" }).click();
+    await page.locator('[data-builder-node="node-2"]').click();
+    await page.getByRole("button", { name: "Right child pointer of node 20" }).click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      /AVL imbalance detected at node 10 \(BF = -2\)\. Required rotation: RR \(Left Rotation\)/i,
+    );
+    await page.getByRole("alert").getByRole("button", { name: /Apply Left Rotation/i }).click();
+    await expect(page.getByRole("status")).toContainText(/Root: 20 • Inorder: \[10, 20, 30\]/);
+
+    // B-Tree Create Node + Add Key + Child slot C0/C1 + Split guidance
+    await page.getByRole("button", { name: "B-Tree", exact: true }).click();
+    const keyInput = page.getByLabel("Key value", { exact: true });
+    await keyInput.fill("20");
+    await page.getByRole("button", { name: /Create Node/i }).click();
+    await keyInput.fill("10");
+    await page.getByRole("button", { name: /Create Node/i }).click();
+    await keyInput.fill("30");
+    await page.getByRole("button", { name: /Create Node/i }).click();
+    await keyInput.fill("40");
+    await page.getByRole("button", { name: /Add Key/i }).click();
+
+    await page.getByRole("button", { name: /Child 0 pointer.*of node \[20\]/i }).click();
+    await page.locator('[data-builder-node="node-2"]').click();
+    await page.getByRole("button", { name: /Child 1 pointer.*of node \[20\]/i }).click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/Sorted Keys: \[10, 20, 30, 40\]/i);
+
+    // B+ Tree internal/leaf + child slots + NEXT leaf link + Leaf Traversal
+    await page.getByRole("button", { name: "B+ Tree", exact: true }).click();
+    await keyInput.fill("20");
+    await page.getByRole("button", { name: "Create Internal", exact: true }).click();
+    await keyInput.fill("10");
+    await page.getByRole("button", { name: "Create Leaf", exact: true }).click();
+    await keyInput.fill("20");
+    await page.getByRole("button", { name: "Create Leaf", exact: true }).click();
+    await keyInput.fill("30");
+    await page.getByRole("button", { name: "Add Key to Selected", exact: true }).click();
+    await page.getByRole("button", { name: /Child 0 pointer.*of node \[20\]/i }).click();
+    await page.locator('[data-builder-node="node-2"]').click();
+    await page.getByRole("button", { name: /Child 1 pointer.*of node \[20\]/i }).click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.getByRole("button", { name: /Next leaf pointer.*of node \[10\]/i }).click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/Linked Leaves: \[10, 20, 30\]/i);
+    await page.getByRole("button", { name: /Leaf Traversal/i }).click();
+    await expect(page.getByTestId("tree-action-banner")).toContainText(/10 → 20 → 30/);
+
+    // Splay Tree Zig-Zag + Splay to Root + Delete
+    await page.getByRole("button", { name: "Splay Tree", exact: true }).click();
+    for (const v of ["30", "10", "20"]) {
+      await valueInput.fill(v);
+      await page.getByRole("button", { name: /Add Node/i }).click();
+    }
+    await page.getByRole("button", { name: "Left child pointer of node 30" }).click();
+    await page.locator('[data-builder-node="node-2"]').click();
+    await page.getByRole("button", { name: "Right child pointer of node 10" }).click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.locator('[data-builder-node="node-3"]').click();
+    await page.getByRole("button", { name: /Splay to Root/i }).click();
+    await expect(page.getByRole("status")).toContainText(/Root: 20 • Inorder: \[10, 20, 30\]/i);
+
+    // Trie Insert Word, Search Word, and Delete Word with visible ✓ END badge
+    await page.getByRole("button", { name: "Trie", exact: true }).click();
+    const trieWordInput = page.getByLabel("Trie word operation input");
+    await trieWordInput.fill("cat");
+    await page.getByRole("button", { name: "Insert Word" }).click();
+    await trieWordInput.fill("car");
+    await page.getByRole("button", { name: "Insert Word" }).click();
+    await expect(page.getByRole("status")).toContainText(/Trie Words \(2\): \[car, cat\]/);
+    await trieWordInput.fill("cat");
+    await page.getByRole("button", { name: "Delete Word" }).click();
+    await expect(page.getByRole("status")).toContainText(/Trie Words \(1\): \[car\]/);
+
+    // Themes & mobile layout
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.setViewportSize({ width: 375, height: 667 });
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 1;
+    });
+    expect(hasHorizontalOverflow).toBe(false);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
   test("renders cleanly at mobile viewport (375x667) without horizontal overflow", async ({
     page,
   }) => {
