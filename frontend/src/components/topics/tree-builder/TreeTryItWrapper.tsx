@@ -7,6 +7,7 @@ import type { TreeImplKind } from "./treeBuilderCore";
 
 interface TreeTryItWrapperProps {
   defaultImpl?: TreeImplKind;
+  allowedImpls?: TreeImplKind[];
   onOperationExecuted: (opName: string) => void;
   children: React.ReactNode;
 }
@@ -19,6 +20,7 @@ type Mode = "sandbox" | "builder";
  */
 export function TreeTryItWrapper({
   defaultImpl = "bst",
+  allowedImpls,
   onOperationExecuted,
   children,
 }: TreeTryItWrapperProps) {
@@ -78,6 +80,7 @@ export function TreeTryItWrapper({
         <div className="flex w-full max-w-5xl justify-center">
           <TreeBuilderStage
             defaultImpl={defaultImpl}
+            allowedImpls={allowedImpls}
             onOperationExecuted={onOperationExecuted}
           />
         </div>

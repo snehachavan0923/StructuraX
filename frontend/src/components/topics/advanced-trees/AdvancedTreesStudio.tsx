@@ -18,6 +18,8 @@ import {
 import { AdvTreeConceptStage } from "./AdvTreeConceptStage";
 import { AdvTreeAnimationStage } from "./AdvTreeAnimationStage";
 import { AdvTreeTryItStage } from "./AdvTreeTryItStage";
+import { TreeTryItWrapper } from "../tree-builder/TreeTryItWrapper";
+import { ADVANCED_TREE_IMPLS } from "../tree-builder/treeBuilderCore";
 import { AdvTreePredictStage } from "./AdvTreePredictStage";
 import { AdvTreeDebugStage } from "./AdvTreeDebugStage";
 import { AdvTreeQuizStage } from "./AdvTreeQuizStage";
@@ -301,13 +303,22 @@ export function AdvancedTreesStudio({
         );
       case "try_it":
         return (
-          <AdvTreeTryItStage
-            executedOps={details?.tryItOperations ?? []}
+          <TreeTryItWrapper
+            defaultImpl="avl"
+            allowedImpls={ADVANCED_TREE_IMPLS}
             onOperationExecuted={(opName) => {
               recordTopicActivity(topicId, "tryItOperations", opName);
               recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
             }}
-          />
+          >
+            <AdvTreeTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={(opName) => {
+                recordTopicActivity(topicId, "tryItOperations", opName);
+                recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
+              }}
+            />
+          </TreeTryItWrapper>
         );
       case "predict":
         return (

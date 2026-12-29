@@ -183,14 +183,15 @@ export default function StudioTopicPage() {
   if (
     topicInfo.id === "trees" ||
     topicInfo.id === "binary-search-tree" ||
-    topicInfo.id === "tree"
+    topicInfo.id === "tree" ||
+    topicInfo.id === "bst"
   ) {
     return (
       <TreesStudio
-        topicId={topicInfo.id}
-        topicTitle={topicInfo.title}
-        categoryTitle={topicInfo.category}
-        topicPath={topicInfo.path}
+        topicId="binary-search-tree"
+        topicTitle="Binary Search Trees"
+        categoryTitle="Trees"
+        topicPath="/learn/trees"
       />
     );
   }
@@ -213,14 +214,22 @@ export default function StudioTopicPage() {
   if (
     topicInfo.id === "advanced-trees" ||
     topicInfo.id === "avl-trees" ||
-    topicInfo.id === "advanced_trees"
+    topicInfo.id === "advanced_trees" ||
+    topicInfo.id === "avl" ||
+    topicInfo.id === "b-tree" ||
+    topicInfo.id === "btree" ||
+    topicInfo.id === "bplus" ||
+    topicInfo.id === "b-plus-tree" ||
+    topicInfo.id === "splay" ||
+    topicInfo.id === "splay-tree" ||
+    topicInfo.id === "trie"
   ) {
     return (
       <AdvancedTreesStudio
-        topicId={topicInfo.id}
-        topicTitle={topicInfo.title}
-        categoryTitle={topicInfo.category}
-        topicPath={topicInfo.path}
+        topicId="avl-trees"
+        topicTitle="AVL, B-Tree, B+ Tree, Splay & Trie"
+        categoryTitle="Advanced Trees"
+        topicPath="/learn/advanced-trees"
       />
     );
   }

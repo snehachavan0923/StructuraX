@@ -69,6 +69,7 @@ import {
 
 export interface TreeBuilderStageProps {
   defaultImpl?: TreeImplKind;
+  allowedImpls?: TreeImplKind[];
   onOperationExecuted?: (opName: string) => void;
 }
 
@@ -343,23 +344,32 @@ function MiniPaletteCard({
 
 export function TreeBuilderStage({
   defaultImpl = "bst",
+  allowedImpls,
   onOperationExecuted,
 }: TreeBuilderStageProps) {
+  const enabledImpls = React.useMemo(
+    () => (allowedImpls && allowedImpls.length > 0 ? allowedImpls : ALL_TREE_IMPLS),
+    [allowedImpls],
+  );
+  const resolvedDefaultImpl = enabledImpls.includes(defaultImpl)
+    ? defaultImpl
+    : enabledImpls[0];
+
   const canvasRef = React.useRef<HTMLDivElement | null>(null);
-  const nextIdRef = React.useRef(defaultImpl === "trie" ? 2 : 1);
+  const nextIdRef = React.useRef(resolvedDefaultImpl === "trie" ? 2 : 1);
   const ignoreClickRef = React.useRef(0);
   const ignorePaletteClickRef = React.useRef(0);
   const ignoreSocketClickRef = React.useRef(0);
   const cleanupDragRef = React.useRef<(() => void) | null>(null);
   const animRafRef = React.useRef<number | null>(null);
 
-  const [impl, setImpl] = React.useState<TreeImplKind>(defaultImpl);
+  const [impl, setImpl] = React.useState<TreeImplKind>(resolvedDefaultImpl);
   const [order, setOrder] = React.useState<number>(3);
   const [nodes, setNodes] = React.useState<ManualTreeNode[]>(() =>
-    defaultImpl === "trie" ? [starterTrieRoot()] : [],
+    resolvedDefaultImpl === "trie" ? [starterTrieRoot()] : [],
   );
   const [rootId, setRootId] = React.useState<string | null>(
-    defaultImpl === "trie" ? "node-1" : null,
+    resolvedDefaultImpl === "trie" ? "node-1" : null,
   );
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(null);
 
@@ -1642,28 +1652,30 @@ export function TreeBuilderStage({
             <Badge variant="cyan">{treeImplShort(impl)}</Badge>
           </div>
 
-          <div
-            className="flex flex-wrap gap-1"
-            role="group"
-            aria-label="Tree implementation"
-          >
-            {ALL_TREE_IMPLS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={impl === option}
-                onClick={() => resetCanvas(option)}
-                className={cn(
-                  "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
-                  impl === option
-                    ? "border-[var(--accent-cyan)] bg-[var(--accent-cyan-subtle)] text-[var(--accent-cyan)]"
-                    : "border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
-                )}
-              >
-                {treeImplLabel(option)}
-              </button>
-            ))}
-          </div>
+          {enabledImpls.length > 1 && (
+            <div
+              className="flex flex-wrap gap-1"
+              role="group"
+              aria-label="Tree implementation"
+            >
+              {enabledImpls.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={impl === option}
+                  onClick={() => resetCanvas(option)}
+                  className={cn(
+                    "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    impl === option
+                      ? "border-[var(--accent-cyan)] bg-[var(--accent-cyan-subtle)] text-[var(--accent-cyan)]"
+                      : "border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  {treeImplLabel(option)}
+                </button>
+              ))}
+            </div>
+          )}
 
           {isMultiWayImpl(impl) && (
             <div className="flex items-center gap-1 rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] p-0.5 text-[11px] font-mono">

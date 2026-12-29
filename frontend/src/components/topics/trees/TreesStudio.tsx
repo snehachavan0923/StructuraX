@@ -16,6 +16,7 @@ import { TreeConceptStage } from "./TreeConceptStage";
 import { TreeAnimationStage } from "./TreeAnimationStage";
 import { TreeTryItStage } from "./TreeTryItStage";
 import { TreeTryItWrapper } from "../tree-builder/TreeTryItWrapper";
+import { BST_ONLY_IMPLS } from "../tree-builder/treeBuilderCore";
 import { TreePredictStage } from "./TreePredictStage";
 import { TreeDebugStage } from "./TreeDebugStage";
 import { TreeQuizStage } from "./TreeQuizStage";
@@ -282,6 +283,7 @@ export function TreesStudio({
         return (
           <TreeTryItWrapper
             defaultImpl="bst"
+            allowedImpls={BST_ONLY_IMPLS}
             onOperationExecuted={(opName) => {
               recordTopicActivity(topicId, "tryItOperations", opName);
               recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");

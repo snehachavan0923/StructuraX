@@ -2,6 +2,8 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import {
+  ADVANCED_TREE_IMPLS,
+  BST_ONLY_IMPLS,
   applyAvlRotation,
   applySplayStep,
   applySplayToRoot,
@@ -34,6 +36,8 @@ import {
 } from "../components/topics/tree-builder/treeOperations";
 import { TreeBuilderStage } from "../components/topics/tree-builder/TreeBuilderStage";
 import { TreeTryItWrapper } from "../components/topics/tree-builder/TreeTryItWrapper";
+import { TreesStudio } from "../components/topics/trees/TreesStudio";
+import { AdvancedTreesStudio } from "../components/topics/advanced-trees/AdvancedTreesStudio";
 
 function makeNode(
   id: string,
@@ -421,5 +425,93 @@ describe("TreeBuilderStage UI (Complete Operations & Manual Construction)", () =
 
     fireEvent.click(screen.getByRole("tab", { name: /C Engine Sandbox/i }));
     expect(screen.getByTestId("c-engine-sandbox-stub")).toBeInTheDocument();
+  });
+
+  it("scopes TreeBuilderStage when allowedImpls is restricted to BST or Advanced Trees", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <TreeBuilderStage
+          defaultImpl="bst"
+          allowedImpls={BST_ONLY_IMPLS}
+          onOperationExecuted={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Build It Yourself" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Tree implementation" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "AVL Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "B-Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "B+ Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Splay Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trie" })).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <TreeBuilderStage
+          defaultImpl="avl"
+          allowedImpls={ADVANCED_TREE_IMPLS}
+          onOperationExecuted={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const implGroup = screen.getByRole("group", { name: "Tree implementation" });
+    expect(implGroup).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Binary Search Tree" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AVL Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B-Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B+ Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Splay Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trie" })).toBeInTheDocument();
+  });
+
+  it("scopes TreesStudio Stage 03 Build It Yourself to BST only", () => {
+    render(
+      <MemoryRouter>
+        <TreesStudio
+          topicId="binary-search-tree"
+          topicTitle="Binary Search Trees"
+          categoryTitle="Trees"
+          topicPath="/learn/trees"
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Try It Yourself/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Build It Yourself/i }));
+
+    expect(screen.getByRole("heading", { name: "Build It Yourself" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "AVL Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "B-Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "B+ Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Splay Tree" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trie" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Inorder" })).toBeInTheDocument();
+  });
+
+  it("scopes AdvancedTreesStudio Stage 03 Build It Yourself to AVL, B-Tree, B+ Tree, Splay Tree, and Trie", () => {
+    render(
+      <MemoryRouter>
+        <AdvancedTreesStudio
+          topicId="avl-trees"
+          topicTitle="AVL, B-Tree, B+ Tree, Splay & Trie"
+          categoryTitle="Advanced Trees"
+          topicPath="/learn/advanced-trees"
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Try It Yourself/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Build It Yourself/i }));
+
+    expect(screen.getByRole("heading", { name: "Build It Yourself" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Binary Search Tree" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AVL Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B-Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B+ Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Splay Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trie" })).toBeInTheDocument();
   });
 });

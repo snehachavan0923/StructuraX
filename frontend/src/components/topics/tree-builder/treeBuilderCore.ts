@@ -14,6 +14,16 @@ export const ALL_TREE_IMPLS: TreeImplKind[] = [
   "trie",
 ];
 
+export const BST_ONLY_IMPLS: TreeImplKind[] = ["bst"];
+
+export const ADVANCED_TREE_IMPLS: TreeImplKind[] = [
+  "avl",
+  "btree",
+  "bplus",
+  "splay",
+  "trie",
+];
+
 export const MULTI_WAY_ORDERS = [3, 4] as const;
 
 export function isBinaryTreeImpl(impl: TreeImplKind): boolean {
