@@ -15,6 +15,7 @@ import { buildHeapTraceFrames, type HeapAnimationFrame } from "./heapTracePlayer
 import { HeapConceptStage } from "./HeapConceptStage";
 import { HeapAnimationStage } from "./HeapAnimationStage";
 import { HeapTryItStage } from "./HeapTryItStage";
+import { HeapTryItWrapper } from "../heap-builder/HeapTryItWrapper";
 import { HeapPredictStage } from "./HeapPredictStage";
 import { HeapDebugStage } from "./HeapDebugStage";
 import { HeapQuizStage } from "./HeapQuizStage";
@@ -281,13 +282,21 @@ export function HeapsStudio({
         );
       case "try_it":
         return (
-          <HeapTryItStage
-            executedOps={details?.tryItOperations ?? []}
+          <HeapTryItWrapper
+            defaultVariant="max"
             onOperationExecuted={(opName) => {
               recordTopicActivity(topicId, "tryItOperations", opName);
               recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
             }}
-          />
+          >
+            <HeapTryItStage
+              executedOps={details?.tryItOperations ?? []}
+              onOperationExecuted={(opName) => {
+                recordTopicActivity(topicId, "tryItOperations", opName);
+                recordStageComplete(topicId, topicTitle, "try_it", "03 Try It Yourself");
+              }}
+            />
+          </HeapTryItWrapper>
         );
       case "predict":
         return (
