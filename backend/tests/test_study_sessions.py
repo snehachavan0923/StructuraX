@@ -219,7 +219,10 @@ def test_automatic_manual_merge_midnight_boundary_and_recovery(session_auth_env)
         # Drive deterministic timestamps (30s + 60s + 30s = 120s = 2 automatic minutes)
         # while a 10-minute paused gap adds ZERO seconds
         t0 = datetime.datetime.now(datetime.UTC) - datetime.timedelta(minutes=15)
-        sess = start_study_session(db, student.id, topic_id="heaps", topic_title="Heaps", now=t0)
+        sess: StudySession | None = start_study_session(
+            db, student.id, topic_id="heaps", topic_title="Heaps", now=t0
+        )
+        assert sess is not None
         sess = heartbeat_study_session(
             db, student.id, sess.id, topic_id="heaps", now=t0 + datetime.timedelta(seconds=60)
         )
@@ -320,13 +323,14 @@ def test_same_day_repeated_visits_multi_topic_and_repeated_logout(session_auth_e
         t_v1 = datetime.datetime.combine(today, datetime.time(0, 1), tzinfo=local_tz).astimezone(
             datetime.UTC
         )
-        s1 = start_study_session(
+        s1: StudySession | None = start_study_session(
             db,
             student.id,
             topic_id="singly-linked-list",
             topic_title="Singly Linked List",
             now=t_v1,
         )
+        assert s1 is not None
         # 10 min Linked Lists + 10 min Stacks + 10 min Trees = 30 min continuous session
         cursor = t_v1
         for idx in range(15):
@@ -359,7 +363,10 @@ def test_same_day_repeated_visits_multi_topic_and_repeated_logout(session_auth_e
         t_v2 = datetime.datetime.combine(today, datetime.time(0, 40), tzinfo=local_tz).astimezone(
             datetime.UTC
         )
-        s2 = start_study_session(db, student.id, topic_id="heaps", topic_title="Heaps", now=t_v2)
+        s2: StudySession | None = start_study_session(
+            db, student.id, topic_id="heaps", topic_title="Heaps", now=t_v2
+        )
+        assert s2 is not None
         cursor2 = t_v2
         for _ in range(22):
             cursor2 += datetime.timedelta(seconds=120)

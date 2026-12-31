@@ -6,6 +6,35 @@
 #include <string.h>
 #include <time.h>
 
+/* ---------------------------------------------------------------------------
+ * Portability shim: mingw-w64 only declares timespec_get()/TIME_UTC when the
+ * UCRT runtime is in use (#ifdef _UCRT in <time.h>). The original MSYS2 ucrt64
+ * toolchain has it; the portable msvcrt toolchain does not. Provide an
+ * equivalent wall-clock implementation so benchmark timings stay correct on
+ * both. No-op (compiled out) under UCRT builds.
+ * ------------------------------------------------------------------------ */
+#ifndef _UCRT
+#include <windows.h>
+
+#ifndef TIME_UTC
+#define TIME_UTC 1
+#endif
+
+static int sx_timespec_get(struct timespec *ts, int base) {
+    FILETIME ft;
+    ULARGE_INTEGER li;
+    GetSystemTimeAsFileTime(&ft);
+    li.LowPart = ft.dwLowDateTime;
+    li.HighPart = ft.dwHighDateTime;
+    /* FILETIME counts 100ns intervals since 1601-01-01; shift to Unix epoch. */
+    ts->tv_sec = (time_t)(li.QuadPart / 10000000ULL - 11644473600ULL);
+    ts->tv_nsec = (long)((li.QuadPart % 10000000ULL) * 100ULL);
+    return base;
+}
+
+#define timespec_get(ts, base) sx_timespec_get((ts), (base))
+#endif /* !_UCRT */
+
 #define MAX_TRACE_EVENTS 160
 #define MAX_SNAPSHOT_ARRAY 512
 #define MAX_BENCH_SIZE 16384

@@ -125,14 +125,30 @@ test.describe("Dashboard Study Hours Analytics (Segment Tree)", () => {
     // No continuous visible timer in header and no repeated studio notifications
     await expect(page.getByTestId("study-timer-pill")).toHaveCount(0);
 
-    // Confirm background session started via API mock state
-    const currentBeforeNav = await page.evaluate(async () => {
-      const res = await fetch("/api/v1/study-sessions/current");
-      return res.json();
-    });
-    expect(currentBeforeNav.session?.topic_id).toBe("singly-linked-list");
+    // Confirm background session started via API mock state.
+    // Session boot is async (auth resolve -> recover -> start), and openProtectedPath
+    // only waits for the URL, so poll until the background session exists.
+    let currentBeforeNav: { session: { id?: string; topic_id?: string; status?: string } | null } = {
+      session: null,
+    };
+    await expect
+      .poll(
+        async () => {
+          currentBeforeNav = await page.evaluate(async () => {
+            const res = await fetch("/api/v1/study-sessions/current");
+            return res.json();
+          });
+          return currentBeforeNav.session?.topic_id ?? null;
+        },
+        { timeout: 15000 },
+      )
+      .toBe("singly-linked-list");
     expect(currentBeforeNav.session?.status).toBe("studying");
-    const firstSessionId = currentBeforeNav.session.id;
+    const firstSessionId = currentBeforeNav.session?.id;
+    expect(firstSessionId).toBeTruthy();
+
+    // Focus mode auto-collapses the sidebar on studio entry; restore it to reach nav links
+    await page.getByRole("button", { name: "Exit focus mode" }).click();
 
     // Switch topics -> continues the exact same session ID silently
     await page.getByRole("link", { name: "Array & Linked Stacks" }).click();
