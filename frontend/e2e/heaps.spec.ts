@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)", () => {
-  test("exercises all 8 stages, Max/Min Heap ops, Build Heap, Heap Sort, themes, and progress", async ({
+  test("exercises all 7 stages, Max/Min Heap ops, Build Heap, Heap Sort, themes, and progress", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -87,17 +87,19 @@ test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)"
     await page.getByRole("button", { name: "Submit Quiz" }).click();
     await expect(page.getByText(/Score: 6 \/ 6 \(Passed\)/i)).toBeVisible();
 
-    // 07 AI Tutor (honest offline disclosure)
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor (honest offline disclosure)
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /How does a Binary Heap differ from a Binary Search Tree/i })
       .click();
     await expect(page.getByText(/Use BST for range\/key search/i)).toBeVisible();
 
-    // 08 Progress & persistence across reload
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress & persistence across reload
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText(/6 of 6 learning stages completed/i)).toBeVisible();
 
     // Theme check
     await page.getByRole("button", { name: "Light", exact: true }).click();
@@ -106,8 +108,8 @@ test.describe("Topic 9: Complete Heaps Learning Studio (Native C11 Heap Engine)"
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
     await page.reload();
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText(/6 of 6 learning stages completed/i)).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

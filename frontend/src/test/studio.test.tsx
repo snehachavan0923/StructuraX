@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TopicWorkspaceLayout } from "../components/studio/TopicWorkspaceLayout";
 
-describe("TopicWorkspaceLayout 8-Stage Architecture", () => {
-  it("renders topic title, category, and all 8 learning stages", () => {
+describe("TopicWorkspaceLayout 7-Stage Architecture", () => {
+  it("renders topic title, category, and all 7 learning stages", () => {
     const onSelectStage = vi.fn();
 
     render(
@@ -20,15 +20,15 @@ describe("TopicWorkspaceLayout 8-Stage Architecture", () => {
     expect(screen.getByText("Linked Lists")).toBeInTheDocument();
     expect(screen.getByText("Canvas Content")).toBeInTheDocument();
 
-    // Check presence of 8-stage tabs
+    // Check presence of the 7 stage tabs (AI Tutor lives in the floating icon)
     expect(screen.getByText(/01 Learn Concept/i)).toBeInTheDocument();
     expect(screen.getByText(/02 Watch Animation/i)).toBeInTheDocument();
     expect(screen.getByText(/03 Try It Yourself/i)).toBeInTheDocument();
     expect(screen.getByText(/04 Predict Step/i)).toBeInTheDocument();
     expect(screen.getByText(/05 Debugging/i)).toBeInTheDocument();
     expect(screen.getByText(/06 Topic Quiz/i)).toBeInTheDocument();
-    expect(screen.getByText(/07 AI Tutor/i)).toBeInTheDocument();
-    expect(screen.getByText(/08 Progress/i)).toBeInTheDocument();
+    expect(screen.getByText(/07 Progress/i)).toBeInTheDocument();
+    expect(screen.queryByText(/AI Tutor/i)).not.toBeInTheDocument();
   });
 
   it("triggers onSelectStage when clicking stage tabs", () => {

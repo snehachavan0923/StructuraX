@@ -11,7 +11,6 @@ import {
   CLL_DEBUGGING_CHALLENGES,
   CLL_PREDICTION_CHALLENGES,
   CLL_QUIZ_QUESTIONS,
-  CLL_TUTOR_PROMPTS,
 } from "./cllData";
 
 export interface CllProgressStageProps {
@@ -32,7 +31,9 @@ export function CllProgressStage({
   onResetProgress,
 }: CllProgressStageProps) {
   const safe: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
-  const visitedStages = safe.stagesVisited ?? [];
+  const visitedStages = (safe.stagesVisited ?? []).filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  );
   const masteredCount = ACTIVE_STAGES.filter((s) => completedStageIds.includes(s.id)).length;
 
   const activityRows = [
@@ -75,12 +76,6 @@ export function CllProgressStage({
       completed: completedStageIds.includes("quiz"),
       stage: "quiz" as LearningStageId,
     },
-    {
-      label: "Tutor Questions Explored",
-      value: `${safe.tutorQuestionsAsked.length} / ${CLL_TUTOR_PROMPTS.length}`,
-      completed: completedStageIds.includes("tutor"),
-      stage: "tutor" as LearningStageId,
-    },
   ];
 
   return (
@@ -114,7 +109,7 @@ export function CllProgressStage({
         </Button>
       </div>
 
-      {/* 8-Stage Grid Summary */}
+      {/* Stage Grid Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
         {LEARNING_STAGES.map((stg) => {
           const isDone = completedStageIds.includes(stg.id);

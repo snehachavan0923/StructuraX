@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { useProgressStore } from "../stores/progress-store";
+import { LEARNING_STAGES } from "../components/studio/TopicWorkspaceLayout";
 
 export default function CurriculumPage() {
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -157,8 +158,13 @@ export default function CurriculumPage() {
                 <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2">
                   {category.subtopics?.map((sub) => {
                     const isSaved = savedTopics.includes(sub.id);
-                    const completedCount = completedStages[sub.id]?.length || 0;
-                    const progressPct = Math.round((completedCount / 8) * 100);
+                    // Ignore legacy stage ids (e.g. the removed "tutor" stage)
+                    const completedCount = (completedStages[sub.id] ?? []).filter((id) =>
+                      LEARNING_STAGES.some((st) => st.id === id),
+                    ).length;
+                    const progressPct = Math.round(
+                      (completedCount / LEARNING_STAGES.length) * 100,
+                    );
 
                     return (
                       <Card
@@ -226,8 +232,8 @@ export default function CurriculumPage() {
                           <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
                             <span className="font-mono text-[11px] text-[var(--text-muted)]">
                               {completedCount > 0
-                                ? `${completedCount} / 8 stages done`
-                                : "0 / 8 stages"}
+                                ? `${completedCount} / ${LEARNING_STAGES.length} stages done`
+                                : `0 / ${LEARNING_STAGES.length} stages`}
                             </span>
 
                             <Link to={sub.path}>

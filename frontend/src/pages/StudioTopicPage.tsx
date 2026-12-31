@@ -4,10 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   BookOpen,
-  Bot,
   Brain,
   CheckCircle2,
-  ChevronRight,
   Compass,
   HelpCircle,
   Pause,
@@ -456,27 +454,7 @@ function DefaultTopicStudio({ topicInfo }: { topicInfo: ResolvedTopicInfo }) {
   ];
 
   // =========================================================================
-  // STAGE 7: CONTEXTUAL AI TUTOR
-  // =========================================================================
-  const [activeQuestion, setActiveQuestion] = React.useState<string | null>(null);
-
-  const tutorQAs = [
-    {
-      q: "Why do we update new_node->next BEFORE head = new_node?",
-      a: "If you updated head = new_node first, you would overwrite your only reference to the rest of the list! The remaining nodes would become orphaned in memory, creating a severe memory leak. Always wire the new node to the existing chain before moving the head pointer.",
-    },
-    {
-      q: "What happens when you delete a node without calling free() in C?",
-      a: "The memory block remains reserved in the process's heap even though your program no longer has any pointer pointing to it. This is a classic Memory Leak. In long-running servers or systems, leaks steadily consume RAM until the OS terminates the process.",
-    },
-    {
-      q: "How does Floyd's Cycle-Finding Algorithm detect loops?",
-      a: "Floyd's algorithm uses two pointers: a slow pointer (moving 1 step at a time) and a fast pointer (moving 2 steps at a time). If a cycle exists, the fast pointer will eventually lap the slow pointer and they will meet at the same node. If no cycle exists, the fast pointer reaches NULL.",
-    },
-  ];
-
-  // =========================================================================
-  // RENDER CANVASES FOR EACH OF THE 8 STAGES
+  // RENDER CANVASES FOR EACH LEARNING STAGE
   // =========================================================================
 
   // Stage 1: Concept Canvas
@@ -944,49 +922,11 @@ function DefaultTopicStudio({ topicInfo }: { topicInfo: ResolvedTopicInfo }) {
     </div>
   );
 
-  // Stage 7: AI Tutor Canvas
-  const renderTutorCanvas = () => (
-    <div className="flex flex-col items-center justify-center max-w-xl text-center space-y-6">
-      <div className="p-3 rounded-xl bg-[var(--accent-cyan-subtle)] text-[var(--accent-cyan)]">
-        <Bot className="h-8 w-8" />
-      </div>
-
-      <div className="space-y-1">
-        <Badge variant="cyan">Contextual Guidance</Badge>
-        <h3 className="text-lg font-bold text-[var(--text-primary)]">
-          AI Learning Assistant
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)]">
-          Select any conceptual query below to receive grounded pedagogical hints and explanations.
-        </p>
-      </div>
-
-      {/* Curated Q&A Prompts */}
-      <div className="w-full space-y-3 text-left">
-        {tutorQAs.map((item) => (
-          <div
-            key={item.q}
-            onClick={() => setActiveQuestion(activeQuestion === item.q ? null : item.q)}
-            className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--surface-panel)] hover:border-[var(--primary)]/40 transition-colors cursor-pointer space-y-2"
-          >
-            <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
-              <span>{item.q}</span>
-              <ChevronRight className={cn("h-4 w-4 transition-transform", activeQuestion === item.q && "rotate-90 text-[var(--primary)]")} />
-            </div>
-
-            {activeQuestion === item.q && (
-              <div className="text-xs text-[var(--text-secondary)] leading-relaxed border-t border-[var(--border-subtle)] pt-2.5 animate-in fade-in">
-                {item.a}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
-  // Stage 8: Progress Canvas
+  // Stage 7: Progress Canvas
   const currentCompleted = completedStages[topicInfo.id] || [];
+  const validCompletedCount = currentCompleted.filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  ).length;
   const renderProgressCanvas = () => (
     <div className="flex flex-col items-center justify-center max-w-lg text-center space-y-6">
       <div className="p-4 rounded-2xl bg-[var(--success-subtle)] text-[var(--success)]">
@@ -1007,7 +947,7 @@ function DefaultTopicStudio({ topicInfo }: { topicInfo: ResolvedTopicInfo }) {
         <div className="flex items-center justify-between text-xs font-semibold pb-1 border-b border-[var(--border-subtle)]">
           <span>Completed Learning Stages</span>
           <span className="font-mono text-[var(--accent-cyan)]">
-            {currentCompleted.length} / 8
+            {validCompletedCount} / {LEARNING_STAGES.length}
           </span>
         </div>
 
@@ -1054,8 +994,6 @@ function DefaultTopicStudio({ topicInfo }: { topicInfo: ResolvedTopicInfo }) {
         return renderDebugCanvas();
       case "quiz":
         return renderQuizCanvas();
-      case "tutor":
-        return renderTutorCanvas();
       case "progress":
         return renderProgressCanvas();
       default:
@@ -1181,7 +1119,6 @@ function DefaultTopicStudio({ topicInfo }: { topicInfo: ResolvedTopicInfo }) {
           {currentStage === "predict" && "Formulate mental models of pointer states before checking the answer."}
           {currentStage === "debug" && "Look for orphaned nodes where a pointer was severed without linking."}
           {currentStage === "quiz" && "Quiz answers provide immediate feedback and review explanations."}
-          {currentStage === "tutor" && "Contextual questions guide you through tricky memory lifecycle traps."}
           {currentStage === "progress" && "All stages verified. You can now advance to the next linear structure."}
         </p>
       </div>

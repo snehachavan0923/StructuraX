@@ -150,7 +150,7 @@ describe("HashingStudio UI", () => {
     useProgressStore.getState().resetTopicProgress("hash-tables");
   });
 
-  it("renders Concept lessons, Try It technique switcher, and offline AI Tutor", () => {
+  it("renders Concept lessons and Try It technique switcher", () => {
     render(
       <MemoryRouter>
         <HashingStudio
@@ -167,8 +167,5 @@ describe("HashingStudio UI", () => {
     expect(screen.getByText(/Stage 03: Interactive Hash Table Sandbox/i)).toBeDefined();
     expect(screen.getByRole("button", { name: "Double Hashing" })).toBeDefined();
     expect(screen.getByRole("button", { name: /Resize & Rehash/i })).toBeDefined();
-
-    fireEvent.click(screen.getByRole("button", { name: /07 AI Tutor/i }));
-    expect(screen.getByText(/Live Gemini \+ Curated Offline/i)).toBeDefined();
   });
 });

@@ -11,7 +11,6 @@ import {
   POLY_DEBUG_CHALLENGES,
   POLY_PREDICTION_CHALLENGES,
   POLY_QUIZ_QUESTIONS,
-  POLY_TUTOR_PROMPTS,
 } from "./polyData";
 
 export interface PolyProgressStageProps {
@@ -32,7 +31,9 @@ export function PolyProgressStage({
   onResetProgress,
 }: PolyProgressStageProps) {
   const safe: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
-  const visitedStages = safe.stagesVisited ?? [];
+  const visitedStages = (safe.stagesVisited ?? []).filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  );
   const masteredCount = ACTIVE_STAGES.filter((s) => completedStageIds.includes(s.id)).length;
 
   const activityRows = [
@@ -74,12 +75,6 @@ export function PolyProgressStage({
           : "Not submitted yet",
       completed: completedStageIds.includes("quiz"),
       stage: "quiz" as LearningStageId,
-    },
-    {
-      label: "Tutor Questions Explored",
-      value: `${safe.tutorQuestionsAsked.length} / ${POLY_TUTOR_PROMPTS.length}`,
-      completed: completedStageIds.includes("tutor"),
-      stage: "tutor" as LearningStageId,
     },
   ];
 

@@ -19,7 +19,6 @@ import { LinkedListTryItWrapper } from "../linked-list-builder/LinkedListTryItWr
 import { CllPredictStage } from "./CllPredictStage";
 import { CllDebugStage } from "./CllDebugStage";
 import { CllQuizStage } from "./CllQuizStage";
-import { CllTutorStage } from "./CllTutorStage";
 import { CllProgressStage } from "./CllProgressStage";
 
 export interface CircularLinkedListStudioProps {
@@ -214,14 +213,6 @@ export function CircularLinkedListStudio({
     [topicId, topicTitle, recordTopicQuizScore, recordStageComplete],
   );
 
-  const handleExplorePrompt = React.useCallback(
-    (promptId: string) => {
-      recordTopicActivity(topicId, "tutorQuestionsAsked", promptId);
-      recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
-    },
-    [topicId, topicTitle, recordTopicActivity, recordStageComplete],
-  );
-
   const renderActiveCanvas = () => {
     switch (currentStage) {
       case "concept":
@@ -273,13 +264,6 @@ export function CircularLinkedListStudio({
           <CllQuizStage
             savedScore={details?.quizScore ?? null}
             onSubmitQuiz={handleSubmitQuiz}
-          />
-        );
-      case "tutor":
-        return (
-          <CllTutorStage
-            askedIds={details?.tutorQuestionsAsked ?? []}
-            onExplorePrompt={handleExplorePrompt}
           />
         );
       case "progress":

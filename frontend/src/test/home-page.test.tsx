@@ -99,9 +99,9 @@ describe("Premium Home Page — Interactive DSA Universe", () => {
       "/curriculum",
     );
 
-    // 8-stage timeline & product preview & about & CTA & footer
+    // 7-stage timeline & product preview & about & CTA & footer
     expect(
-      screen.getByRole("heading", { name: /One Guided Eight-Stage Learning Journey/i }),
+      screen.getByRole("heading", { name: /One Guided Seven-Stage Learning Journey/i }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("algorithm-panel")).toBeInTheDocument();
     expect(
@@ -131,7 +131,7 @@ describe("Premium Home Page — Interactive DSA Universe", () => {
     fireEvent.click(pauseOrPlay);
     expect(screen.getByRole("button", { name: /Pause|Play/i }).textContent).not.toBe(initialLabel);
 
-    // 8-stage learning journey selection
+    // 7-stage learning journey selection
     fireEvent.click(screen.getByRole("tab", { name: /05.*Debugging Lab/i }));
     expect(screen.getByText(/Diagnose intentionally broken structures/i)).toBeInTheDocument();
 

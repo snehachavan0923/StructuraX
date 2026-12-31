@@ -450,3 +450,100 @@ select:focus-visible,
   background: var(--border-strong);
   background-clip: padding-box;
 }
+
+/* ------------------------------------------------------------------
+   Floating AI tutor launcher (visuals ported from GapBridge ChatWidget:
+   bob float, eye blink every 5.2s, pulsing halo + hover glow)
+   ------------------------------------------------------------------ */
+@keyframes sx-ai-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.035);
+  }
+}
+
+@keyframes sx-bot-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  94%,
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes sx-ai-halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.12);
+  }
+}
+
+.sx-ai-launcher {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+  box-shadow:
+    0 10px 25px -8px rgba(79, 70, 229, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.sx-ai-launcher:hover {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 6px rgba(99, 102, 241, 0.18),
+    0 18px 40px -8px rgba(79, 70, 229, 0.75),
+    0 0 30px rgba(99, 102, 241, 0.45);
+}
+
+.sx-ai-launcher:active {
+  transform: scale(0.94);
+  transition-duration: 0.08s;
+}
+
+.sx-ai-launcher:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 4px rgba(165, 180, 252, 0.9),
+    0 10px 25px -8px rgba(79, 70, 229, 0.55);
+}
+
+.sx-ai-launcher-halo {
+  animation: sx-ai-halo 3.6s ease-in-out infinite;
+}
+
+.sx-ai-logo {
+  filter: drop-shadow(0 2px 3px rgba(30, 27, 75, 0.35));
+  animation: sx-ai-float 3.6s ease-in-out infinite;
+}
+
+.sx-bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sx-bot-blink 5.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-ai-launcher,
+  .sx-ai-launcher-halo,
+  .sx-ai-logo,
+  .sx-bot-eye {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sx-ai-launcher:hover,
+  .sx-ai-launcher:active {
+    transform: none;
+  }
+}

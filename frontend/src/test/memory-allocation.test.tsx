@@ -98,7 +98,7 @@ describe("Deterministic Memory Allocation Simulation", () => {
   });
 });
 
-describe("MemoryAllocationStudio Refined 8-Stage Workspace", () => {
+describe("MemoryAllocationStudio Refined 7-Stage Workspace", () => {
   beforeEach(() => {
     localStorage.clear();
     useProgressStore.getState().resetTopicProgress("static-dynamic-memory");
@@ -142,15 +142,6 @@ describe("MemoryAllocationStudio Refined 8-Stage Workspace", () => {
       </MemoryRouter>,
     );
 
-    // Visiting Tutor without expanding a question records visit, NOT completion
-    fireEvent.click(screen.getByRole("button", { name: /07 AI Tutor/i }));
-    expect(useProgressStore.getState().topicDetails["static-dynamic-memory"]?.stagesVisited).toContain("tutor");
-    expect(useProgressStore.getState().completedStages["static-dynamic-memory"] ?? []).not.toContain("tutor");
-
-    // Expanding a question completes Tutor
-    fireEvent.click(screen.getByRole("button", { name: /Why does malloc\(\) leave boxes uninitialized/i }));
-    expect(useProgressStore.getState().completedStages["static-dynamic-memory"]).toContain("tutor");
-
     // Stage 03: Try It Yourself -> allocate malloc
     fireEvent.click(screen.getByRole("button", { name: /03 Try It Yourself/i }));
     fireEvent.click(screen.getByRole("button", { name: /\+ malloc/i }));
@@ -161,14 +152,13 @@ describe("MemoryAllocationStudio Refined 8-Stage Workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Call free\(buf\) before reassigning/i }));
     expect(screen.getByText(/FIXED: Block 0x2000 was released/i)).toBeInTheDocument();
 
-    // Stage 08: Progress -> separates Stages Visited from Activities Completed
-    fireEvent.click(screen.getByRole("button", { name: /08 Progress/i }));
+    // Stage 07: Progress -> separates Stages Visited from Activities Completed
+    fireEvent.click(screen.getByRole("button", { name: /07 Progress/i }));
     expect(screen.getByText("Stages Visited")).toBeInTheDocument();
     expect(screen.getByText("Activities Completed")).toBeInTheDocument();
     const completed = useProgressStore.getState().completedStages["static-dynamic-memory"] || [];
     expect(completed).toContain("try_it");
     expect(completed).toContain("debug");
-    expect(completed).toContain("tutor");
     expect(completed).not.toContain("concept");
     expect(completed).not.toContain("progress");
   });

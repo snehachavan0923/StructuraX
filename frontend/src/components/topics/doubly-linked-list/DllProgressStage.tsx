@@ -11,7 +11,6 @@ import {
   DLL_DEBUG_CHALLENGES,
   DLL_PREDICTION_CHALLENGES,
   DLL_QUIZ_QUESTIONS,
-  DLL_TUTOR_PROMPTS,
 } from "./dllData";
 
 export interface DllProgressStageProps {
@@ -32,7 +31,9 @@ export function DllProgressStage({
   onResetProgress,
 }: DllProgressStageProps) {
   const safe: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
-  const visitedStages = safe.stagesVisited ?? [];
+  const visitedStages = (safe.stagesVisited ?? []).filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  );
   const masteredCount = ACTIVE_STAGES.filter((s) => completedStageIds.includes(s.id)).length;
 
   const activityRows = [
@@ -74,12 +75,6 @@ export function DllProgressStage({
           : "Not submitted yet",
       completed: completedStageIds.includes("quiz"),
       stage: "quiz" as LearningStageId,
-    },
-    {
-      label: "Tutor Questions Explored",
-      value: `${safe.tutorQuestionsAsked.length} / ${DLL_TUTOR_PROMPTS.length}`,
-      completed: completedStageIds.includes("tutor"),
-      stage: "tutor" as LearningStageId,
     },
   ];
 

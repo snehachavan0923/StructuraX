@@ -19,7 +19,6 @@ import { QueueTryItWrapper } from "../queue-builder/QueueTryItWrapper";
 import { QueuePredictStage } from "./QueuePredictStage";
 import { QueueDebugStage } from "./QueueDebugStage";
 import { QueueQuizStage } from "./QueueQuizStage";
-import { QueueTutorStage } from "./QueueTutorStage";
 import { QueueProgressStage } from "./QueueProgressStage";
 
 export interface QueuesStudioProps {
@@ -327,16 +326,6 @@ export function QueuesStudio({
             onQuizSubmitted={(score, total) => {
               recordTopicQuizScore(topicId, score, total);
               recordStageComplete(topicId, topicTitle, "quiz", "06 Topic Quiz");
-            }}
-          />
-        );
-      case "tutor":
-        return (
-          <QueueTutorStage
-            askedQuestions={details?.tutorQuestionsAsked ?? []}
-            onQuestionAsked={(qKey) => {
-              recordTopicActivity(topicId, "tutorQuestionsAsked", qKey);
-              recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
             }}
           />
         );

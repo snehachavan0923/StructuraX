@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)", () => {
-  test("exercises all 8 stages, live C11 operations, circular visualizer, themes, and progress", async ({
+  test("exercises all 7 stages, live C11 operations, circular visualizer, themes, and progress", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -109,8 +109,8 @@ test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)
     await page.getByRole("button", { name: /Submit Quiz/i }).click();
     await expect(page.getByText(/Score: 6 \/ 6 \(100%\)/i)).toBeVisible();
 
-    // 07 AI Tutor: curated prompt exploration
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor: curated prompt exploration
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Circular Linked List Study Tutor/i)).toBeVisible();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
 
@@ -118,8 +118,10 @@ test.describe("Topic 4: Circular Linked List Complete Studio (Native C11 Engine)
     await page.getByText(/How does a Circular Linked List fundamentally differ/i).click();
     await expect(page.getByText(/Key Differences Between SLL and CLL/i)).toBeVisible();
 
-    // 08 Progress: verify learning achievements
-    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress: verify learning achievements
+    await page.getByRole("button", { name: /07 Progress/i }).click();
     await expect(page.getByText(/Circular Linked List Mastery/i)).toBeVisible();
     await expect(page.getByText(/Learning Activities Breakdown/i)).toBeVisible();
 

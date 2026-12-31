@@ -19,7 +19,6 @@ import { LinkedListTryItWrapper } from "../linked-list-builder/LinkedListTryItWr
 import { DllPredictStage } from "./DllPredictStage";
 import { DllDebugStage } from "./DllDebugStage";
 import { DllQuizStage } from "./DllQuizStage";
-import { DllTutorStage } from "./DllTutorStage";
 import { DllProgressStage } from "./DllProgressStage";
 
 export interface DoublyLinkedListStudioProps {
@@ -215,14 +214,6 @@ export function DoublyLinkedListStudio({
     [topicId, topicTitle, recordTopicQuizScore, recordStageComplete],
   );
 
-  const handleExplorePrompt = React.useCallback(
-    (promptId: string) => {
-      recordTopicActivity(topicId, "tutorQuestionsAsked", promptId);
-      recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
-    },
-    [topicId, topicTitle, recordTopicActivity, recordStageComplete],
-  );
-
   const renderActiveCanvas = () => {
     switch (currentStage) {
       case "concept":
@@ -274,13 +265,6 @@ export function DoublyLinkedListStudio({
           <DllQuizStage
             savedScore={details?.quizScore ?? null}
             onSubmitQuiz={handleSubmitQuiz}
-          />
-        );
-      case "tutor":
-        return (
-          <DllTutorStage
-            askedIds={details?.tutorQuestionsAsked ?? []}
-            onExplorePrompt={handleExplorePrompt}
           />
         );
       case "progress":

@@ -19,7 +19,6 @@ import { LinkedListTryItWrapper } from "../linked-list-builder/LinkedListTryItWr
 import { SllPredictStage } from "./SllPredictStage";
 import { SllDebugStage } from "./SllDebugStage";
 import { SllQuizStage } from "./SllQuizStage";
-import { SllTutorStage } from "./SllTutorStage";
 import { SllProgressStage } from "./SllProgressStage";
 
 export interface SinglyLinkedListStudioProps {
@@ -214,14 +213,6 @@ export function SinglyLinkedListStudio({
     [topicId, topicTitle, recordTopicQuizScore, recordStageComplete],
   );
 
-  const handleExplorePrompt = React.useCallback(
-    (promptId: string) => {
-      recordTopicActivity(topicId, "tutorQuestionsAsked", promptId);
-      recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
-    },
-    [topicId, topicTitle, recordTopicActivity, recordStageComplete],
-  );
-
   const renderActiveCanvas = () => {
     switch (currentStage) {
       case "concept":
@@ -273,13 +264,6 @@ export function SinglyLinkedListStudio({
           <SllQuizStage
             savedScore={details?.quizScore ?? null}
             onSubmitQuiz={handleSubmitQuiz}
-          />
-        );
-      case "tutor":
-        return (
-          <SllTutorStage
-            askedIds={details?.tutorQuestionsAsked ?? []}
-            onExplorePrompt={handleExplorePrompt}
           />
         );
       case "progress":

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 3: Doubly Linked List Complete Studio (Native C11 Engine)", () => {
-  test("exercises all 8 stages, live C11 operations, bidirectional visualizer, themes, and progress", async ({
+  test("exercises all 7 stages, live C11 operations, bidirectional visualizer, themes, and progress", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -99,15 +99,17 @@ test.describe("Topic 3: Doubly Linked List Complete Studio (Native C11 Engine)",
     await page.getByRole("button", { name: /Submit Quiz Answers/i }).click();
     await expect(page.getByText(/Score: 6 \/ 6/i)).toBeVisible();
 
-    // 07 AI Tutor
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Doubly Linked List Study Tutor/i)).toBeVisible();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page.getByText(/Why would I use a Doubly Linked List instead of a Singly Linked List\?/i).click();
     await expect(page.getByText(/Use a DLL when you need two-way traversal/i)).toBeVisible();
 
-    // 08 Progress
-    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress
+    await page.getByRole("button", { name: /07 Progress/i }).click();
     await expect(page.getByText(/Doubly Linked List Progress/i)).toBeVisible();
     await expect(page.getByText(/Stages Visited/i)).toBeVisible();
     await expect(page.getByText(/Activities Completed/i)).toBeVisible();

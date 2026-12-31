@@ -18,7 +18,6 @@ import { GraphTryItStage } from "./GraphTryItStage";
 import { GraphPredictStage } from "./GraphPredictStage";
 import { GraphDebugStage } from "./GraphDebugStage";
 import { GraphQuizStage } from "./GraphQuizStage";
-import { GraphTutorStage } from "./GraphTutorStage";
 import { GraphProgressStage } from "./GraphProgressStage";
 
 export interface GraphsStudioProps {
@@ -327,16 +326,6 @@ export function GraphsStudio({
             onQuizSubmitted={(score, total) => {
               recordTopicQuizScore(topicId, score, total);
               recordStageComplete(topicId, topicTitle, "quiz", "06 Topic Quiz");
-            }}
-          />
-        );
-      case "tutor":
-        return (
-          <GraphTutorStage
-            askedQuestions={details?.tutorQuestionsAsked ?? []}
-            onQuestionAsked={(qKey) => {
-              recordTopicActivity(topicId, "tutorQuestionsAsked", qKey);
-              recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
             }}
           />
         );

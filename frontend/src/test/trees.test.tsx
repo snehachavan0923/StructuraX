@@ -162,8 +162,5 @@ describe("TreesStudio UI", () => {
     expect(screen.getAllByText(/2\. Binary Trees: Array & Linked Representations/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/4\. BST Deletion/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/5\. Tree Traversals/i).length).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getByRole("button", { name: /AI Tutor/i }));
-    expect(screen.getByText(/Live Gemini \+ Curated Offline/i)).toBeDefined();
   });
 });

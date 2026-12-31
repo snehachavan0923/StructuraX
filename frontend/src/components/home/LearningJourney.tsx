@@ -70,15 +70,6 @@ const JOURNEY_STAGES: JourneyStage[] = [
   },
   {
     num: "07",
-    label: "AI Tutor",
-    headline: "Unpack subtle edge cases in context",
-    explanation:
-      "Explore guided study questions and conceptual hints scoped strictly to the topic and algorithm currently open.",
-    studentAction: "Browse structured intuition prompts & hints.",
-    outcome: "Deeper understanding of why designs work.",
-  },
-  {
-    num: "08",
     label: "Progress Tracking",
     headline: "Authentic mastery synced to your account",
     explanation:
@@ -101,7 +92,7 @@ export function LearningJourney() {
             How StructureX Works
           </span>
           <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-            One Guided Eight-Stage Learning Journey
+            One Guided Seven-Stage Learning Journey
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
             Every DSA topic follows the same structured progression—select any stage below to see
@@ -120,8 +111,8 @@ export function LearningJourney() {
 
             <div
               role="tablist"
-              aria-label="Eight-stage learning journey"
-              className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-8 lg:gap-2"
+              aria-label="Seven-stage learning journey"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-7 lg:gap-2"
             >
               {JOURNEY_STAGES.map((stage, idx) => {
                 const isSelected = idx === activeIndex;

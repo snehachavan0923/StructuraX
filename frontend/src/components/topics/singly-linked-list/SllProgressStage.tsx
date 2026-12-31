@@ -11,7 +11,6 @@ import {
   SLL_DEBUG_CHALLENGES,
   SLL_PREDICTION_CHALLENGES,
   SLL_QUIZ_QUESTIONS,
-  SLL_TUTOR_PROMPTS,
 } from "./sllData";
 
 export interface SllProgressStageProps {
@@ -32,7 +31,9 @@ export function SllProgressStage({
   onResetProgress,
 }: SllProgressStageProps) {
   const safe: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
-  const visitedStages = safe.stagesVisited ?? [];
+  const visitedStages = (safe.stagesVisited ?? []).filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  );
   const masteredCount = ACTIVE_STAGES.filter((s) => completedStageIds.includes(s.id)).length;
 
   const activityRows = [
@@ -74,12 +75,6 @@ export function SllProgressStage({
           : "Not submitted yet",
       completed: completedStageIds.includes("quiz"),
       stage: "quiz" as LearningStageId,
-    },
-    {
-      label: "Tutor Questions Explored",
-      value: `${safe.tutorQuestionsAsked.length} / ${SLL_TUTOR_PROMPTS.length}`,
-      completed: completedStageIds.includes("tutor"),
-      stage: "tutor" as LearningStageId,
     },
   ];
 

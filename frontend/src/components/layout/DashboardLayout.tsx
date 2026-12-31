@@ -6,6 +6,7 @@ import { AppHeader } from "./AppHeader";
 import { AppSidebar } from "./AppSidebar";
 import { MobileNav } from "./MobileNav";
 import { cn } from "../../lib/utils";
+import { useFocusStore } from "../../stores/focus-store";
 
 export interface DashboardLayoutProps {
   children?: React.ReactNode;
@@ -19,10 +20,29 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   // If on a studio/learning route, provide a full-bleed container
   const isStudioRoute = location.pathname.startsWith("/learn/");
 
+  // Focus mode: auto-collapse the sidebar + slim the header while a studio
+  // is open; leaving studios restores the full layout. Manual overrides via
+  // the header toggle persist until the route type changes.
+  const focusMode = useFocusStore((s) => s.focusMode);
+  const setFocusMode = useFocusStore((s) => s.setFocusMode);
+  const toggleFocusMode = useFocusStore((s) => s.toggleFocusMode);
+
+  React.useEffect(() => {
+    setFocusMode(isStudioRoute);
+  }, [isStudioRoute, setFocusMode]);
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--background)] text-[var(--text-primary)]">
-      {/* Desktop Sidebar */}
-      <div className="hidden md:flex flex-shrink-0">
+      {/* Desktop Sidebar (slides to width 0 in focus mode) */}
+      <div
+        data-ui="app-sidebar"
+        className={cn(
+          "hidden overflow-hidden transition-[width] duration-300 ease-in-out md:flex md:flex-shrink-0",
+          focusMode ? "w-0" : "w-64",
+        )}
+        aria-hidden={focusMode || undefined}
+        inert={focusMode || undefined}
+      >
         <AppSidebar />
       </div>
 
@@ -34,7 +54,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <AppHeader onToggleMobileNav={() => setMobileNavOpen(true)} />
+        <AppHeader
+          onToggleMobileNav={() => setMobileNavOpen(true)}
+          focusMode={focusMode}
+          onToggleFocus={toggleFocusMode}
+        />
 
         {authErrorNotice && location.pathname !== "/login" && (
           <div

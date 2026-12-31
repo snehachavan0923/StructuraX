@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Activity, LogIn, LogOut, Menu, User } from "lucide-react";
+import { Activity, LogIn, LogOut, Menu, PanelLeftClose, PanelLeftOpen, User } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuthSession } from "../../auth/Auth0ProviderWithNavigate";
 import { ThemeToggle } from "../ui/theme-toggle";
@@ -12,9 +12,13 @@ import { StructuraXLogo } from "../brand/StructuraXLogo";
 
 export interface AppHeaderProps {
   onToggleMobileNav?: () => void;
+  /** When true the header slims down and hides breadcrumbs / engine chip. */
+  focusMode?: boolean;
+  /** Manual focus-mode control (sidebar collapse + header compaction). */
+  onToggleFocus?: () => void;
 }
 
-export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
+export function AppHeader({ onToggleMobileNav, focusMode = false, onToggleFocus }: AppHeaderProps) {
   const location = useLocation();
   const [health, setHealth] = React.useState<HealthResponse | null>(null);
   const { isConfigured, isAuthenticated, isLoading, user, studentProfile, loginWithGoogle, logout } =
@@ -89,7 +93,12 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
   const isEngineHealthy = health?.engine?.status === "healthy";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-[var(--nav-border)] bg-[var(--nav-bg-translucent)] px-4 text-[var(--nav-fg)] shadow-[var(--nav-shadow)] backdrop-blur-md transition-colors">
+    <header
+      className={cn(
+        "sticky top-0 z-30 flex w-full items-center justify-between border-b border-[var(--nav-border)] bg-[var(--nav-bg-translucent)] px-4 text-[var(--nav-fg)] shadow-[var(--nav-shadow)] backdrop-blur-md transition-[height,color] duration-200",
+        focusMode ? "h-11" : "h-16",
+      )}
+    >
       <div className="flex min-w-0 items-center gap-3">
         {onToggleMobileNav && (
           <button
@@ -102,6 +111,24 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
           </button>
         )}
 
+        {onToggleFocus && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="iconSm"
+            aria-label={focusMode ? "Exit focus mode" : "Enter focus mode"}
+            title={focusMode ? "Exit focus mode (show sidebar)" : "Focus mode (hide sidebar)"}
+            onClick={onToggleFocus}
+            className="hidden shrink-0 text-[var(--nav-fg-secondary)] hover:bg-[var(--nav-surface-hover)] hover:text-[var(--nav-fg)] md:flex"
+          >
+            {focusMode ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
+        )}
+
         <Link
           to="/"
           aria-label="StructureX Home"
@@ -110,37 +137,41 @@ export function AppHeader({ onToggleMobileNav }: AppHeaderProps) {
           <StructuraXLogo size="md" tone="nav" wordmarkClassName="hidden sm:flex" />
         </Link>
 
-        <div className="hidden h-5 w-px bg-[var(--nav-border)] sm:block" />
+        <div className={cn("hidden h-5 w-px bg-[var(--nav-border)] sm:block", focusMode && "sm:hidden")} />
 
-        <div className="hidden min-w-0 max-w-[240px] overflow-hidden md:block xl:max-w-[420px]">
-          <Breadcrumbs items={breadcrumbItems} tone="nav" />
-        </div>
+        {!focusMode && (
+          <div className="hidden min-w-0 max-w-[240px] overflow-hidden md:block xl:max-w-[420px]">
+            <Breadcrumbs items={breadcrumbItems} tone="nav" />
+          </div>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-2.5">
         {/* C Engine connection status indicator */}
-        <div
-          title={isEngineHealthy ? "Native C DSA Engine: Online" : "Native C DSA Engine: Offline / Initializing"}
-          className="hidden items-center gap-1.5 rounded-lg border border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)] px-2.5 py-1.5 font-mono text-xs xl:flex"
-        >
-          <Activity
-            className={cn(
-              "h-3.5 w-3.5",
-              isEngineHealthy
-                ? "text-[var(--nav-status-online)]"
-                : "animate-pulse text-[var(--nav-status-pending)]",
-            )}
-          />
-          <span className="hidden text-[var(--nav-fg-secondary)] md:inline">C-Engine</span>
-          <span
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              isEngineHealthy
-                ? "bg-[var(--nav-status-online)]"
-                : "bg-[var(--nav-status-pending)]",
-            )}
-          />
-        </div>
+        {!focusMode && (
+          <div
+            title={isEngineHealthy ? "Native C DSA Engine: Online" : "Native C DSA Engine: Offline / Initializing"}
+            className="hidden items-center gap-1.5 rounded-lg border border-[var(--nav-chip-border)] bg-[var(--nav-chip-bg)] px-2.5 py-1.5 font-mono text-xs xl:flex"
+          >
+            <Activity
+              className={cn(
+                "h-3.5 w-3.5",
+                isEngineHealthy
+                  ? "text-[var(--nav-status-online)]"
+                  : "animate-pulse text-[var(--nav-status-pending)]",
+              )}
+            />
+            <span className="hidden text-[var(--nav-fg-secondary)] md:inline">C-Engine</span>
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                isEngineHealthy
+                  ? "bg-[var(--nav-status-online)]"
+                  : "bg-[var(--nav-status-pending)]",
+              )}
+            />
+          </div>
+        )}
 
         <ThemeToggle variant="buttons" tone="nav" />
 

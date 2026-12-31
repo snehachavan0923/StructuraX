@@ -102,15 +102,15 @@ test.describe("StructureX Public Home, Dashboard & Unified Studio UI", () => {
     await expect(page.getByRole("heading", { name: "Singly Linked List", exact: true }).first()).toBeVisible();
     await expect(page.getByText("Singly Linked List Concepts")).toBeVisible();
 
-    // Verify all 8 stages are accessible
+    // Verify all 7 stages are accessible
     await expect(page.getByRole("button", { name: /01 Learn Concept/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /02 Watch Animation/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /03 Try It Yourself/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /04 Predict Step/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /05 Debugging/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /06 Topic Quiz/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /07 AI Tutor/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /08 Progress/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open AI tutor chat" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /07 Progress/i })).toBeVisible();
 
     // Verify STRICT EXCLUSION: No learner-facing C code inspector pane
     await expect(page.getByText("C Code")).not.toBeVisible();
@@ -138,14 +138,16 @@ test.describe("StructureX Public Home, Dashboard & Unified Studio UI", () => {
     await page.getByRole("button", { name: /06 Topic Quiz/i }).click();
     await page.getByRole("button", { name: /A data value and a next pointer/i }).click();
 
-    // Navigate to Stage 7: AI Tutor
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // Open AI tutor panel
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByRole("heading", { name: /Singly Linked List Study Tutor/i })).toBeVisible();
     await page.getByRole("button", { name: /Why do we set new_node->next = head BEFORE/i }).click();
     await expect(page.getByText(/head is your only bookmark to the first node/i)).toBeVisible();
 
-    // Navigate to Stage 8: Progress
-    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // Navigate to Stage 7: Progress
+    await page.getByRole("button", { name: /07 Progress/i }).click();
     await expect(page.getByRole("heading", { name: /Singly Linked List Progress/i })).toBeVisible();
   });
 

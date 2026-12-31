@@ -23,7 +23,6 @@ import { ADVANCED_TREE_IMPLS } from "../tree-builder/treeBuilderCore";
 import { AdvTreePredictStage } from "./AdvTreePredictStage";
 import { AdvTreeDebugStage } from "./AdvTreeDebugStage";
 import { AdvTreeQuizStage } from "./AdvTreeQuizStage";
-import { AdvTreeTutorStage } from "./AdvTreeTutorStage";
 import { AdvTreeProgressStage } from "./AdvTreeProgressStage";
 
 export interface AdvancedTreesStudioProps {
@@ -347,16 +346,6 @@ export function AdvancedTreesStudio({
             onQuizSubmitted={(score, total) => {
               recordTopicQuizScore(topicId, score, total);
               recordStageComplete(topicId, topicTitle, "quiz", "06 Topic Quiz");
-            }}
-          />
-        );
-      case "tutor":
-        return (
-          <AdvTreeTutorStage
-            askedQuestions={details?.tutorQuestionsAsked ?? []}
-            onQuestionAsked={(qKey) => {
-              recordTopicActivity(topicId, "tutorQuestionsAsked", qKey);
-              recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
             }}
           />
         );

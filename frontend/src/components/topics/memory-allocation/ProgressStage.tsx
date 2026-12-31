@@ -11,7 +11,6 @@ import {
   DEBUG_CHALLENGES,
   MEMORY_QUIZ_QUESTIONS,
   PREDICTION_CHALLENGES,
-  TUTOR_PROMPTS,
 } from "./memoryData";
 
 export interface ProgressStageProps {
@@ -32,7 +31,9 @@ export function ProgressStage({
   onResetProgress,
 }: ProgressStageProps) {
   const safeDetails: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
-  const visitedStages = safeDetails.stagesVisited ?? [];
+  const visitedStages = (safeDetails.stagesVisited ?? []).filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  );
   const masteredActiveCount = ACTIVE_LEARNING_STAGES.filter((s) =>
     completedStageIds.includes(s.id),
   ).length;
@@ -76,12 +77,6 @@ export function ProgressStage({
           : "Not submitted yet",
       completed: completedStageIds.includes("quiz"),
       stage: "quiz" as LearningStageId,
-    },
-    {
-      label: "Tutor Questions Explored",
-      value: `${safeDetails.tutorQuestionsAsked.length} / ${TUTOR_PROMPTS.length}`,
-      completed: completedStageIds.includes("tutor"),
-      stage: "tutor" as LearningStageId,
     },
   ];
 

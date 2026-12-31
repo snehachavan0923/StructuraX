@@ -20,7 +20,6 @@ import { BST_ONLY_IMPLS } from "../tree-builder/treeBuilderCore";
 import { TreePredictStage } from "./TreePredictStage";
 import { TreeDebugStage } from "./TreeDebugStage";
 import { TreeQuizStage } from "./TreeQuizStage";
-import { TreeTutorStage } from "./TreeTutorStage";
 import { TreeProgressStage } from "./TreeProgressStage";
 
 export interface TreesStudioProps {
@@ -325,16 +324,6 @@ export function TreesStudio({
             onQuizSubmitted={(score, total) => {
               recordTopicQuizScore(topicId, score, total);
               recordStageComplete(topicId, topicTitle, "quiz", "06 Topic Quiz");
-            }}
-          />
-        );
-      case "tutor":
-        return (
-          <TreeTutorStage
-            askedQuestions={details?.tutorQuestionsAsked ?? []}
-            onQuestionAsked={(qKey) => {
-              recordTopicActivity(topicId, "tutorQuestionsAsked", qKey);
-              recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
             }}
           />
         );

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
-  test("completes all 8 stages without Stage Guide, verifies simulation & progress separation", async ({
+  test("completes all 7 stages without Stage Guide, verifies simulation & progress separation", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -111,20 +111,22 @@ test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
     await page.getByRole("button", { name: "Submit Quiz Answers" }).click();
     await expect(page.getByText("Score: 6 / 6 (100%)")).toBeVisible();
 
-    // 07 AI Tutor: verify offline notice & expand a question
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor: verify offline notice & expand a question
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /Why does malloc\(\) leave boxes uninitialized/i })
       .click();
     await expect(page.getByText(/Write values into malloc\(\) memory before reading/i)).toBeVisible();
 
-    // 08 Progress: verify separated visited vs completed counts & reload persistence
-    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress: verify separated visited vs completed counts & reload persistence
+    await page.getByRole("button", { name: /07 Progress/i }).click();
     await expect(page.getByText("Stages Visited")).toBeVisible();
     await expect(page.getByText("Activities Completed")).toBeVisible();
-    await expect(page.getByText("8 / 8").last()).toBeVisible();
-    await expect(page.getByText("7 / 7 stages")).toBeVisible();
+    await expect(page.getByText("7 / 7").last()).toBeVisible();
+    await expect(page.getByText("6 / 6 stages")).toBeVisible();
     await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
 
     // Theme switching still works cleanly
@@ -135,8 +137,8 @@ test.describe("Topic 1: Static & Dynamic Memory Allocation Studio", () => {
 
     // Reload and verify persisted progress remains
     await page.reload();
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText("7 / 7 stages")).toBeVisible();
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText("6 / 6 stages")).toBeVisible();
     await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

@@ -31,7 +31,9 @@ export function QueueProgressStage({
   onResetProgress,
 }: QueueProgressStageProps) {
   const safe: TopicMasteryDetails = { ...EMPTY_TOPIC_DETAILS, ...details };
-  const visitedStages = safe.stagesVisited ?? [];
+  const visitedStages = (safe.stagesVisited ?? []).filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  );
   const masteredCount = ACTIVE_STAGES.filter((s) => completedStageIds.includes(s.id)).length;
 
   const activityRows = [

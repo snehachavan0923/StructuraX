@@ -27,7 +27,6 @@ import { StackTryItWrapper } from "../stack-builder/StackTryItWrapper";
 import { StackPredictStage } from "./StackPredictStage";
 import { StackDebugStage } from "./StackDebugStage";
 import { StackQuizStage } from "./StackQuizStage";
-import { StackTutorStage } from "./StackTutorStage";
 import { StackProgressStage } from "./StackProgressStage";
 
 export interface StacksStudioProps {
@@ -238,14 +237,6 @@ export function StacksStudio({
     [topicId, topicTitle, recordTopicQuizScore, recordStageComplete],
   );
 
-  const handleExplorePrompt = React.useCallback(
-    (promptId: string) => {
-      recordTopicActivity(topicId, "tutorQuestionsAsked", promptId);
-      recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
-    },
-    [topicId, topicTitle, recordTopicActivity, recordStageComplete],
-  );
-
   const renderActiveCanvas = () => {
     switch (currentStage) {
       case "concept":
@@ -297,13 +288,6 @@ export function StacksStudio({
           <StackQuizStage
             savedScore={details?.quizScore ?? null}
             onSubmitQuiz={handleSubmitQuiz}
-          />
-        );
-      case "tutor":
-        return (
-          <StackTutorStage
-            askedIds={details?.tutorQuestionsAsked ?? []}
-            onExplorePrompt={handleExplorePrompt}
           />
         );
       case "progress":

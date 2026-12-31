@@ -20,6 +20,7 @@ import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { useProgressStore } from "../stores/progress-store";
 import { CURRICULUM_TOPICS } from "../data/navigation";
+import { LEARNING_STAGES } from "../components/studio/TopicWorkspaceLayout";
 import { cn } from "../lib/utils";
 
 export default function DashboardPage() {
@@ -70,9 +71,13 @@ export default function DashboardPage() {
 
   const resumeTitle = lastVisitedTopic ? lastVisitedTopic.title : "Static & Dynamic Memory";
   const resumePath = lastVisitedTopic ? lastVisitedTopic.path : "/learn/static-dynamic-memory";
-  const resumeCompleted = lastVisitedTopic
-    ? completedStages[lastVisitedTopic.id]?.length ?? 0
-    : completedStages["static-dynamic-memory"]?.length ?? 0;
+  const resumeCompletedRaw = lastVisitedTopic
+    ? completedStages[lastVisitedTopic.id] ?? []
+    : completedStages["static-dynamic-memory"] ?? [];
+  // Ignore legacy stage ids (e.g. the removed "tutor" stage)
+  const resumeCompleted = resumeCompletedRaw.filter((id) =>
+    LEARNING_STAGES.some((st) => st.id === id),
+  ).length;
   const ResumeIcon = lastVisitedTopic
     ? CURRICULUM_TOPICS.find((cat) =>
         cat.subtopics?.some(
@@ -277,7 +282,7 @@ export default function DashboardPage() {
                   color: "var(--hero-fg)",
                 }}
               >
-                {resumeCompleted} / 8 stages
+                {resumeCompleted} / {LEARNING_STAGES.length} stages
               </div>
             </div>
           </div>

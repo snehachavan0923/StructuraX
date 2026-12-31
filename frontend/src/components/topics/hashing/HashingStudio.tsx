@@ -18,7 +18,6 @@ import { HashingTryItStage } from "./HashingTryItStage";
 import { HashingPredictStage } from "./HashingPredictStage";
 import { HashingDebugStage } from "./HashingDebugStage";
 import { HashingQuizStage } from "./HashingQuizStage";
-import { HashingTutorStage } from "./HashingTutorStage";
 import { HashingProgressStage } from "./HashingProgressStage";
 
 export interface HashingStudioProps {
@@ -328,16 +327,6 @@ export function HashingStudio({
             onQuizSubmitted={(score, total) => {
               recordTopicQuizScore(topicId, score, total);
               recordStageComplete(topicId, topicTitle, "quiz", "06 Topic Quiz");
-            }}
-          />
-        );
-      case "tutor":
-        return (
-          <HashingTutorStage
-            askedQuestions={details?.tutorQuestionsAsked ?? []}
-            onQuestionAsked={(qKey) => {
-              recordTopicActivity(topicId, "tutorQuestionsAsked", qKey);
-              recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
             }}
           />
         );

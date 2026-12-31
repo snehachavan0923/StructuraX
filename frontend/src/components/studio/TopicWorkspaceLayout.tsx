@@ -2,7 +2,6 @@ import * as React from "react";
 import { motion } from "framer-motion";
 import {
   BookOpen,
-  Bot,
   Brain,
   ChevronLeft,
   ChevronRight,
@@ -21,6 +20,7 @@ import { Badge } from "../ui/badge";
 import { cn } from "../../lib/utils";
 import { useReducedMotion } from "../../hooks/use-reduced-motion";
 import { useTheme } from "../../hooks/use-theme";
+import { useFocusStore } from "../../stores/focus-store";
 
 export type LearningStageId =
   | "concept"
@@ -29,7 +29,6 @@ export type LearningStageId =
   | "predict"
   | "debug"
   | "quiz"
-  | "tutor"
   | "progress";
 
 export interface LearningStageDef {
@@ -47,8 +46,7 @@ export const LEARNING_STAGES: LearningStageDef[] = [
   { id: "predict", index: 4, label: "04 Predict Step", shortLabel: "Predict", icon: Brain },
   { id: "debug", index: 5, label: "05 Debugging", shortLabel: "Debug", icon: Wrench },
   { id: "quiz", index: 6, label: "06 Topic Quiz", shortLabel: "Quiz", icon: HelpCircle },
-  { id: "tutor", index: 7, label: "07 AI Tutor", shortLabel: "AI Tutor", icon: Bot },
-  { id: "progress", index: 8, label: "08 Progress", shortLabel: "Progress", icon: Trophy },
+  { id: "progress", index: 7, label: "07 Progress", shortLabel: "Progress", icon: Trophy },
 ];
 
 export interface TopicWorkspaceLayoutProps {
@@ -80,6 +78,7 @@ export function TopicWorkspaceLayout({
   const hasSupportingPanel = Boolean(supportingPanelContent);
   const prefersReducedMotion = useReducedMotion();
   const { resolvedTheme } = useTheme();
+  const focusMode = useFocusStore((s) => s.focusMode);
   const animateStageTransition = resolvedTheme === "light" && !prefersReducedMotion;
   const currentStageDef = LEARNING_STAGES.find((s) => s.id === currentStage) || LEARNING_STAGES[0];
   const stageProgress = (currentStageDef.index / LEARNING_STAGES.length) * 100;
@@ -88,19 +87,30 @@ export function TopicWorkspaceLayout({
     <div className="flex h-full w-full flex-col overflow-hidden bg-[var(--background)] text-[var(--text-primary)]">
       {/* 1. Master Workspace Header */}
       <div className="flex flex-shrink-0 select-none flex-col border-b border-[var(--border-default)] bg-[var(--surface-panel)]">
-        {/* Top title and utility actions */}
-        <div className="flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4">
+        {/* Top title and utility actions (compacted in focus mode) */}
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4",
+            focusMode ? "h-9" : "h-14",
+          )}
+        >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="hidden rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] sm:inline-flex">
-              {categoryTitle}
-            </span>
-            <span className="hidden text-xs text-[var(--text-muted)] sm:inline">/</span>
+            {!focusMode && (
+              <>
+                <span className="hidden rounded-md border border-[var(--border-default)] bg-[var(--surface-subtle)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] sm:inline-flex">
+                  {categoryTitle}
+                </span>
+                <span className="hidden text-xs text-[var(--text-muted)] sm:inline">/</span>
+              </>
+            )}
             <h1 className="truncate font-display text-base font-bold tracking-tight text-[var(--text-primary)]">
               {topicTitle}
             </h1>
-            <Badge variant="cyan" className="ml-1 hidden text-[10px] sm:inline-flex">
-              8-Stage Studio
-            </Badge>
+            {!focusMode && (
+              <Badge variant="cyan" className="ml-1 hidden text-[10px] sm:inline-flex">
+                7-Stage Studio
+              </Badge>
+            )}
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-2">
@@ -117,13 +127,13 @@ export function TopicWorkspaceLayout({
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="px-1 font-mono text-xs text-[var(--text-secondary)]">
-                {currentStageDef.index} / 8
+                {currentStageDef.index} / {LEARNING_STAGES.length}
               </span>
               <Button
                 variant="ghost"
                 size="iconSm"
                 onClick={onNextStage}
-                disabled={currentStageDef.index >= 8}
+                disabled={currentStageDef.index >= LEARNING_STAGES.length}
                 title="Next Learning Stage"
                 aria-label="Next learning stage"
               >
@@ -154,10 +164,13 @@ export function TopicWorkspaceLayout({
           </div>
         </div>
 
-        {/* Eight-Stage Navigation Bar */}
+        {/* Stage Navigation Bar */}
         <div
           data-ui="stage-navigation"
-          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto bg-[var(--surface-subtle)] px-3 py-2"
+          className={cn(
+            "no-scrollbar flex items-center gap-1.5 overflow-x-auto bg-[var(--surface-subtle)] px-3",
+            focusMode ? "py-1" : "py-2",
+          )}
         >
           {LEARNING_STAGES.map((st) => {
             const Icon = st.icon;

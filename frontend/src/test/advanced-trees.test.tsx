@@ -275,7 +275,7 @@ describe("AdvancedTreesStudio UI", () => {
     useProgressStore.getState().resetTopicProgress("avl-trees");
   });
 
-  it("renders all 5 concept lessons, switches structures in Try It, and discloses offline AI Tutor", () => {
+  it("renders all 5 concept lessons and switches structures in Try It", () => {
     render(
       <MemoryRouter>
         <AdvancedTreesStudio
@@ -294,8 +294,5 @@ describe("AdvancedTreesStudio UI", () => {
     expect(screen.getByText(/Stage 03: Interactive Advanced Trees Sandbox/i)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Trie" }));
     expect(screen.getByRole("button", { name: "Prefix Search" })).toBeDefined();
-
-    fireEvent.click(screen.getByRole("button", { name: /07 AI Tutor/i }));
-    expect(screen.getByText(/Live Gemini \+ Curated Offline/i)).toBeDefined();
   });
 });

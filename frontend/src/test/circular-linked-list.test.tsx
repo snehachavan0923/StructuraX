@@ -285,13 +285,8 @@ describe("CircularLinkedListStudio Component Suite", () => {
     fireEvent.click(quizButton);
     expect(screen.getByText(/Stage 06: Circular Linked List Mastery Quiz/i)).toBeInTheDocument();
 
-    // Switch to Stage 07 Tutor
-    const tutorButton = screen.getByRole("button", { name: /07 AI Tutor/i });
-    fireEvent.click(tutorButton);
-    expect(screen.getByText(/Circular Linked List Study Tutor/i)).toBeInTheDocument();
-
-    // Switch to Stage 08 Progress
-    const progressButton = screen.getByRole("button", { name: /08 Progress/i });
+    // Switch to Stage 07 Progress
+    const progressButton = screen.getByRole("button", { name: /07 Progress/i });
     fireEvent.click(progressButton);
     expect(screen.getByText(/Circular Linked List Mastery/i)).toBeInTheDocument();
   });

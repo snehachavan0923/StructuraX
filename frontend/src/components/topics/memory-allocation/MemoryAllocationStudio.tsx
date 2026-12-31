@@ -16,7 +16,6 @@ import { TryItStage } from "./TryItStage";
 import { PredictStage } from "./PredictStage";
 import { DebugStage } from "./DebugStage";
 import { QuizStage } from "./QuizStage";
-import { TutorStage } from "./TutorStage";
 import { ProgressStage } from "./ProgressStage";
 
 export interface MemoryAllocationStudioProps {
@@ -165,14 +164,6 @@ export function MemoryAllocationStudio({
     [topicId, topicTitle, recordTopicQuizScore, recordStageComplete],
   );
 
-  const handleExplorePrompt = React.useCallback(
-    (promptId: string) => {
-      recordTopicActivity(topicId, "tutorQuestionsAsked", promptId);
-      recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
-    },
-    [topicId, topicTitle, recordTopicActivity, recordStageComplete],
-  );
-
   const renderActiveCanvas = () => {
     switch (currentStage) {
       case "concept":
@@ -218,13 +209,6 @@ export function MemoryAllocationStudio({
           <QuizStage
             savedScore={details?.quizScore ?? null}
             onSubmitQuiz={handleSubmitQuiz}
-          />
-        );
-      case "tutor":
-        return (
-          <TutorStage
-            askedIds={details?.tutorQuestionsAsked ?? []}
-            onExplorePrompt={handleExplorePrompt}
           />
         );
       case "progress":

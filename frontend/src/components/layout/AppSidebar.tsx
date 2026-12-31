@@ -221,7 +221,7 @@ export function AppSidebar({ className, onItemClick }: AppSidebarProps) {
             Native
           </span>
         </div>
-        <div className="mt-1 font-mono text-[10px] text-[var(--nav-fg-muted)]">v1.0.0 • 8-Stage Studio</div>
+        <div className="mt-1 font-mono text-[10px] text-[var(--nav-fg-muted)]">v1.0.0 • 7-Stage Studio</div>
       </div>
     </aside>
   );

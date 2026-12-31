@@ -18,7 +18,6 @@ import { PolyTryItStage } from "./PolyTryItStage";
 import { PolyPredictStage } from "./PolyPredictStage";
 import { PolyDebugStage } from "./PolyDebugStage";
 import { PolyQuizStage } from "./PolyQuizStage";
-import { PolyTutorStage } from "./PolyTutorStage";
 import { PolyProgressStage } from "./PolyProgressStage";
 
 export interface PolynomialApplicationsStudioProps {
@@ -212,14 +211,6 @@ export function PolynomialApplicationsStudio({
     [topicId, topicTitle, recordTopicQuizScore, recordStageComplete],
   );
 
-  const handleExplorePrompt = React.useCallback(
-    (promptId: string) => {
-      recordTopicActivity(topicId, "tutorQuestionsAsked", promptId);
-      recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
-    },
-    [topicId, topicTitle, recordTopicActivity, recordStageComplete],
-  );
-
   const renderActiveCanvas = () => {
     switch (currentStage) {
       case "concept":
@@ -269,13 +260,6 @@ export function PolynomialApplicationsStudio({
           <PolyQuizStage
             savedScore={details?.quizScore ?? null}
             onSubmitQuiz={handleSubmitQuiz}
-          />
-        );
-      case "tutor":
-        return (
-          <PolyTutorStage
-            askedIds={details?.tutorQuestionsAsked ?? []}
-            onExplorePrompt={handleExplorePrompt}
           />
         );
       case "progress":

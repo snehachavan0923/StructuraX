@@ -157,7 +157,7 @@ describe("GraphsStudio UI", () => {
     useProgressStore.getState().resetTopicProgress("graph-traversals");
   });
 
-  it("renders Concept lessons, Try It Directed/Weighted toggles, and offline AI Tutor", () => {
+  it("renders Concept lessons and Try It Directed/Weighted toggles", () => {
     render(
       <MemoryRouter>
         <GraphsStudio
@@ -174,8 +174,5 @@ describe("GraphsStudio UI", () => {
     expect(screen.getByText(/Stage 03: Interactive Graph Sandbox/i)).toBeDefined();
     expect(screen.getByRole("button", { name: "Directed" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Run Dijkstra" })).toBeDefined();
-
-    fireEvent.click(screen.getByRole("button", { name: /07 AI Tutor/i }));
-    expect(screen.getByText(/Live Gemini \+ Curated Offline/i)).toBeDefined();
   });
 });

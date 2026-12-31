@@ -80,7 +80,7 @@ export function HeroSection() {
             </li>
             <li className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
-              8-Stage Guided Mastery
+              7-Stage Guided Mastery
             </li>
             <li className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent-cyan)]" aria-hidden="true" />

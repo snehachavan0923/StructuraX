@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Applications)", () => {
-  test("exercises all 8 stages, Array & Linked List live C operations, applications, themes, and progress", async ({
+  test("exercises all 7 stages, Array & Linked List live C operations, applications, themes, and progress", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -110,19 +110,21 @@ test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Appl
     await page.getByRole("button", { name: /Submit Quiz \(6\/6\)/i }).click();
     await expect(page.getByText("Score: 6 / 6 (100%)")).toBeVisible();
 
-    // 07 AI Tutor
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /Should I choose an Array Stack or a Linked-List Stack/i })
       .click();
     await expect(page.getByText(/Choosing Between Array and Linked-List Stacks/i)).toBeVisible();
 
-    // 08 Progress & persistence
-    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress & persistence
+    await page.getByRole("button", { name: /07 Progress/i }).click();
     await expect(page.getByText("Stages Visited")).toBeVisible();
     await expect(page.getByText("Activities Completed")).toBeVisible();
-    await expect(page.getByText("7 / 7 stages")).toBeVisible();
+    await expect(page.getByText("6 / 6 stages")).toBeVisible();
 
     // Theme check
     await page.getByRole("button", { name: "Light", exact: true }).click();
@@ -132,8 +134,8 @@ test.describe("Topic 6: Complete Stack Learning Studio (Native C11 Engine + Appl
 
     // Persistence across reload
     await page.reload();
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText("7 / 7 stages")).toBeVisible();
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText("6 / 6 stages")).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

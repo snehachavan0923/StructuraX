@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 11: Graphs Learning Studio (Native C11 Graph Engine)", () => {
-  test("exercises all 8 stages, Matrix/List parity, BFS, DFS, Cycle, Components, Dijkstra, themes & reload persistence", async ({
+  test("exercises all 7 stages, Matrix/List parity, BFS, DFS, Cycle, Components, Dijkstra, themes & reload persistence", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -106,17 +106,19 @@ test.describe("Topic 11: Graphs Learning Studio (Native C11 Graph Engine)", () =
     await page.getByRole("button", { name: "Submit Quiz" }).click();
     await expect(page.getByText(/Score: 6 \/ 6 \(Passed\)/i)).toBeVisible();
 
-    // 07 AI Tutor
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /Why does Dijkstra require non-negative edge weights\?/i })
       .click();
     await expect(page.getByText(/Greedy settle min\(dist\[u\]\)/i)).toBeVisible();
 
-    // 08 Progress & Theme & Reload Persistence
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress & Theme & Reload Persistence
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText(/6 of 6 learning stages completed/i)).toBeVisible();
 
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -124,7 +126,7 @@ test.describe("Topic 11: Graphs Learning Studio (Native C11 Graph Engine)", () =
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
     await page.reload();
-    await page.getByRole("button", { name: /08 Progress/i }).click();
+    await page.getByRole("button", { name: /07 Progress/i }).click();
     await expect(page.getByText(/6 \/ 6/)).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

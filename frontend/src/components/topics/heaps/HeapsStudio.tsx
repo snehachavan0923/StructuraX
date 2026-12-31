@@ -19,7 +19,6 @@ import { HeapTryItWrapper } from "../heap-builder/HeapTryItWrapper";
 import { HeapPredictStage } from "./HeapPredictStage";
 import { HeapDebugStage } from "./HeapDebugStage";
 import { HeapQuizStage } from "./HeapQuizStage";
-import { HeapTutorStage } from "./HeapTutorStage";
 import { HeapProgressStage } from "./HeapProgressStage";
 
 export interface HeapsStudioProps {
@@ -325,16 +324,6 @@ export function HeapsStudio({
             onQuizSubmitted={(score, total) => {
               recordTopicQuizScore(topicId, score, total);
               recordStageComplete(topicId, topicTitle, "quiz", "06 Topic Quiz");
-            }}
-          />
-        );
-      case "tutor":
-        return (
-          <HeapTutorStage
-            askedQuestions={details?.tutorQuestionsAsked ?? []}
-            onQuestionAsked={(qKey) => {
-              recordTopicActivity(topicId, "tutorQuestionsAsked", qKey);
-              recordStageComplete(topicId, topicTitle, "tutor", "07 AI Tutor");
             }}
           />
         );

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)", () => {
-  test("exercises all 8 stages, live C11 BST operations & traversals, edge cases, themes, and progress", async ({
+  test("exercises all 7 stages, live C11 BST operations & traversals, edge cases, themes, and progress", async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -94,17 +94,19 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
     await page.getByRole("button", { name: "Submit Quiz" }).click();
     await expect(page.getByText(/Score: 6 \/ 6 \(Passed\)/i)).toBeVisible();
 
-    // 07 AI Tutor (honest offline disclosure)
-    await page.getByRole("button", { name: /07 AI Tutor/i }).click();
+    // AI Tutor (honest offline disclosure)
+    await page.getByRole("button", { name: "Open AI tutor chat" }).click();
     await expect(page.getByText(/Live Gemini \+ Curated Offline/i)).toBeVisible();
     await page
       .getByRole("button", { name: /How does BST deletion handle a node with two children/i })
       .click();
     await expect(page.getByText(/Inorder Successor = minimum key in right subtree/i)).toBeVisible();
 
-    // 08 Progress & persistence across reload
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+    await page.getByRole("button", { name: "Close AI tutor" }).click();
+
+    // 07 Progress & persistence across reload
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText(/6 of 6 learning stages completed/i)).toBeVisible();
 
     // Dark/Light theme verification
     await page.getByRole("button", { name: "Light", exact: true }).click();
@@ -113,8 +115,8 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
     await page.reload();
-    await page.getByRole("button", { name: /08 Progress/i }).click();
-    await expect(page.getByText(/7 of 7 learning stages completed/i)).toBeVisible();
+    await page.getByRole("button", { name: /07 Progress/i }).click();
+    await expect(page.getByText(/6 of 6 learning stages completed/i)).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -131,6 +133,9 @@ test.describe("Topic 8: Complete Trees Learning Studio (Native C11 BST Engine)",
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await openProtectedPath(page, "/learn/trees");
+
+    // Exit focus mode (auto-engaged on studio entry) to inspect the sidebar tree
+    await page.getByRole("button", { name: "Exit focus mode" }).click();
 
     // Sidebar displays Trees -> Binary Search Trees, Heaps, and Advanced Trees -> AVL, B-Tree, B+ Tree, Splay & Trie
     await expect(page.getByRole("link", { name: "Binary Search Trees" })).toBeVisible();

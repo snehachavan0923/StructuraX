@@ -144,7 +144,7 @@ describe("Singly Linked List C-Trace Player", () => {
   });
 });
 
-describe("SinglyLinkedListStudio 8-Stage Workspace", () => {
+describe("SinglyLinkedListStudio 7-Stage Workspace", () => {
   beforeEach(() => {
     localStorage.clear();
     useProgressStore.getState().resetTopicProgress("singly-linked-list");
@@ -185,8 +185,8 @@ describe("SinglyLinkedListStudio 8-Stage Workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Connect node20->next = node30/i }));
     expect(screen.getByText(/20->next points to 30 again/i)).toBeInTheDocument();
 
-    // Stage 08 Progress -> separated cards
-    fireEvent.click(screen.getByRole("button", { name: /08 Progress/i }));
+    // Stage 07 Progress -> separated cards
+    fireEvent.click(screen.getByRole("button", { name: /07 Progress/i }));
     expect(screen.getByText("Stages Visited")).toBeInTheDocument();
     expect(screen.getByText("Activities Completed")).toBeInTheDocument();
   });
