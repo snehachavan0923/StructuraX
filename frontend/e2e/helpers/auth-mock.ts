@@ -179,7 +179,7 @@ export async function installAuth0ProtocolMock(
     const url = new URL(route.request().url());
     authorizeUrls.push(url);
     const state = url.searchParams.get("state") || "";
-    const redirectUri = url.searchParams.get("redirect_uri") || "http://127.0.0.1:5174";
+    const redirectUri = url.searchParams.get("redirect_uri") || "http://localhost:5174";
     lastNonce = url.searchParams.get("nonce") || "";
     clientId = url.searchParams.get("client_id") || clientId;
 
@@ -234,7 +234,7 @@ export async function installAuth0ProtocolMock(
 
   await page.route("https://**.auth0.com/v2/logout**", async (route) => {
     const url = new URL(route.request().url());
-    const returnTo = url.searchParams.get("returnTo") || "http://127.0.0.1:5174/";
+    const returnTo = url.searchParams.get("returnTo") || "http://localhost:5174/";
     await route.fulfill({
       status: 302,
       headers: {

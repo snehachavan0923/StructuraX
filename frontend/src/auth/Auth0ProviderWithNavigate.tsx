@@ -3,6 +3,7 @@ import { Auth0Provider, useAuth0, type AppState } from "@auth0/auth0-react";
 import { useNavigate } from "react-router-dom";
 import {
   buildGoogleLoginOptions,
+  ensureCanonicalAuthOrigin,
   getAuth0EnvConfig,
   isAuth0Configured,
 } from "./auth-config";
@@ -175,6 +176,9 @@ function Auth0SessionBridge({ children }: { children: React.ReactNode }) {
   const loginWithGoogle = React.useCallback(
     async (returnTo?: string) => {
       setAuthErrorNotice(null);
+      // Browsing a loopback alias of the registered callback URL: relocate first,
+      // otherwise Auth0 answers with "Callback URL mismatch".
+      if (ensureCanonicalAuthOrigin(config)) return;
       await loginWithRedirect(buildGoogleLoginOptions(returnTo, config));
     },
     [config, loginWithRedirect],
