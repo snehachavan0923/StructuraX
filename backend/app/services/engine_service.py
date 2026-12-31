@@ -1,3 +1,5 @@
+from typing import Any
+
 from app.engine_bridge.cffi_bridge.engine import get_ffi
 from app.schemas.health import ComponentReport, ComponentStatus
 from app.schemas.trace import ExecutionTrace
@@ -262,4 +264,40 @@ class EngineService:
             operation_type,
             key,
             value,
+        )
+
+    def run_segment_tree_operation(
+        self,
+        daily_minutes: list[int],
+        operation_type: int,
+        left_idx: int = 0,
+        right_idx: int = 0,
+        update_idx: int = 0,
+        new_value: int = 0,
+    ) -> ExecutionTrace:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_segment_tree_operation
+
+        return call_segment_tree_operation(
+            load_engine(),
+            daily_minutes,
+            operation_type,
+            left_idx,
+            right_idx,
+            update_idx,
+            new_value,
+        )
+
+    def run_segment_tree_benchmark(
+        self,
+        sizes: list[int] | None = None,
+        queries_per_size: int = 500,
+    ) -> dict[str, Any]:
+        from app.engine_bridge.engine_loader.loader import load_engine
+        from app.engine_bridge.trace_parser.parser import call_segment_tree_benchmark
+
+        return call_segment_tree_benchmark(
+            load_engine(),
+            sizes=sizes,
+            queries_per_size=queries_per_size,
         )

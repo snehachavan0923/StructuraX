@@ -78,6 +78,95 @@ def test_execution_sll_reverse():
     assert data["final_state"]["nodes"] == [3, 2, 1]
 
 
+def test_execution_sll_insert_at_position_exact_pointers():
+    response = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "singly_linked_list",
+            "operation": 3,  # INSERT_AT
+            "current_list": [10, 20, 40],
+            "value": 30,
+            "position": 2,  # 3rd position (after 20, before 40)
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["validation"]["valid"] is True
+    assert data["final_state"] == {"size": 4, "nodes": [10, 20, 30, 40], "head": "node-0"}
+
+    events = data["events"]
+    alloc = next(e for e in events if e["event_type"] == "ALLOCATE_NODE")
+    assert alloc["node_id"] == "node-3"
+    assert alloc["payload"]["value"] == 30
+    assert alloc["payload"]["address"] == "0x40"
+
+    set_nexts = [e for e in events if e["event_type"] == "SET_NEXT"]
+    assert len(set_nexts) == 2
+    assert set_nexts[0]["node_id"] == "node-3"
+    assert set_nexts[0]["payload"]["pred"] == "node-1"
+    assert set_nexts[0]["payload"]["target"] == "node-2"
+    assert set_nexts[1]["node_id"] == "node-1"
+    assert set_nexts[1]["payload"]["target"] == "node-3"
+
+
+def test_execution_sll_insertion_scenarios():
+    # Empty list -> INSERT_FRONT
+    r_empty = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "singly_linked_list",
+            "operation": 1,
+            "current_list": [],
+            "value": 10,
+            "position": 0,
+        },
+    )
+    assert r_empty.status_code == 200
+    assert r_empty.json()["final_state"] == {"size": 1, "nodes": [10], "head": "node-0"}
+
+    # Single node -> INSERT_BACK
+    r_single = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "singly_linked_list",
+            "operation": 2,
+            "current_list": [10],
+            "value": 20,
+            "position": 0,
+        },
+    )
+    assert r_single.status_code == 200
+    assert r_single.json()["final_state"] == {"size": 2, "nodes": [10, 20], "head": "node-0"}
+
+    # Beginning -> INSERT_AT pos 0 updates head
+    r_beg = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "singly_linked_list",
+            "operation": 3,
+            "current_list": [10, 20, 40],
+            "value": 5,
+            "position": 0,
+        },
+    )
+    assert r_beg.status_code == 200
+    assert r_beg.json()["final_state"] == {"size": 4, "nodes": [5, 10, 20, 40], "head": "node-3"}
+
+    # End -> INSERT_AT pos 3 links tail->newNode and newNode->NULL
+    r_end = client.post(
+        "/api/v1/execution/run",
+        json={
+            "topic": "singly_linked_list",
+            "operation": 3,
+            "current_list": [10, 20, 40],
+            "value": 50,
+            "position": 3,
+        },
+    )
+    assert r_end.status_code == 200
+    assert r_end.json()["final_state"] == {"size": 4, "nodes": [10, 20, 40, 50], "head": "node-0"}
+
+
 def test_execution_dll_operations():
     # Insert front in DLL
     response = client.post(

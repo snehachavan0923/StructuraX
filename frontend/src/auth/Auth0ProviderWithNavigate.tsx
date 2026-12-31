@@ -15,6 +15,7 @@ import {
   type StudentProfileResponse,
 } from "../lib/api";
 import { useProgressStore } from "../stores/progress-store";
+import { useStudyTimerStore } from "../stores/study-timer-store";
 
 export interface AuthUserSummary {
   sub?: string;
@@ -180,6 +181,7 @@ function Auth0SessionBridge({ children }: { children: React.ReactNode }) {
   );
 
   const logout = React.useCallback(async () => {
+    await useStudyTimerStore.getState().resetForLogout();
     syncedSubRef.current = null;
     setStudentProfile(null);
     setAuthErrorNotice(null);

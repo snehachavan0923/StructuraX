@@ -20,6 +20,7 @@ import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { useProgressStore } from "../stores/progress-store";
 import { CURRICULUM_TOPICS } from "../data/navigation";
+import { StudyHoursAnalytics } from "../components/dashboard/StudyHoursAnalytics";
 import { cn } from "../lib/utils";
 
 export default function DashboardPage() {
@@ -328,6 +329,9 @@ export default function DashboardPage() {
           );
         })}
       </div>
+
+      {/* Study Hours Analytics (Segment Tree powered) */}
+      <StudyHoursAnalytics />
 
       {/* Recommended + Activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

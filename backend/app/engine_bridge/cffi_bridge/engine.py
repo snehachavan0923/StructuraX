@@ -110,6 +110,22 @@ ffi.cdef(
         int key,
         int value
     );
+
+    char *structurax_segment_tree_execute(
+        const int *daily_minutes,
+        int count,
+        int operation_type,
+        int left_idx,
+        int right_idx,
+        int update_idx,
+        int new_value
+    );
+
+    char *structurax_segment_tree_benchmark(
+        const int *sizes,
+        int size_count,
+        int queries_per_size
+    );
     """
 )
 

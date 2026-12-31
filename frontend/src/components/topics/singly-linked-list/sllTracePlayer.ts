@@ -273,35 +273,76 @@ export function buildSllTraceFrames(
           lastUnwoundId = targetId;
         } else if (trace.operation === "INSERT_FRONT" && targetId) {
           activeLineId = "set_next";
+          const nextTarget =
+            "target" in payload
+              ? (payload.target as string | null)
+              : headId;
           nodes = nodes.map((n) =>
-            n.id === targetId ? { ...n, nextId: headId } : n,
+            n.id === targetId ? { ...n, nextId: nextTarget } : n,
           );
           pointers = { newNode: targetId };
-          explanation = `Connected new node's next arrow to the current head (${nodeValueLabel(nodes, headId)}) so the existing list is not lost.`;
+          explanation = `Connected new node's next arrow to the current head (${nodeValueLabel(nodes, nextTarget)}) so the existing list is not lost.`;
         } else if (trace.operation === "INSERT_BACK" && targetId && allocatedId) {
           activeLineId = "link_tail";
+          const nextTarget =
+            "target" in payload && typeof payload.target === "string"
+              ? payload.target
+              : allocatedId;
           nodes = nodes.map((n) =>
-            n.id === targetId ? { ...n, nextId: allocatedId } : n,
+            n.id === targetId ? { ...n, nextId: nextTarget } : n,
           );
-          pointers = { curr: targetId, newNode: allocatedId };
-          explanation = `Connected tail node ${nodeValueLabel(nodes, targetId)}'s next arrow to the new node.`;
+          pointers = { curr: targetId, newNode: nextTarget };
+          explanation = `Connected tail node ${nodeValueLabel(nodes, targetId)}'s next arrow to the new node (${nodeValueLabel(nodes, nextTarget)}).`;
         } else if (trace.operation === "INSERT_AT" && targetId && allocatedId) {
           if (targetId === allocatedId) {
-            activeLineId = "link_new";
-            const pred = nodes.find((n) => n.id === (lastVisitedId ?? "node-0"));
-            const successorId = pred?.nextId ?? null;
-            nodes = nodes.map((n) =>
-              n.id === allocatedId ? { ...n, nextId: successorId } : n,
-            );
-            pointers = { newNode: allocatedId, curr: pred?.id ?? null };
-            explanation = `Connected new node's next arrow to ${nodeValueLabel(nodes, successorId)} first.`;
+            const hasPred = typeof payload.pred === "string";
+            const isPositionZero =
+              !hasPred &&
+              (typeof payload.desc === "string"
+                ? payload.desc.includes("head")
+                : (context.requestedPosition ?? 0) === 0);
+
+            if (isPositionZero) {
+              // Position 0: new_node->next = head
+              activeLineId = "set_next";
+              const nextTarget =
+                "target" in payload ? (payload.target as string | null) : headId;
+              nodes = nodes.map((n) =>
+                n.id === allocatedId ? { ...n, nextId: nextTarget } : n,
+              );
+              pointers = { newNode: allocatedId };
+              explanation = `Connected new node's next arrow to ${nodeValueLabel(nodes, nextTarget)} before updating head.`;
+            } else {
+              activeLineId = "link_new";
+              const inferredNextPred = trace.events
+                .slice(i + 1)
+                .find((e) => e.event_type === "SET_NEXT")?.node_id;
+              const predId =
+                typeof payload.pred === "string"
+                  ? payload.pred
+                  : (inferredNextPred ?? lastVisitedId ?? "node-0");
+              const pred = nodes.find((n) => n.id === predId);
+              const successorId =
+                "target" in payload
+                  ? (payload.target as string | null)
+                  : (pred?.nextId ?? null);
+              nodes = nodes.map((n) =>
+                n.id === allocatedId ? { ...n, nextId: successorId } : n,
+              );
+              pointers = { newNode: allocatedId, curr: pred?.id ?? null };
+              explanation = `Connected new node's next arrow to ${nodeValueLabel(nodes, successorId)} first.`;
+            }
           } else {
             activeLineId = "link_curr";
+            const nextTarget =
+              "target" in payload && typeof payload.target === "string"
+                ? payload.target
+                : allocatedId;
             nodes = nodes.map((n) =>
-              n.id === targetId ? { ...n, nextId: allocatedId } : n,
+              n.id === targetId ? { ...n, nextId: nextTarget } : n,
             );
-            pointers = { curr: targetId, newNode: allocatedId };
-            explanation = `Updated ${nodeValueLabel(nodes, targetId)}'s next arrow to point to the new node.`;
+            pointers = { curr: targetId, newNode: nextTarget };
+            explanation = `Updated ${nodeValueLabel(nodes, targetId)}'s next arrow to point to ${nodeValueLabel(nodes, nextTarget)}.`;
           }
         } else if (trace.operation === "DELETE_BACK" && targetId) {
           activeLineId = "unlink_tail";
@@ -369,12 +410,14 @@ export function buildSllTraceFrames(
           allocatedId
         ) {
           activeLineId = "update_head";
-          const oldHeadId = headId;
-          nodes = nodes.map((n) =>
-            n.id === allocatedId ? { ...n, nextId: oldHeadId } : n,
-          );
-          headId = allocatedId;
-          explanation = `Connected new node to old head and moved head to ${nodeValueLabel(nodes, headId)}.`;
+          const allocNode = nodes.find((n) => n.id === allocatedId);
+          if (allocNode && allocNode.nextId === null && headId !== null) {
+            nodes = nodes.map((n) =>
+              n.id === allocatedId ? { ...n, nextId: headId } : n,
+            );
+          }
+          headId = ev.node_id ?? allocatedId;
+          explanation = `Updated head to point to ${nodeValueLabel(nodes, headId)}.`;
         } else {
           activeLineId = "update_head";
           headId = ev.node_id;

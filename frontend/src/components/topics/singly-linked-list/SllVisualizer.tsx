@@ -132,6 +132,17 @@ export function SllVisualizer({
                     animate={{ opacity: isFreed ? 0.45 : 1, y: 0 }}
                     transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22 }}
                     className="flex flex-col items-center"
+                    data-testid={`sll-node-${node.id}`}
+                    data-node-id={node.id}
+                    data-node-value={node.value}
+                    data-node-address={node.address}
+                    data-next-address={
+                      pointsToNull
+                        ? "NULL"
+                        : nextTargetNode
+                          ? nextTargetNode.address
+                          : "UNRESOLVED"
+                    }
                   >
                     {/* Floating Pointer Badges */}
                     <div className="min-h-[26px] flex flex-wrap items-center justify-center gap-1 mb-1.5">
@@ -203,6 +214,7 @@ export function SllVisualizer({
                         viewBox="0 0 38 20"
                         fill="none"
                         aria-hidden="true"
+                        data-testid={`sll-arrow-${node.id}-to-${nextVisualNode.id}`}
                         className="flex-shrink-0"
                       >
                         <path
@@ -222,14 +234,58 @@ export function SllVisualizer({
                         viewBox="0 0 38 20"
                         fill="none"
                         aria-hidden="true"
+                        data-testid={`sll-back-arrow-${nextVisualNode.id}-to-${node.id}`}
                         className="flex-shrink-0"
                       >
                         <path d="M 36 10 H 8" stroke="var(--secondary)" strokeWidth="2.2" />
                         <polygon points="10,6 2,10 10,14" fill="var(--secondary)" />
                       </svg>
+                    ) : pointsToNull && !isFreed && !isDetached ? (
+                      <div className="flex items-center gap-2 font-mono text-xs">
+                        <svg
+                          width="28"
+                          height="20"
+                          viewBox="0 0 28 20"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M 2 10 H 20" stroke="var(--text-muted)" strokeWidth="2" />
+                          <polygon points="18,6 26,10 18,14" fill="var(--text-muted)" />
+                        </svg>
+                        <span
+                          data-testid={`sll-null-after-${node.id}`}
+                          className="rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--surface-panel)] px-2 py-1 text-[11px] font-bold text-[var(--text-muted)]"
+                        >
+                          NULL
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="ml-1 px-1 text-[10px] font-mono text-[var(--text-muted)]"
+                        >
+                          |
+                        </span>
+                      </div>
+                    ) : nextTargetNode ? (
+                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--accent-cyan)]">
+                        <svg
+                          width="28"
+                          height="20"
+                          viewBox="0 0 28 20"
+                          fill="none"
+                          aria-hidden="true"
+                          data-testid={`sll-link-${node.id}-to-${nextTargetNode.id}`}
+                        >
+                          <path d="M 2 10 H 20" stroke="var(--accent-cyan)" strokeWidth="2" />
+                          <polygon points="18,6 26,10 18,14" fill="var(--accent-cyan)" />
+                        </svg>
+                        <span className="rounded border border-[var(--accent-cyan)]/40 bg-[var(--accent-cyan-subtle)]/25 px-1.5 py-0.5 font-semibold">
+                          {nextTargetNode.address}
+                        </span>
+                      </div>
                     ) : (
                       <span
                         aria-hidden="true"
+                        data-testid={`sll-gap-${node.id}`}
                         className="px-1.5 text-[10px] font-mono text-[var(--text-muted)] border-b border-dashed border-[var(--border-strong)]"
                       >
                         {isDetached || isFreed ? "unlinked" : "gap"}
@@ -250,10 +306,38 @@ export function SllVisualizer({
                               <path d="M 2 10 H 24" stroke="var(--text-muted)" strokeWidth="2" />
                               <polygon points="22,6 30,10 22,14" fill="var(--text-muted)" />
                             </svg>
-                            <span className="rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--surface-panel)] px-2.5 py-1 font-bold text-[var(--text-muted)]">
+                            <span
+                              data-testid="sll-null-terminal"
+                              className="rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--surface-panel)] px-2.5 py-1 font-bold text-[var(--text-muted)]"
+                            >
                               NULL
                             </span>
                           </>
+                        ) : !pointsToNull && nextTargetNode && !isFreed && !isDetached ? (
+                          <>
+                            <svg
+                              width="28"
+                              height="20"
+                              viewBox="0 0 28 20"
+                              fill="none"
+                              aria-hidden="true"
+                              data-testid={`sll-link-${node.id}-to-${nextTargetNode.id}`}
+                            >
+                              <path d="M 2 10 H 20" stroke="var(--accent-cyan)" strokeWidth="2" />
+                              <polygon points="18,6 26,10 18,14" fill="var(--accent-cyan)" />
+                            </svg>
+                            <span className="rounded border border-[var(--accent-cyan)]/40 bg-[var(--accent-cyan-subtle)]/25 px-2 py-0.5 text-[11px] font-bold text-[var(--accent-cyan)]">
+                              {nextTargetNode.address}
+                            </span>
+                          </>
+                        ) : !pointsToNull && !nextTargetNode ? (
+                          <span
+                            aria-hidden="true"
+                            data-testid={`sll-gap-${node.id}`}
+                            className="px-1.5 text-[10px] font-mono text-[var(--text-muted)] border-b border-dashed border-[var(--border-strong)]"
+                          >
+                            gap
+                          </span>
                         ) : null}
                       </div>
                     )
