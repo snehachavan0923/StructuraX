@@ -31,8 +31,29 @@ test.describe("Topic 2: Singly Linked List Complete Studio (Native C11 Engine)",
     await page.getByRole("tab", { name: /04.*Linked List vs Array/i }).click();
     await expect(page.getByText("Array (Contiguous Row)")).toBeVisible();
 
-    // 02 Watch Animation: verify C-engine-driven presets (Reverse List)
+    // 02 Watch Animation: verify Insert at Position regression (10->20->40 insert 30 at pos 2)
     await page.getByRole("button", { name: /02 Watch Animation/i }).click();
+    await page.getByRole("tab", { name: "07 Insert at Position" }).click();
+    await expect(page.getByText(/Native C11 Engine • Step 1\/7/i)).toBeVisible();
+    for (let i = 0; i < 6; i++) {
+      await page.getByRole("button", { name: "Step Forward" }).click();
+    }
+    await expect(page.getByText(/Native C11 Engine • Step 7\/7/i)).toBeVisible();
+    await expect(page.getByTestId("sll-node-node-0")).toHaveAttribute("data-node-address", "0x10");
+    await expect(page.getByTestId("sll-node-node-0")).toHaveAttribute("data-next-address", "0x20");
+    await expect(page.getByTestId("sll-node-node-1")).toHaveAttribute("data-node-address", "0x20");
+    await expect(page.getByTestId("sll-node-node-1")).toHaveAttribute("data-next-address", "0x40");
+    await expect(page.getByTestId("sll-node-node-3")).toHaveAttribute("data-node-address", "0x40");
+    await expect(page.getByTestId("sll-node-node-3")).toHaveAttribute("data-next-address", "0x30");
+    await expect(page.getByTestId("sll-node-node-2")).toHaveAttribute("data-node-address", "0x30");
+    await expect(page.getByTestId("sll-node-node-2")).toHaveAttribute("data-next-address", "NULL");
+    await expect(page.getByTestId("sll-arrow-node-0-to-node-1")).toBeVisible();
+    await expect(page.getByTestId("sll-arrow-node-1-to-node-3")).toBeVisible();
+    await expect(page.getByTestId("sll-arrow-node-3-to-node-2")).toBeVisible();
+    await expect(page.getByTestId("sll-null-terminal")).toBeVisible();
+    await expect(page.locator('[data-testid^="sll-gap-"]')).toHaveCount(0);
+
+    // Also verify Reverse List preset
     await page.getByRole("tab", { name: "12 Reverse List" }).click();
     await expect(page.getByText("Native C11 Trace", { exact: true })).toBeVisible();
     await expect(page.getByText(/Native C11 Engine • Step 1\/9/i)).toBeVisible();

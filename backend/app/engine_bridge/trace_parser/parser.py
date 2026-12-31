@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 from app.core.exceptions import EngineBridgeError
 from app.engine_bridge.cffi_bridge.engine import get_ffi
@@ -351,3 +352,60 @@ def call_hash_operation(
     finally:
         handle.library.structurax_free_string(raw_pointer)
     return parse_trace(raw_json)
+
+
+def call_segment_tree_operation(
+    handle: EngineHandle,
+    daily_minutes: list[int],
+    operation_type: int,
+    left_idx: int = 0,
+    right_idx: int = 0,
+    update_idx: int = 0,
+    new_value: int = 0,
+) -> ExecutionTrace:
+    ffi = get_ffi()
+    c_arr = ffi.new(f"int[{len(daily_minutes)}]", daily_minutes) if daily_minutes else ffi.NULL
+    raw_pointer = handle.library.structurax_segment_tree_execute(
+        c_arr,
+        len(daily_minutes),
+        operation_type,
+        left_idx,
+        right_idx,
+        update_idx,
+        new_value,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute segment tree operation")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    return parse_trace(raw_json)
+
+
+def call_segment_tree_benchmark(
+    handle: EngineHandle,
+    sizes: list[int] | None = None,
+    queries_per_size: int = 500,
+) -> dict[str, Any]:
+    ffi = get_ffi()
+    use_sizes = sizes or [8, 64, 512, 4096]
+    c_sizes = ffi.new(f"int[{len(use_sizes)}]", use_sizes)
+    raw_pointer = handle.library.structurax_segment_tree_benchmark(
+        c_sizes,
+        len(use_sizes),
+        queries_per_size,
+    )
+    if raw_pointer == ffi.NULL:
+        raise EngineBridgeError("C engine failed to execute segment tree benchmark")
+    try:
+        raw_json = ffi.string(raw_pointer).decode("utf-8")
+    finally:
+        handle.library.structurax_free_string(raw_pointer)
+    try:
+        payload = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        raise EngineBridgeError("C engine returned invalid benchmark JSON") from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        raise EngineBridgeError("C engine benchmark payload missing results list")
+    return payload

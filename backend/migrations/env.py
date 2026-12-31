@@ -7,6 +7,8 @@ from app.models import (  # noqa: F401
     ExecutionLog,
     Student,
     StudentLearningState,
+    StudyHourRecord,
+    StudySession,
     SystemMetadata,
     TopicProgress,
 )

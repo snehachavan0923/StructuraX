@@ -127,6 +127,22 @@ STRUCTURAX_API char *structurax_hash_execute(
     int value
 );
 
+STRUCTURAX_API char *structurax_segment_tree_execute(
+    const int *daily_minutes,
+    int count,
+    int operation_type,
+    int left_idx,
+    int right_idx,
+    int update_idx,
+    int new_value
+);
+
+STRUCTURAX_API char *structurax_segment_tree_benchmark(
+    const int *sizes,
+    int size_count,
+    int queries_per_size
+);
+
 #ifdef __cplusplus
 }
 #endif

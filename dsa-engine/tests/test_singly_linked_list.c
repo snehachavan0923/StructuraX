@@ -32,6 +32,76 @@ static void test_sll_operations(void) {
     assert(strstr(trace, "[10,15,20,30]") != NULL);
     structurax_free_string(trace);
 
+    // 3b. Regression: [10, 20, 40] insert 30 at position 2 (3rd node) -> 0x10->0x20->0x40->0x30->NULL
+    int reg_vals[] = {10, 20, 40};
+    trace = structurax_sll_execute(reg_vals, 3, SLL_OP_INSERT_AT, 30, 2);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10,20,30,40]") != NULL);
+    assert(strstr(trace, "\"head\":\"node-0\"") != NULL);
+    assert(strstr(trace, "\"node_id\":\"node-1\"") != NULL);
+    assert(strstr(trace, "\"predecessor\":true") != NULL);
+    assert(strstr(trace, "\"value\":30,\"address\":\"0x40\",\"position\":2") != NULL);
+    assert(strstr(trace, "\"pred\":\"node-1\",\"target\":\"node-2\"") != NULL);
+    assert(strstr(trace, "\"node_id\":\"node-1\",\"payload\":{\"desc\":\"curr->next = new_node\",\"target\":\"node-3\"}") != NULL);
+    structurax_free_string(trace);
+
+    // 3c. Insert At position 0 (beginning) updates head and links new_node->next to old head
+    trace = structurax_sll_execute(reg_vals, 3, SLL_OP_INSERT_AT, 5, 0);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[5,10,20,40]") != NULL);
+    assert(strstr(trace, "\"head\":\"node-3\"") != NULL);
+    assert(strstr(trace, "\"target\":\"node-0\"") != NULL);
+    structurax_free_string(trace);
+
+    // 3d. Insert At end (position == size)
+    trace = structurax_sll_execute(reg_vals, 3, SLL_OP_INSERT_AT, 50, 3);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10,20,40,50]") != NULL);
+    assert(strstr(trace, "\"pred\":\"node-2\",\"target\":null") != NULL);
+    assert(strstr(trace, "\"target\":\"node-3\"") != NULL);
+    structurax_free_string(trace);
+
+    // 3e. Insert into empty list (front, back, position 0)
+    trace = structurax_sll_execute(NULL, 0, SLL_OP_INSERT_FRONT, 10, 0);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10]") != NULL);
+    assert(strstr(trace, "\"head\":\"node-0\"") != NULL);
+    structurax_free_string(trace);
+
+    trace = structurax_sll_execute(NULL, 0, SLL_OP_INSERT_BACK, 10, 0);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10]") != NULL);
+    assert(strstr(trace, "\"head\":\"node-0\"") != NULL);
+    structurax_free_string(trace);
+
+    trace = structurax_sll_execute(NULL, 0, SLL_OP_INSERT_AT, 10, 0);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10]") != NULL);
+    assert(strstr(trace, "\"head\":\"node-0\"") != NULL);
+    structurax_free_string(trace);
+
+    // 3f. Insert into single-node list (front, back, position 1)
+    int single_val[] = {10};
+    trace = structurax_sll_execute(single_val, 1, SLL_OP_INSERT_FRONT, 5, 0);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[5,10]") != NULL);
+    assert(strstr(trace, "\"head\":\"node-1\"") != NULL);
+    assert(strstr(trace, "\"target\":\"node-0\"") != NULL);
+    structurax_free_string(trace);
+
+    trace = structurax_sll_execute(single_val, 1, SLL_OP_INSERT_BACK, 20, 0);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10,20]") != NULL);
+    assert(strstr(trace, "\"target\":\"node-1\"") != NULL);
+    structurax_free_string(trace);
+
+    trace = structurax_sll_execute(single_val, 1, SLL_OP_INSERT_AT, 20, 1);
+    assert(trace != NULL);
+    assert(strstr(trace, "\"nodes\":[10,20]") != NULL);
+    assert(strstr(trace, "\"pred\":\"node-0\",\"target\":null") != NULL);
+    assert(strstr(trace, "\"target\":\"node-1\"") != NULL);
+    structurax_free_string(trace);
+
     // 4. Insert At (invalid position)
     trace = structurax_sll_execute(init_vals, 3, SLL_OP_INSERT_AT, 99, 10);
     assert(trace != NULL);

@@ -243,6 +243,12 @@ export interface ExecutionTrace {
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
+    total_minutes?: number;
+    ops_count?: number;
+    array?: number[];
+    tree_array?: number[];
+    result_minutes?: number;
+    query_range?: [number, number];
   };
   final_state: {
     size: number;
@@ -320,6 +326,12 @@ export interface ExecutionTrace {
     is_empty?: boolean;
     is_full?: boolean;
     result_value?: number;
+    total_minutes?: number;
+    ops_count?: number;
+    array?: number[];
+    tree_array?: number[];
+    result_minutes?: number;
+    query_range?: [number, number];
   };
   events: TraceEvent[];
   validation: {
@@ -807,6 +819,270 @@ export interface TutorChatResponse {
   provider: "live_gemini" | "curated_offline";
   model: string | null;
   fallback_reason: string | null;
+}
+
+export interface StudyHourRecordItem {
+  id: number;
+  study_date: string;
+  duration_minutes: number;
+  automatic_minutes: number;
+  manual_minutes: number;
+  source: "automatic" | "manual" | "mixed";
+  hours_decimal: number;
+  updated_at: string;
+}
+
+export interface TodayStudySummaryItem {
+  study_date: string;
+  automatic_minutes: number;
+  manual_minutes: number;
+  combined_minutes: number;
+}
+
+export interface StudySessionItem {
+  id: string;
+  topic_id: string | null;
+  topic_title: string | null;
+  status: "studying" | "paused" | "idle" | "ended";
+  started_at: string;
+  last_activity_at: string;
+  ended_at: string | null;
+  accumulated_seconds: number;
+  duration_minutes: number;
+  study_date: string;
+  source: "automatic";
+}
+
+export interface StudyChartPointItem {
+  study_date: string;
+  label: string;
+  duration_minutes: number;
+  hours_decimal: number;
+}
+
+export interface MostProductiveDayItem {
+  study_date: string;
+  duration_minutes: number;
+  hours_decimal: number;
+}
+
+export interface StudyHoursSummaryItem {
+  period: "week" | "month";
+  total_minutes: number;
+  total_hours: number;
+  daily_average_minutes: number;
+  daily_average_hours: number;
+  recorded_days: number;
+  most_productive_day: MostProductiveDayItem | null;
+  study_streak_days: number;
+  all_time_minutes: number;
+  segment_tree_array_size: number;
+}
+
+export interface StudyHoursDashboardResponse {
+  records: StudyHourRecordItem[];
+  chart_series: StudyChartPointItem[];
+  summary: StudyHoursSummaryItem;
+  today_summary: TodayStudySummaryItem;
+  session_history: StudySessionItem[];
+}
+
+export interface StudySessionActionResponse {
+  session: StudySessionItem | null;
+  today: TodayStudySummaryItem;
+  already_ended: boolean;
+}
+
+export interface StudyRangeQueryResponse {
+  start_date: string;
+  end_date: string;
+  total_minutes: number;
+  total_hours: number;
+  days_in_range: number;
+  recorded_days_in_range: number;
+  daily_minutes: number[];
+  tree_array: number[];
+  ops_count: number;
+  c_engine_trace: ExecutionTrace;
+}
+
+export interface ComplexityComparisonItem {
+  operation: string;
+  segment_tree: string;
+  brute_force: string;
+}
+
+export interface BenchmarkMeasurementItem {
+  size: number;
+  seg_build_time_us: number;
+  seg_build_ops: number;
+  seg_query_time_us: number;
+  seg_query_ops: number;
+  brute_query_time_us: number;
+  brute_query_ops: number;
+  seg_update_time_us: number;
+  seg_update_ops: number;
+  brute_update_time_us: number;
+  brute_update_ops: number;
+  checksum_match: boolean;
+}
+
+export interface StudyBenchmarkResponse {
+  schema_version: string;
+  queries_per_size: number;
+  theoretical_complexities: ComplexityComparisonItem[];
+  measurements: BenchmarkMeasurementItem[];
+}
+
+export async function fetchStudyHoursDashboard(
+  period: "week" | "month" = "week",
+): Promise<StudyHoursDashboardResponse> {
+  const response = await apiClient.get<StudyHoursDashboardResponse>("/study-hours", {
+    params: { period },
+  });
+  return response.data;
+}
+
+export async function upsertStudyHourRecord(payload: {
+  study_date: string;
+  hours: number;
+  minutes: number;
+}): Promise<StudyHourRecordItem> {
+  const response = await apiClient.put<StudyHourRecordItem>("/study-hours", payload);
+  return response.data;
+}
+
+export async function updateStudyHourRecord(
+  recordId: number,
+  payload: {
+    study_date?: string;
+    hours?: number;
+    minutes?: number;
+  },
+): Promise<StudyHourRecordItem> {
+  const response = await apiClient.patch<StudyHourRecordItem>(
+    `/study-hours/${recordId}`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function deleteStudyHourRecord(recordId: number): Promise<void> {
+  await apiClient.delete(`/study-hours/${recordId}`);
+}
+
+export async function queryStudyHoursRange(payload: {
+  start_date: string;
+  end_date: string;
+}): Promise<StudyRangeQueryResponse> {
+  const response = await apiClient.post<StudyRangeQueryResponse>(
+    "/study-hours/range-query",
+    payload,
+  );
+  return response.data;
+}
+
+export async function fetchStudyHoursBenchmark(
+  queriesPerSize = 500,
+): Promise<StudyBenchmarkResponse> {
+  const response = await apiClient.get<StudyBenchmarkResponse>("/study-hours/benchmark", {
+    params: { queries_per_size: queriesPerSize },
+  });
+  return response.data;
+}
+
+export async function fetchCurrentStudySession(): Promise<StudySessionActionResponse> {
+  const response = await apiClient.get<StudySessionActionResponse>("/study-sessions/current");
+  return response.data;
+}
+
+export async function startStudySessionApi(payload: {
+  topic_id?: string | null;
+  topic_title?: string | null;
+}): Promise<StudySessionActionResponse> {
+  const response = await apiClient.post<StudySessionActionResponse>(
+    "/study-sessions/start",
+    payload,
+  );
+  return response.data;
+}
+
+export async function heartbeatStudySessionApi(
+  sessionId: string,
+  payload: {
+    topic_id?: string | null;
+    topic_title?: string | null;
+    idempotency_key?: string;
+  },
+): Promise<StudySessionActionResponse> {
+  const response = await apiClient.post<StudySessionActionResponse>(
+    `/study-sessions/${encodeURIComponent(sessionId)}/heartbeat`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function pauseStudySessionApi(
+  sessionId: string,
+  payload: {
+    reason: "paused" | "idle";
+    idempotency_key?: string;
+  },
+): Promise<StudySessionActionResponse> {
+  const response = await apiClient.post<StudySessionActionResponse>(
+    `/study-sessions/${encodeURIComponent(sessionId)}/pause`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function resumeStudySessionApi(
+  sessionId: string,
+  payload: {
+    topic_id?: string | null;
+    topic_title?: string | null;
+    idempotency_key?: string;
+  },
+): Promise<StudySessionActionResponse> {
+  const response = await apiClient.post<StudySessionActionResponse>(
+    `/study-sessions/${encodeURIComponent(sessionId)}/resume`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function endStudySessionApi(
+  sessionId: string,
+  payload: {
+    idempotency_key?: string;
+  } = {},
+): Promise<StudySessionActionResponse> {
+  const response = await apiClient.post<StudySessionActionResponse>(
+    `/study-sessions/${encodeURIComponent(sessionId)}/end`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function recoverStudySessionApi(payload: {
+  finalize: boolean;
+  client_last_activity_at?: string | null;
+  topic_id?: string | null;
+  topic_title?: string | null;
+}): Promise<StudySessionActionResponse> {
+  const response = await apiClient.post<StudySessionActionResponse>(
+    "/study-sessions/recover",
+    payload,
+  );
+  return response.data;
+}
+
+export function getApiBaseUrl(): string {
+  return String(
+    apiClient.defaults.baseURL ||
+      import.meta.env.VITE_API_BASE_URL ||
+      (import.meta.env.DEV ? "/api/v1" : "http://127.0.0.1:8011/api/v1"),
+  );
 }
 
 export class TutorResponseError extends Error {

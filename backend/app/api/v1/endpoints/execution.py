@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_principal, get_optional_student
@@ -16,6 +16,11 @@ from app.schemas.execution import (
     PredictionCheckResponse,
     QuizSubmitRequest,
     QuizSubmitResponse,
+)
+from app.schemas.study_hours import (
+    BenchmarkMeasurementOut,
+    ComplexityComparisonRow,
+    StudyBenchmarkResponse,
 )
 from app.schemas.trace import ExecutionTrace
 from app.services.engine_service import EngineService
@@ -231,6 +236,17 @@ def _dispatch_execution(
                 key=eff_key,
                 value=eff_val,
             )
+        if topic in ("segment_tree", "segment-tree", "segtree"):
+            left_idx = request.source_vertex if request.source_vertex is not None else 0
+            right_idx = request.target_vertex if request.target_vertex is not None else 0
+            return service.run_segment_tree_operation(
+                daily_minutes=request.current_list,
+                operation_type=request.operation,
+                left_idx=left_idx,
+                right_idx=right_idx,
+                update_idx=request.position,
+                new_value=request.value,
+            )
         # Default: Singly Linked List
         return service.run_sll_operation(
             initial_values=request.current_list,
@@ -240,6 +256,41 @@ def _dispatch_execution(
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/segment-tree/benchmark", response_model=StudyBenchmarkResponse)
+def run_public_segment_tree_benchmark(
+    service: Annotated[EngineService, Depends(get_engine_service)],
+    queries_per_size: int = Query(default=500, ge=10, le=5000),
+) -> StudyBenchmarkResponse:
+    raw = service.run_segment_tree_benchmark(
+        sizes=[8, 64, 512, 4096],
+        queries_per_size=queries_per_size,
+    )
+    return StudyBenchmarkResponse(
+        schema_version=str(raw.get("schema_version", "1.0.0")),
+        queries_per_size=int(raw.get("queries_per_size", queries_per_size)),
+        theoretical_complexities=[
+            ComplexityComparisonRow(
+                operation="Build",
+                segment_tree="O(n)",
+                brute_force="Not applicable",
+            ),
+            ComplexityComparisonRow(
+                operation="Range Sum Query",
+                segment_tree="O(log n)",
+                brute_force="O(n)",
+            ),
+            ComplexityComparisonRow(
+                operation="Point Update",
+                segment_tree="O(log n)",
+                brute_force="O(1)",
+            ),
+        ],
+        measurements=[
+            BenchmarkMeasurementOut.model_validate(item) for item in raw["results"]
+        ],
+    )
 
 
 @router.post("/predict/check", response_model=PredictionCheckResponse)

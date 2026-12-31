@@ -5,6 +5,7 @@ import { useAuthSession } from "../../auth/Auth0ProviderWithNavigate";
 import { AppHeader } from "./AppHeader";
 import { AppSidebar } from "./AppSidebar";
 import { MobileNav } from "./MobileNav";
+import { StudyTimerController } from "../timer/StudyTimerController";
 import { cn } from "../../lib/utils";
 import { useFocusStore } from "../../stores/focus-store";
 
@@ -33,6 +34,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--background)] text-[var(--text-primary)]">
+      <StudyTimerController />
       {/* Desktop Sidebar (slides to width 0 in focus mode) */}
       <div
         data-ui="app-sidebar"

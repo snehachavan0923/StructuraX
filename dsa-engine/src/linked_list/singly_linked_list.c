@@ -77,13 +77,20 @@ static void format_list_state(sll_node_t *head, int size, char *out, size_t out_
     }
     strncat(nodes_buf, "]", sizeof(nodes_buf) - strlen(nodes_buf) - 1);
 
+    char head_buf[32];
+    if (head != NULL) {
+        snprintf(head_buf, sizeof(head_buf), "\"node-%d\"", head->id);
+    } else {
+        snprintf(head_buf, sizeof(head_buf), "null");
+    }
+
     snprintf(
         out,
         out_size,
         "{\"size\":%d,\"nodes\":%s,\"head\":%s}",
         size,
         nodes_buf,
-        head != NULL ? "\"node-0\"" : "null"
+        head_buf
     );
 }
 
@@ -155,19 +162,33 @@ char *structurax_sll_execute(
             snprintf(payload, sizeof(payload), "{\"value\":%d,\"address\":\"0x%X\"}", value, 0x10 + new_node->id * 0x10);
             trace_add_event(&tc, "ALLOCATE_NODE", node_id_str, payload, "{\"head\":null,\"next\":null}");
 
-            new_node->next = list.head;
+            sll_node_t *old_head = list.head;
+            new_node->next = old_head;
+            char old_head_json[32];
+            if (old_head) {
+                snprintf(old_head_json, sizeof(old_head_json), "\"node-%d\"", old_head->id);
+            } else {
+                snprintf(old_head_json, sizeof(old_head_json), "null");
+            }
+            char next_payload[128];
+            snprintf(
+                next_payload,
+                sizeof(next_payload),
+                "{\"desc\":\"new_node->next = head\",\"target\":%s}",
+                old_head_json
+            );
             char ptrs[128];
-            snprintf(ptrs, sizeof(ptrs), "{\"head\":%s,\"next\":%s}",
-                     list.head ? "\"node-prev-head\"" : "null",
-                     list.head ? "\"node-prev-head\"" : "null");
-            trace_add_event(&tc, "SET_NEXT", node_id_str, "{\"desc\":\"new_node->next = head\"}", ptrs);
+            snprintf(ptrs, sizeof(ptrs), "{\"head\":%s,\"next\":%s}", old_head_json, old_head_json);
+            trace_add_event(&tc, "SET_NEXT", node_id_str, next_payload, ptrs);
 
             list.head = new_node;
             list.size++;
-            trace_add_event(&tc, "UPDATE_HEAD", node_id_str, "{\"desc\":\"head = new_node\"}", "{\"head\":\"new_node\"}");
+            char head_ptrs[64];
+            snprintf(head_ptrs, sizeof(head_ptrs), "{\"head\":\"%s\"}", node_id_str);
+            trace_add_event(&tc, "UPDATE_HEAD", node_id_str, "{\"desc\":\"head = new_node\"}", head_ptrs);
             char complete_payload[64];
             snprintf(complete_payload, sizeof(complete_payload), "{\"inserted_value\":%d}", value);
-            trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, complete_payload, "{\"head\":\"node-0\"}");
+            trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, complete_payload, head_ptrs);
             break;
         }
 
@@ -190,7 +211,9 @@ char *structurax_sll_execute(
             if (list.head == NULL) {
                 list.head = new_node;
                 list.size = 1;
-                trace_add_event(&tc, "UPDATE_HEAD", node_id_str, "{\"desc\":\"list was empty, head = new_node\"}", "{\"head\":\"new_node\"}");
+                char head_ptrs[64];
+                snprintf(head_ptrs, sizeof(head_ptrs), "{\"head\":\"%s\"}", node_id_str);
+                trace_add_event(&tc, "UPDATE_HEAD", node_id_str, "{\"desc\":\"list was empty, head = new_node\"}", head_ptrs);
             } else {
                 sll_node_t *curr = list.head;
                 int idx = 0;
@@ -211,9 +234,16 @@ char *structurax_sll_execute(
 
                 curr->next = new_node;
                 list.size++;
+                char next_payload[128];
+                snprintf(
+                    next_payload,
+                    sizeof(next_payload),
+                    "{\"desc\":\"tail->next = new_node\",\"target\":\"%s\"}",
+                    node_id_str
+                );
                 char ptrs[128];
                 snprintf(ptrs, sizeof(ptrs), "{\"tail\":\"%s\",\"tail->next\":\"%s\"}", tail_id, node_id_str);
-                trace_add_event(&tc, "SET_NEXT", tail_id, "{\"desc\":\"tail->next = new_node\"}", ptrs);
+                trace_add_event(&tc, "SET_NEXT", tail_id, next_payload, ptrs);
             }
             trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, "{\"status\":\"inserted_back\"}", "{\"tail\":\"new_node\"}");
             break;
@@ -230,40 +260,157 @@ char *structurax_sll_execute(
 
             if (position == 0) {
                 sll_node_t *new_node = sll_create_node(list.next_node_id++, value);
+                if (!new_node) {
+                    is_valid = 0;
+                    snprintf(validation_msg, sizeof(validation_msg), "Memory allocation failed");
+                    break;
+                }
                 tc.allocations++;
                 char node_id_str[32];
                 snprintf(node_id_str, sizeof(node_id_str), "node-%d", new_node->id);
-                trace_add_event(&tc, "ALLOCATE_NODE", node_id_str, "{\"position\":0}", "{}");
-                new_node->next = list.head;
+                char alloc_payload[128];
+                snprintf(
+                    alloc_payload,
+                    sizeof(alloc_payload),
+                    "{\"value\":%d,\"address\":\"0x%X\",\"position\":0}",
+                    value,
+                    0x10 + new_node->id * 0x10
+                );
+                trace_add_event(&tc, "ALLOCATE_NODE", node_id_str, alloc_payload, "{\"next\":null}");
+
+                sll_node_t *old_head = list.head;
+                new_node->next = old_head;
+                char old_head_json[32];
+                if (old_head) {
+                    snprintf(old_head_json, sizeof(old_head_json), "\"node-%d\"", old_head->id);
+                } else {
+                    snprintf(old_head_json, sizeof(old_head_json), "null");
+                }
+                char set_next_payload[128];
+                snprintf(
+                    set_next_payload,
+                    sizeof(set_next_payload),
+                    "{\"desc\":\"new_node->next = head\",\"target\":%s}",
+                    old_head_json
+                );
+                char ptrs[96];
+                snprintf(ptrs, sizeof(ptrs), "{\"next\":%s}", old_head_json);
+                trace_add_event(&tc, "SET_NEXT", node_id_str, set_next_payload, ptrs);
+
                 list.head = new_node;
                 list.size++;
-                trace_add_event(&tc, "UPDATE_HEAD", node_id_str, "{\"desc\":\"head updated\"}", "{\"head\":\"new_node\"}");
-                trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, "{\"position\":0}", "{}");
+                char head_ptrs[64];
+                snprintf(head_ptrs, sizeof(head_ptrs), "{\"head\":\"%s\"}", node_id_str);
+                trace_add_event(&tc, "UPDATE_HEAD", node_id_str, "{\"desc\":\"head = new_node\"}", head_ptrs);
+                trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, "{\"position\":0}", head_ptrs);
             } else {
                 sll_node_t *curr = list.head;
+                int curr_idx = 0;
                 for (int i = 0; i < position - 1 && curr != NULL; i++) {
                     tc.visits++;
                     char curr_id[32];
                     snprintf(curr_id, sizeof(curr_id), "node-%d", curr->id);
-                    trace_add_event(&tc, "VISIT_NODE", curr_id, "{\"seeking_position\":true}", "{\"curr\":\"active\"}");
+                    char visit_payload[128];
+                    snprintf(
+                        visit_payload,
+                        sizeof(visit_payload),
+                        "{\"index\":%d,\"value\":%d,\"seeking_position\":true}",
+                        curr_idx,
+                        curr->value
+                    );
+                    trace_add_event(&tc, "VISIT_NODE", curr_id, visit_payload, "{\"curr\":\"active\"}");
                     curr = curr->next;
+                    curr_idx++;
                 }
+                /* Emit arrival visit on the exact predecessor node where curr stopped */
+                if (curr != NULL) {
+                    tc.visits++;
+                    char pred_id[32];
+                    snprintf(pred_id, sizeof(pred_id), "node-%d", curr->id);
+                    char pred_payload[128];
+                    snprintf(
+                        pred_payload,
+                        sizeof(pred_payload),
+                        "{\"index\":%d,\"value\":%d,\"seeking_position\":true,\"predecessor\":true}",
+                        curr_idx,
+                        curr->value
+                    );
+                    trace_add_event(&tc, "VISIT_NODE", pred_id, pred_payload, "{\"curr\":\"predecessor\"}");
+                }
+
                 sll_node_t *new_node = sll_create_node(list.next_node_id++, value);
+                if (!new_node) {
+                    is_valid = 0;
+                    snprintf(validation_msg, sizeof(validation_msg), "Memory allocation failed");
+                    break;
+                }
                 tc.allocations++;
                 char node_id_str[32];
                 snprintf(node_id_str, sizeof(node_id_str), "node-%d", new_node->id);
-                trace_add_event(&tc, "ALLOCATE_NODE", node_id_str, "{\"action\":\"alloc_for_insert\"}", "{}");
+                char alloc_payload[128];
+                snprintf(
+                    alloc_payload,
+                    sizeof(alloc_payload),
+                    "{\"value\":%d,\"address\":\"0x%X\",\"position\":%d,\"action\":\"alloc_for_insert\"}",
+                    value,
+                    0x10 + new_node->id * 0x10,
+                    position
+                );
+                trace_add_event(&tc, "ALLOCATE_NODE", node_id_str, alloc_payload, "{\"next\":null}");
 
-                new_node->next = curr->next;
-                trace_add_event(&tc, "SET_NEXT", node_id_str, "{\"desc\":\"new_node->next = curr->next\"}", "{}");
-                curr->next = new_node;
-                list.size++;
                 char curr_id[32];
                 snprintf(curr_id, sizeof(curr_id), "node-%d", curr->id);
-                trace_add_event(&tc, "SET_NEXT", curr_id, "{\"desc\":\"curr->next = new_node\"}", "{}");
-                char alloc_payload[64];
-                snprintf(alloc_payload, sizeof(alloc_payload), "{\"position\":%d}", position);
-                trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, alloc_payload, "{}");
+
+                sll_node_t *succ = curr->next;
+                char succ_json[32];
+                if (succ) {
+                    snprintf(succ_json, sizeof(succ_json), "\"node-%d\"", succ->id);
+                } else {
+                    snprintf(succ_json, sizeof(succ_json), "null");
+                }
+
+                new_node->next = succ;
+                char new_next_payload[160];
+                snprintf(
+                    new_next_payload,
+                    sizeof(new_next_payload),
+                    "{\"desc\":\"new_node->next = curr->next\",\"pred\":\"%s\",\"target\":%s}",
+                    curr_id,
+                    succ_json
+                );
+                char new_next_ptrs[128];
+                snprintf(
+                    new_next_ptrs,
+                    sizeof(new_next_ptrs),
+                    "{\"new_node\":\"%s\",\"curr\":\"%s\",\"next\":%s}",
+                    node_id_str,
+                    curr_id,
+                    succ_json
+                );
+                trace_add_event(&tc, "SET_NEXT", node_id_str, new_next_payload, new_next_ptrs);
+
+                curr->next = new_node;
+                list.size++;
+                char curr_next_payload[128];
+                snprintf(
+                    curr_next_payload,
+                    sizeof(curr_next_payload),
+                    "{\"desc\":\"curr->next = new_node\",\"target\":\"%s\"}",
+                    node_id_str
+                );
+                char curr_next_ptrs[128];
+                snprintf(
+                    curr_next_ptrs,
+                    sizeof(curr_next_ptrs),
+                    "{\"curr\":\"%s\",\"new_node\":\"%s\"}",
+                    curr_id,
+                    node_id_str
+                );
+                trace_add_event(&tc, "SET_NEXT", curr_id, curr_next_payload, curr_next_ptrs);
+
+                char alloc_complete_payload[64];
+                snprintf(alloc_complete_payload, sizeof(alloc_complete_payload), "{\"position\":%d}", position);
+                trace_add_event(&tc, "OPERATION_COMPLETE", node_id_str, alloc_complete_payload, "{}");
             }
             break;
         }
@@ -361,7 +508,9 @@ char *structurax_sll_execute(
                 trace_add_event(&tc, "VISIT_NODE", target_id, "{\"delete_position\":0}", "{}");
                 list.head = target->next;
                 list.size--;
-                trace_add_event(&tc, "UPDATE_HEAD", list.head ? "node-next" : NULL, "{\"desc\":\"head = head->next\"}", "{}");
+                char next_head_id[32];
+                if (list.head) snprintf(next_head_id, sizeof(next_head_id), "node-%d", list.head->id);
+                trace_add_event(&tc, "UPDATE_HEAD", list.head ? next_head_id : NULL, "{\"desc\":\"head = head->next\"}", "{}");
                 char freed_payload[64];
             snprintf(freed_payload, sizeof(freed_payload), "{\"freed_value\":%d}", target->value);
             trace_add_event(&tc, "RELEASE_NODE", target_id, freed_payload, "{}");

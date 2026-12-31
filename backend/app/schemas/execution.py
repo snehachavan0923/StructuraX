@@ -135,6 +135,13 @@ class HashOperationType(IntEnum):
     REHASH = 4
 
 
+class SegmentTreeOperationType(IntEnum):
+    BUILD = 0
+    RANGE_SUM = 1
+    POINT_UPDATE = 2
+    TOTAL_SUM = 3
+
+
 class ExecutionRunRequest(BaseModel):
     topic: str = "singly_linked_list"
     operation: int = 1
